@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, Component, type ReactNode, useMemo } from "react";
+import { memo, useEffect, useState, useCallback, Component, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import FocusRouteVisualizer from "@/app/components/features/route/focus-route-visualizer";
 import type { WorkoutPlan, IntervalPhase } from "@/app/lib/workout-plan";
@@ -29,41 +29,21 @@ const RouteVisualizer = memo(RouteVisualizerRaw);
 // Session-level WebGL Degradation Tracking
 // ============================================================================
 //
-// After repeated 3D failures within the same browser session, we permanently
-// degrade to 2D SVG to avoid the React #185 infinite retry loop. The threshold
-// is intentionally low (2 failures) because a WebGL context loss on the first
-// attempt strongly suggests a persistent GPU/device limitation.
+// The FIRST WebGL failure in any session permanently marks the session as
+// degraded. This prevents the React #185 "Maximum update depth exceeded"
+// loop: once 3D fails, we never attempt to mount the Canvas again.
 //
 const WEBGL_DEGRADE_KEY = "spinchain:webgl:degraded";
-const WEBGL_FAILURE_COUNT_KEY = "spinchain:webgl:failureCount";
-const WEBGL_MAX_FAILURES = 2;
 
-function getWebGLFailureCount(): number {
-  if (typeof window === "undefined") return 0;
+function markWebGLDegraded(): void {
   try {
-    return parseInt(
-      sessionStorage.getItem(WEBGL_FAILURE_COUNT_KEY) || "0",
-      10,
-    );
-  } catch {
-    return 0;
-  }
-}
-
-function incrementWebGLFailureCount(): number {
-  const count = getWebGLFailureCount() + 1;
-  try {
-    sessionStorage.setItem(WEBGL_FAILURE_COUNT_KEY, String(count));
-    if (count >= WEBGL_MAX_FAILURES) {
-      sessionStorage.setItem(WEBGL_DEGRADE_KEY, "true");
-    }
+    sessionStorage.setItem(WEBGL_DEGRADE_KEY, "true");
   } catch {
     // storage unavailable — proceed normally
   }
-  return count;
 }
 
-function isWebGLPermanentlyDegraded(): boolean {
+function isWebGLDegraded(): boolean {
   if (typeof window === "undefined") return false;
   try {
     return sessionStorage.getItem(WEBGL_DEGRADE_KEY) === "true";
@@ -73,30 +53,39 @@ function isWebGLPermanentlyDegraded(): boolean {
 }
 
 // ============================================================================
-// WebGL Error Boundary — catches 3D rendering failures and degrades to 2D SVG
+// WebGL Error Boundary — catches 3D failures, permanently degrades session
 // ============================================================================
 //
-// When the WebGL context is lost or R3F throws during rendering, this boundary
-// catches the error at the source and renders FocusRouteVisualizer (2D SVG)
-// instead of letting the error propagate up through Suspense/error boundaries,
-// which causes React #185 ("Looping waitForRootToLoad detected").
+// Key insight: React #185 is "Maximum update depth exceeded" (not "Looping
+// waitForRootToLoad detected"). This happens because R3F's Canvas internally
+// calls setState when WebGL context is lost → re-render → re-initialize →
+// context lost again → loop. Our fix:
+//   1. Defer Canvas mounting to a post-mount effect (never part of initial render)
+//   2. On first failure, mark session as degraded IMMEDIATELY (no 2-attempt
+//      threshold) so the parent skips 3D on every subsequent re-render
+//   3. Error boundary catches the crash, shows FocusRouteVisualizer (2D SVG)
 //
 class WebGLErrorBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
+  { children: ReactNode; fallback: ReactNode; onDegraded: () => void },
   { hasError: boolean }
 > {
   state = { hasError: false };
+  #degradedNotified = false;
 
   static getDerivedStateFromError() {
     return { hasError: true };
   }
 
   componentDidCatch(error: Error) {
-    const failureCount = incrementWebGLFailureCount();
     console.warn(
-      `[WebGLErrorBoundary] 3D renderer failed (attempt ${failureCount}/${WEBGL_MAX_FAILURES}) — degrading to 2D SVG:`,
+      `[WebGLErrorBoundary] 3D renderer failed — permanently degrading to 2D SVG for this session:`,
       error.message,
     );
+    // Fire immediately on first failure to prevent any re-attempt loop
+    if (!this.#degradedNotified) {
+      this.#degradedNotified = true;
+      this.props.onDegraded();
+    }
   }
 
   render() {
@@ -200,8 +189,24 @@ export const RideVisualization = memo(function RideVisualization({
   const visualizerMode: "preview" | "ride" | "finished" =
     rideProgress >= 100 ? "finished" : isRiding || rideProgress > 0 ? "ride" : "preview";
 
-  // If WebGL has failed repeatedly this session, skip 3D entirely
-  const permanentlyDegraded = useMemo(() => isWebGLPermanentlyDegraded(), []);
+  // Defer 3D Canvas mounting to a post-mount effect so WebGL initialization
+  // never participates in React's initial render cycle. If WebGL loses context
+  // (iOS Safari), it fails in a side effect, not during reconciliation —
+  // preventing the setState-in-useEffect loop that triggers React #185.
+  const [sceneReady, setSceneReady] = useState(false);
+  const [force2D, setForce2D] = useState(isWebGLDegraded());
+
+  // Defer to next animation frame — after React's initial commit completes
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => setSceneReady(true));
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  // Called once by WebGLErrorBoundary on the first 3D failure
+  const handleDegraded = useCallback(() => {
+    setForce2D(true);
+    markWebGLDegraded();
+  }, []);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -245,10 +250,10 @@ export const RideVisualization = memo(function RideVisualization({
 
   return (
     <div className="absolute inset-0">
-      {viewMode === "focus" || permanentlyDegraded ? (
+      {viewMode === "focus" || force2D || !sceneReady ? (
         focusFallback
       ) : (
-        <WebGLErrorBoundary fallback={focusFallback}>
+        <WebGLErrorBoundary fallback={focusFallback} onDegraded={handleDegraded}>
           <RouteVisualizer
             elevationProfile={routeElevationProfile}
             theme={routeTheme}
@@ -264,6 +269,7 @@ export const RideVisualization = memo(function RideVisualization({
             equipmentId={equipmentId}
             quality={deviceType === "mobile" ? "low" : "high"}
             className="h-full w-full"
+            onWebGLContextLost={handleDegraded}
           />
         </WebGLErrorBoundary>
       )}

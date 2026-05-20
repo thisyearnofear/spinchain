@@ -1364,6 +1364,7 @@ export default function RouteVisualizer({
   equipmentId,
   quality,
   userDisplayName,
+  onWebGLContextLost,
 }: {
   elevationProfile?: number[];
   theme?: VisualizerTheme;
@@ -1378,6 +1379,7 @@ export default function RouteVisualizer({
   equipmentId?: string;
   quality?: "low" | "medium" | "high";
   userDisplayName?: string;
+  onWebGLContextLost?: () => void;
 }) {
   const adaptiveQuality = useAdaptiveQuality();
   const performanceTier = usePerformanceTier();
@@ -1452,6 +1454,18 @@ export default function RouteVisualizer({
             dpr={effectiveQuality.pixelRatio}
             frameloop={mode === "ride" ? "always" : "demand"}
             performance={{ min: 0.5 }}
+            onCreated={(state) => {
+              // Proactive WebGL context loss detection: attach before R3F's
+              // internal recovery mechanism starts looping (React #185).
+              // Fires BEFORE any setState cascade, so we can force-degrade
+              // to 2D SVG before React hits its 50-re-render limit.
+              if (onWebGLContextLost) {
+                const canvas = state.gl.domElement;
+                canvas.addEventListener("webglcontextlost", () => {
+                  onWebGLContextLost();
+                }, { once: true });
+              }
+            }}
           >
             <Scene
               elevationProfile={elevationProfile}
