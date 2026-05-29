@@ -52,8 +52,11 @@ next-env.d.ts
 
 # Move build artifacts
 move/**/build/
+contracts/move/**/build/
 move/**/Move.lock
+contracts/move/**/Move.lock
 move/**/Published.toml
+contracts/move/**/Published.toml
 
 # IDE and editor files
 .vscode/

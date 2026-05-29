@@ -60,6 +60,7 @@ import {
 } from "@/app/lib/analytics/ride-history";
 import type { RewardClaimStatus } from "@/app/components/features/ride/ride-completion";
 import { persistRideSummaryToWalrus } from "@/app/lib/walrus/ride-persistence";
+import { useSuiRideSession } from "@/app/hooks/sui/use-sui-ride-session";
 
 // Sub-components
 import { RideScene } from "./ride-scene";
@@ -103,7 +104,43 @@ export default function RidePage() {
   const classData = isPracticeMode ? practiceClassData : fetchedClassData;
 
   const store = useRideStore;
-  const s = useRideStore();
+  // Use targeted selectors instead of subscribing to ALL state.
+  // This prevents high-frequency changes (flowIntensity → 500ms,
+  // rideProgress) from re-rendering the entire orchestrator,
+  // which was the root cause of React #185 cascading updates.
+  const rewardMode = useRideStore((s) => s.rewardMode);
+  const workoutPlan = useRideStore((s) => s.workoutPlan);
+  const completedRideId = useRideStore((s) => s.completedRideId);
+  const marketStats = useRideStore((s) => s.marketStats);
+  const bleConnected = useRideStore((s) => s.bleConnected);
+  const useSimulator = useRideStore((s) => s.useSimulator);
+
+  // Sui ride session (session creation + batched telemetry)
+  const suiSession = useSuiRideSession(classId);
+  const {
+    startSession: suiStartSession,
+    endSession: suiEndSession,
+    queueTelemetry: suiQueueTelemetry,
+    isSessionActive: suiSessionActive,
+  } = suiSession;
+
+  // Stable status object for the memo'd RideControls comparator
+  const suiSessionStatus = useMemo(
+    () => ({
+      isConnected: suiSession.isConnected,
+      isSessionActive: suiSession.isSessionActive,
+      pendingTelemetryCount: suiSession.pendingTelemetryCount,
+      totalTelemetrySubmitted: suiSession.totalTelemetrySubmitted,
+      isSubmitting: suiSession.isSubmitting,
+    }),
+    [
+      suiSession.isConnected,
+      suiSession.isSessionActive,
+      suiSession.pendingTelemetryCount,
+      suiSession.totalTelemetrySubmitted,
+      suiSession.isSubmitting,
+    ],
+  );
 
   const deviceType = useDeviceType();
   const orientation = useOrientation();
@@ -153,18 +190,15 @@ export default function RidePage() {
     setRideProgress,
     elapsedTime,
     setElapsedTime,
+    startRide: lifecycleStartRide,
   } = useRideLifecycle({
     classData,
-    bleConnected: s.bleConnected,
-    useSimulator: s.useSimulator,
+    bleConnected: bleConnected,
+    useSimulator: useSimulator,
   });
 
-  // Sync lifecycle state to store
-  useEffect(() => { store.setState({ isRiding }); }, [isRiding]);
-  useEffect(() => { store.setState({ isStarting }); }, [isStarting]);
-  useEffect(() => { store.setState({ isExiting }); }, [isExiting]);
-  useEffect(() => { store.setState({ rideProgress }); }, [rideProgress]);
-  useEffect(() => { store.setState({ elapsedTime }); }, [elapsedTime]);
+  // NOTE: No sync effects needed — useRideLifecycle now writes directly
+  // to the Zustand store. Sub-components subscribe via selectors.
 
   // Telemetry
   const routeCoordinates = useMemo(
@@ -206,8 +240,8 @@ export default function RidePage() {
     isRiding,
     deviceType,
     performanceTier,
-    bleConnected: s.bleConnected,
-    useSimulator: s.useSimulator,
+    bleConnected: bleConnected,
+    useSimulator: useSimulator,
     routeCoordinates,
     currentRouteCoordinate,
     elapsedTimeSeconds: elapsedTime,
@@ -220,7 +254,7 @@ export default function RidePage() {
 
   // Rewards
   const rewards = useRewards({
-    mode: s.rewardMode,
+    mode: rewardMode,
     classId: classId as string,
     instructor: (classData?.instructor as `0x${string}`) || "0x0",
     depositAmount: classData?.currentPrice
@@ -347,16 +381,16 @@ export default function RidePage() {
     [classData?.metadata],
   );
 
-  const currentIntervalIndex = s.workoutPlan
-    ? getCurrentInterval(s.workoutPlan.intervals, elapsedTime)
+  const currentIntervalIndex = workoutPlan
+    ? getCurrentInterval(workoutPlan.intervals, elapsedTime)
     : -1;
   const currentInterval =
-    s.workoutPlan?.intervals[currentIntervalIndex] ?? null;
-  const intervalProgress = s.workoutPlan
-    ? getIntervalProgress(s.workoutPlan.intervals, elapsedTime)
+    workoutPlan?.intervals[currentIntervalIndex] ?? null;
+  const intervalProgress = workoutPlan
+    ? getIntervalProgress(workoutPlan.intervals, elapsedTime)
     : 0;
-  const intervalRemaining = s.workoutPlan
-    ? getIntervalRemaining(s.workoutPlan.intervals, elapsedTime)
+  const intervalRemaining = workoutPlan
+    ? getIntervalRemaining(workoutPlan.intervals, elapsedTime)
     : 0;
 
   const {
@@ -379,8 +413,7 @@ export default function RidePage() {
     isEnabled: aiActive && !DISABLE_RIDE_AUDIO_AND_VOICE,
     setResistance: stableSetResistance,
     playSound: safePlaySound,
-    instructorProfile,
-    marketStats: s.marketStats,
+    instructorProfile,        marketStats: marketStats,
   });
 
   const stableStoryBeats = useMemo(
@@ -391,7 +424,7 @@ export default function RidePage() {
   const { lastCoachMessage: consolidatedCoachMessage } = useRideCoach({
     isRiding,
     aiActive,
-    workoutPlan: s.workoutPlan,
+    workoutPlan,
     currentIntervalIndex,
     currentInterval,
     intervalRemaining,
@@ -419,7 +452,7 @@ export default function RidePage() {
     typeof window !== "undefined" &&
     localStorage.getItem("spin-guest-mode") === "true" &&
     !walletConnected;
-  const isTrainingMode = s.useSimulator && !isPracticeMode && walletConnected;
+  const isTrainingMode = useSimulator && !isPracticeMode && walletConnected;
   const simulatedRewards = useSimulatedRewards({
     isRiding,
     isTrainingMode,
@@ -537,8 +570,8 @@ export default function RidePage() {
   useEffect(() => {
     if (
       !isRiding ||
-      s.bleConnected ||
-      s.useSimulator ||
+      bleConnected ||
+      useSimulator ||
       (!isPracticeMode && !isGuestMode)
     )
       return;
@@ -565,11 +598,12 @@ export default function RidePage() {
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRiding, s.bleConnected, s.useSimulator, isPracticeMode, isGuestMode]);
+  }, [isRiding, bleConnected, useSimulator, isPracticeMode, isGuestMode]);
 
   // Collect BLE/simulator telemetry samples
   useEffect(() => {
-    if (!isRiding || (!s.bleConnected && !s.useSimulator)) return;
+    if (      !isRiding ||
+      (!bleConnected && !useSimulator)) return;
     const id = setInterval(() => {
       const t = telemetryRawRef.current;
       if (t.heartRate <= 0) return;
@@ -587,7 +621,7 @@ export default function RidePage() {
       refreshTelemetryAverages();
     }, 1000);
     return () => clearInterval(id);
-  }, [isRiding, s.bleConnected, s.useSimulator, refreshTelemetryAverages]);
+  }, [isRiding, bleConnected, useSimulator, refreshTelemetryAverages]);
 
   // Flow intensity
   const flowIntensityMemosRef = useRef({
@@ -657,6 +691,20 @@ export default function RidePage() {
     return () => clearInterval(id);
   }, [isRiding]);
 
+  // Sui telemetry submission during ride
+  useEffect(() => {
+    if (!isRiding || !suiSessionActive) return;
+    const id = setInterval(() => {
+      const t = telemetryRawRef.current;
+      suiQueueTelemetry({
+        hr: t.heartRate,
+        power: t.power,
+        cadence: t.cadence,
+      });
+    }, 2000);
+    return () => clearInterval(id);
+  }, [isRiding, suiSessionActive, suiQueueTelemetry]);
+
   // Market stats simulation
   useEffect(() => {
     if (!isRiding || (!isPracticeMode && !isGuestMode)) return;
@@ -680,7 +728,7 @@ export default function RidePage() {
 
   // Reward state update
   useEffect(() => {
-    if (!s.completedRideId || !rewardClaimStatus) return;
+    if (!completedRideId || !rewardClaimStatus) return;
     const proofStatus =
       rewardClaimStatus.phase === "claimed"
         ? "claimed"
@@ -692,7 +740,7 @@ export default function RidePage() {
               ? "failed"
               : "idle";
     updateRideRewardState(
-      s.completedRideId,
+      completedRideId,
       {
         status: proofStatus,
         isVerified:
@@ -714,7 +762,7 @@ export default function RidePage() {
                 : "pending",
       },
     );
-  }, [s.completedRideId, rewardClaimStatus]);
+  }, [completedRideId, rewardClaimStatus]);
 
   // Analytics: ride entry viewed
   const trackedEntryViewRef = useRef(false);
@@ -734,14 +782,14 @@ export default function RidePage() {
     trackedCompletionRef.current = true;
     trackEvent(ANALYTICS_EVENTS.RIDE_COMPLETED, {
       classId,
-      source: s.bleConnected
+      source: bleConnected
         ? "live-bike"
-        : isPracticeMode && s.useSimulator
+        : isPracticeMode && useSimulator
           ? "simulator"
           : "estimated",
       practiceMode: isPracticeMode,
     });
-  }, [s.bleConnected, classId, isPracticeMode, rideProgress, s.useSimulator]);
+  }, [bleConnected, classId, isPracticeMode, rideProgress, useSimulator]);
 
   // Body class
   useEffect(() => {
@@ -771,7 +819,7 @@ export default function RidePage() {
     }) => {
       handleBleMetricsInternal(metrics);
       if (metrics.heartRate || metrics.power) {
-        if (!s.bleConnected) store.setState({ bleConnected: true });
+        if (!bleConnected) store.setState({ bleConnected: true });
       }
       const currentRewards = rewardsRef.current;
       if (
@@ -821,19 +869,8 @@ export default function RidePage() {
     [handleSimulatorMetricsInternal, classDataRef, isRidingRef, setElapsedTime],
   );
 
-  // Derive ride progress for simulator
-  useEffect(() => {
-    if (!isRiding || !s.useSimulator) return;
-    const currentClassData = classDataRef.current;
-    if (!currentClassData) return;
-    const realDuration = (currentClassData.metadata?.duration || 45) * 60;
-    const newProgress = Math.min((elapsedTime / realDuration) * 100, 100);
-    setRideProgress(newProgress);
-    if (newProgress >= 100) {
-      isRidingRef.current = false;
-      setIsRiding(false);
-    }
-  }, [isRiding, s.useSimulator, elapsedTime]);
+  // NOTE: ride progress derivation for simulator is handled by useRideLifecycle
+  // (single source of truth — avoids duplicate store writes that caused cascades).
 
   const startRide = useCallback(async () => {
     // Read from store directly to avoid stale closure values
@@ -861,13 +898,17 @@ export default function RidePage() {
       }
     }
     setTimeout(() => {
-      store.getState().resetForRideStart();
+      lifecycleStartRide();
       resetTelemetry();
       safeSpeak("Let's go!", "intense");
+
+      // Start Sui session (fire-and-forget — non-blocking if wallet not connected)
+      const duration = classDataRef.current?.metadata?.duration || 45;
+      suiStartSession(duration * 60);
     }, 3000);
   }, [
     classId, isPracticeMode, safePlayCountdown, resetTelemetry, safeSpeak,
-    isTrainingMode, rewards,
+    isTrainingMode, rewards, lifecycleStartRide, suiStartSession,
   ]);
 
   const pauseRide = useCallback(() => {
@@ -900,6 +941,10 @@ export default function RidePage() {
     setIsExiting(true);
     safeStopAudio();
     safeStopVoice();
+
+    // Close Sui session
+    await suiEndSession();
+
     const samples = telemetrySamples.current;
     const avgHR =
       samples.length > 0
@@ -924,9 +969,9 @@ export default function RidePage() {
     }
     const displaySpin =
       spinEarned !== "0" ? spinEarned : potentialReward.toFixed(1);
-    const telemetrySource = s.bleConnected
+    const telemetrySource = bleConnected
       ? "live-bike"
-      : isPracticeMode && s.useSimulator
+      : isPracticeMode && useSimulator
         ? "simulator"
         : "estimated";
     const threshold = classData?.metadata?.rewards?.threshold ?? 180;
@@ -974,7 +1019,7 @@ export default function RidePage() {
         sprint: Math.round((zoneCounts.sprint / totalSamples) * 100),
       },
       proof: {
-        mode: s.rewardMode === "sui-native" ? "none" : s.rewardMode,
+        mode: rewardMode === "sui-native" ? "none" : rewardMode,
         status:
           rewardClaimStatus?.phase === "claimed"
             ? "claimed"
@@ -1032,10 +1077,10 @@ export default function RidePage() {
     }
   }, [
     isPracticeMode, router, classData, classId, address, practiceConfig,
-    agentName, elapsedTime, telemetryAverages, rewards, s.bleConnected,
-    s.useSimulator, s.rewardMode, rewardClaimStatus, useChainlinkRewards,
+    agentName, elapsedTime, telemetryAverages, rewards, bleConnected,
+    useSimulator, rewardMode, rewardClaimStatus, useChainlinkRewards,
     chainlinkSuccess, zkSuccess, privacyScore, privacyLevel, walletConnected,
-    safeStopAudio, safeStopVoice, setIsExiting, rideProgress,
+    safeStopAudio, safeStopVoice, setIsExiting, rideProgress, suiEndSession,
   ]);
 
   const handleClaimRewards = useCallback(async () => {
@@ -1081,7 +1126,7 @@ export default function RidePage() {
         classId={classId}
         isPracticeMode={isPracticeMode}
         practiceConfig={practiceConfig}
-        rewardMode={s.rewardMode}
+        rewardMode={rewardMode}
         isLoading
         router={router}
       />
@@ -1094,7 +1139,7 @@ export default function RidePage() {
         classId={classId}
         isPracticeMode={isPracticeMode}
         practiceConfig={practiceConfig}
-        rewardMode={s.rewardMode}
+        rewardMode={rewardMode}
         isNotFound
         onExitRide={exitRide}
         router={router}
@@ -1115,7 +1160,7 @@ export default function RidePage() {
         currentInterval={currentInterval}
         currentIntervalIndex={currentIntervalIndex}
         intervalProgress={intervalProgress}
-        workoutPlan={s.workoutPlan}
+        workoutPlan={workoutPlan}
         avatarId={searchParams.get("avatarId") || undefined}
         equipmentId={searchParams.get("equipmentId") || undefined}
         panelState={panelState}
@@ -1139,7 +1184,7 @@ export default function RidePage() {
         classData={classData}
         isPracticeMode={isPracticeMode}
         practiceConfig={practiceConfig}
-        rewardMode={s.rewardMode}
+        rewardMode={rewardMode}
         deviceType={deviceType}
         orientation={orientation}
         viewportHeight={viewportHeight}
@@ -1162,7 +1207,7 @@ export default function RidePage() {
         lastDecision={lastDecision}
         thoughtLog={thoughtLog}
         isSpeaking={isSpeaking}
-        workoutPlan={s.workoutPlan}
+        workoutPlan={workoutPlan}
         currentIntervalIndex={currentIntervalIndex}
         intervalProgress={intervalProgress}
         intervalRemaining={intervalRemaining}
@@ -1177,6 +1222,7 @@ export default function RidePage() {
         zkSuccess={zkSuccess}
         privacyScore={privacyScore}
         privacyLevel={privacyLevel}
+        suiSessionStatus={suiSessionStatus}
         isTrainingMode={isTrainingMode}
         isGuestMode={isGuestMode}
         onStartRide={startRide}
