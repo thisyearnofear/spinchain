@@ -112,7 +112,7 @@ export const useRideStore = create<RideState>((set) => ({
   connectionHint: null,
 
   // --- UI ---
-  viewMode: "immersive",
+  viewMode: "focus",
   showNoBikeModal: false,
   showKeyboardHints: false,
   showDemoModal: false,

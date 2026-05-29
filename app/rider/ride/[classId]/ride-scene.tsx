@@ -88,10 +88,10 @@ export const RideScene = memo(function RideScene({
   multiGhostState,
   ghostState: _ghostState,
 }: RideSceneProps) {
-  // Subscribe to ride store — only re-renders when these values change
+  // Subscribe to ride store — only low-frequency values.
+  // rideProgress/elapsedTime are now subscribed INSIDE RideVisualization
+  // to prevent per-second re-renders of this entire 3D tree (React #185).
   const isRiding = useRideStore((s) => s.isRiding);
-  const rideProgress = useRideStore((s) => s.rideProgress);
-  const elapsedTime = useRideStore((s) => s.elapsedTime);
   const viewMode = useRideStore((s) => s.viewMode);
   const flowIntensity = useRideStore((s) => s.flowIntensity);
   const deviceType = useRideStore(() => "desktop" as "desktop"); // TODO: from responsive hook
@@ -121,8 +121,6 @@ export const RideScene = memo(function RideScene({
           viewMode={viewMode}
           deviceType={deviceType}
           isRiding={isRiding}
-          rideProgress={rideProgress}
-          elapsedTime={elapsedTime}
           routeElevationProfile={routeElevationProfile}
           routeCoordinates={routeCoordinates}
           currentRouteCoordinate={currentRouteCoordinate}

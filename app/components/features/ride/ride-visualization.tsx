@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState, useCallback, Component, type ReactNode } from "react";
+import { memo, useEffect, useState, useCallback, useRef, Component, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import FocusRouteVisualizer from "@/app/components/features/route/focus-route-visualizer";
 import type { WorkoutPlan, IntervalPhase } from "@/app/lib/workout-plan";
@@ -16,6 +16,7 @@ import type {
 import type { HapticType } from "@/app/hooks/use-haptic";
 import type { StoryBeat } from "@/app/components/features/route/route-visualizer";
 import { useCoreMetrics } from "@/app/hooks/ride/use-telemetry-store";
+import { useRideStore } from "@/app/stores/ride-store";
 
 const RouteVisualizerRaw = dynamic(
   () => import("@/app/components/features/route/route-visualizer"),
@@ -47,6 +48,26 @@ function isWebGLDegraded(): boolean {
   if (typeof window === "undefined") return false;
   try {
     return sessionStorage.getItem(WEBGL_DEGRADE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Probe WebGL availability with a throwaway canvas.
+ * Returns false if context creation fails — avoids mounting R3F Canvas
+ * on devices where WebGL will immediately fail and cause React #185.
+ */
+function probeWebGLAvailable(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl2") || c.getContext("webgl");
+    if (!gl) return false;
+    // Force context loss on the probe canvas to free GPU resources
+    const ext = gl.getExtension("WEBGL_lose_context");
+    ext?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -100,8 +121,8 @@ interface RideVisualizationProps {
   viewMode: "immersive" | "focus";
   deviceType: "mobile" | "tablet" | "desktop";
   isRiding: boolean;
-  rideProgress: number;
-  elapsedTime: number;
+  rideProgress?: number;
+  elapsedTime?: number;
   routeElevationProfile: number[];
   routeCoordinates: { lat: number; lng: number; ele?: number }[];
   currentRouteCoordinate: { lat: number; lng: number; ele?: number } | null;
@@ -139,8 +160,6 @@ function vizPropsEqual(prev: RideVisualizationProps, next: RideVisualizationProp
     prev.viewMode === next.viewMode &&
     prev.deviceType === next.deviceType &&
     prev.isRiding === next.isRiding &&
-    prev.rideProgress === next.rideProgress &&
-    prev.elapsedTime === next.elapsedTime &&
     prev.routeTheme === next.routeTheme &&
     prev.currentIntervalIndex === next.currentIntervalIndex &&
     prev.intervalProgress === next.intervalProgress &&
@@ -183,22 +202,46 @@ export const RideVisualization = memo(function RideVisualization({
   isPracticeMode,
   recentPowerHistory,
 }: RideVisualizationProps) {
-  // Subscribe directly to telemetry store — avoids parent re-renders passing telemetry as a prop
+  // Subscribe directly to stores — avoids parent re-renders passing
+  // high-frequency values as props (which caused per-second re-renders
+  // of the entire 3D tree → WebGL context pressure → React #185).
   const telemetry = useCoreMetrics();
-  const routeProgress = isRiding || rideProgress > 0 ? rideProgress / 100 : 0;
+  const storeRideProgress = useRideStore((s) => s.rideProgress);
+  const storeElapsedTime = useRideStore((s) => s.elapsedTime);
+  const effectiveProgress = rideProgress ?? storeRideProgress;
+  const effectiveElapsed = elapsedTime ?? storeElapsedTime;
+  const routeProgress = isRiding || effectiveProgress > 0 ? effectiveProgress / 100 : 0;
   const visualizerMode: "preview" | "ride" | "finished" =
-    rideProgress >= 100 ? "finished" : isRiding || rideProgress > 0 ? "ride" : "preview";
+    effectiveProgress >= 100 ? "finished" : isRiding || effectiveProgress > 0 ? "ride" : "preview";
 
-  // Defer 3D Canvas mounting to a post-mount effect so WebGL initialization
-  // never participates in React's initial render cycle. If WebGL loses context
-  // (iOS Safari), it fails in a side effect, not during reconciliation —
-  // preventing the setState-in-useEffect loop that triggers React #185.
+  // Probe WebGL on mount — if the GPU can't create a context, skip 3D
+  // entirely. This prevents R3F's internal setState recovery loop from
+  // ever triggering (root cause of React #185 on low-GPU devices).
   const [sceneReady, setSceneReady] = useState(false);
   const [force2D, setForce2D] = useState(isWebGLDegraded());
+  const webglProbed = useRef(false);
 
-  // Defer to next animation frame — after React's initial commit completes
+  // Defer to next animation frame — after React's initial commit completes.
+  // Also probe WebGL availability before allowing 3D mounting.
   useEffect(() => {
-    const rafId = requestAnimationFrame(() => setSceneReady(true));
+    if (webglProbed.current) return;
+    webglProbed.current = true;
+
+    // If already degraded, skip the probe entirely
+    if (isWebGLDegraded()) {
+      setForce2D(true);
+      setSceneReady(true);
+      return;
+    }
+
+    const rafId = requestAnimationFrame(() => {
+      if (!probeWebGLAvailable()) {
+        console.warn("[RideVisualization] WebGL unavailable — using 2D fallback");
+        markWebGLDegraded();
+        setForce2D(true);
+      }
+      setSceneReady(true);
+    });
     return () => cancelAnimationFrame(rafId);
   }, []);
 
@@ -283,11 +326,11 @@ export const RideVisualization = memo(function RideVisualization({
           <div className="flex items-center gap-4">
             <div className="flex flex-col">
               <span className="text-[10px] uppercase tracking-wider text-white/40">Time</span>
-              <span className="text-sm font-bold text-white">{formatTime(elapsedTime)}</span>
+              <span className="text-sm font-bold text-white">{formatTime(effectiveElapsed)}</span>
             </div>
             <div className="flex flex-col">
               <span className="text-[10px] uppercase tracking-wider text-white/40">Progress</span>
-              <span className="text-sm font-bold text-white">{Math.round(rideProgress)}%</span>
+              <span className="text-sm font-bold text-white">{Math.round(effectiveProgress)}%</span>
             </div>
           </div>
           <div className="flex items-center gap-4">
@@ -306,7 +349,7 @@ export const RideVisualization = memo(function RideVisualization({
       )}
 
       {/* Progress Bar */}
-      {(isRiding || rideProgress > 0) && (
+      {(isRiding || effectiveProgress > 0) && (
         <div className="absolute inset-x-0 bottom-0 h-2 sm:h-3 bg-black/50 flex">
           {workoutPlan ? (
             workoutPlan.intervals.map((interval, i) => {
@@ -346,7 +389,7 @@ export const RideVisualization = memo(function RideVisualization({
           ) : (
             <div
               className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300"
-              style={{ width: `${rideProgress}%` }}
+              style={{ width: `${effectiveProgress}%` }}
             />
           )}
         </div>
