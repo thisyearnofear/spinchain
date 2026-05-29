@@ -14,6 +14,7 @@ import { RideGestureZone } from "@/app/components/features/ride/ride-gesture-zon
 import { RideHUDOverlay } from "@/app/components/features/ride/ride-hud-overlay";
 import { RideModals } from "@/app/components/features/ride/ride-modals";
 import { NetworkStatusBanner } from "@/app/components/features/common/yellow-status-indicator";
+import { SuiStatusBadge } from "@/app/components/features/ride/sui-status-badge";
 import type { RewardMode, RewardStreamState } from "@/app/hooks/rewards/use-rewards";
 import type { RewardClaimStatus } from "@/app/components/features/ride/ride-completion";
 import type { RideSyncStatus } from "@/app/lib/analytics/ride-history";
@@ -117,6 +118,15 @@ interface RideControlsProps {
   isTrainingMode?: boolean;
   isGuestMode?: boolean;
 
+  // Sui session status for HUD indicator
+  suiSessionStatus?: {
+    isConnected: boolean;
+    isSessionActive: boolean;
+    pendingTelemetryCount: number;
+    totalTelemetrySubmitted: number;
+    isSubmitting: boolean;
+  };
+
   // Callbacks
   onStartRide?: () => void;
   onPauseRide?: () => void;
@@ -210,8 +220,15 @@ export const RideControls = memo(function RideControls(props: RideControlsProps)
 
   return (
     <>
-      {/* Network status — bottom-right corner, non-blocking */}
-      <div className="fixed bottom-3 right-3 z-[60] max-w-xs">
+      {/* Status indicators — bottom-right corner, non-blocking */}
+      <div className="fixed bottom-3 right-3 z-[60] flex items-end gap-2">
+        <SuiStatusBadge
+          isConnected={props.suiSessionStatus?.isConnected ?? false}
+          isSessionActive={props.suiSessionStatus?.isSessionActive ?? false}
+          pendingCount={props.suiSessionStatus?.pendingTelemetryCount ?? 0}
+          totalSubmitted={props.suiSessionStatus?.totalTelemetrySubmitted ?? 0}
+          isSubmitting={props.suiSessionStatus?.isSubmitting ?? false}
+        />
         <NetworkStatusBanner />
       </div>
 
@@ -356,6 +373,7 @@ export const RideControls = memo(function RideControls(props: RideControlsProps)
     prev.isGuestMode === next.isGuestMode &&
     prev.showTutorial === next.showTutorial &&
     prev.tutorialStep === next.tutorialStep &&
+    prev.suiSessionStatus === next.suiSessionStatus &&
     prev.classData === next.classData &&
     prev.practiceConfig === next.practiceConfig &&
     prev.rewards === next.rewards &&
