@@ -92,9 +92,6 @@ export interface RideState {
   setDemoStats: (v: RideState["demoStats"]) => void;
   setMarketStats: (v: RideState["marketStats"]) => void;
   setFlowIntensity: (v: number) => void;
-
-  // --- Batch reset for ride start ---
-  resetForRideStart: () => void;
 }
 
 // ============================================================================
@@ -175,14 +172,4 @@ export const useRideStore = create<RideState>((set) => ({
   setDemoStats: (v) => set({ demoStats: v }),
   setMarketStats: (v) => set({ marketStats: v }),
   setFlowIntensity: (v) => set({ flowIntensity: v }),
-
-  // --- Batch reset ---
-  resetForRideStart: () =>
-    set({
-      isRiding: true,
-      isStarting: false,
-      isExiting: false,
-      rideProgress: 0,
-      elapsedTime: 0,
-    }),
 }));
