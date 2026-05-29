@@ -176,7 +176,9 @@ export default function RidePage() {
     }
   }, []);
 
-  // Lifecycle
+  // Lifecycle — "render-less" for high-frequency values
+  // elapsedTimeRef / rideProgressRef are REFS (not reactive) to prevent
+  // per-second orchestrator re-renders that cascade through 28+ hooks.
   const {
     isRiding,
     setIsRiding,
@@ -186,9 +188,9 @@ export default function RidePage() {
     setIsStarting,
     isExiting,
     setIsExiting,
-    rideProgress,
+    rideProgressRef,
     setRideProgress,
-    elapsedTime,
+    elapsedTimeRef,
     setElapsedTime,
     startRide: lifecycleStartRide,
   } = useRideLifecycle({
@@ -196,9 +198,6 @@ export default function RidePage() {
     bleConnected: bleConnected,
     useSimulator: useSimulator,
   });
-
-  // NOTE: No sync effects needed — useRideLifecycle now writes directly
-  // to the Zustand store. Sub-components subscribe via selectors.
 
   // Telemetry
   const routeCoordinates = useMemo(
@@ -210,7 +209,7 @@ export default function RidePage() {
     [routeCoordinates],
   );
   const routeProgress =
-    isRiding || rideProgress > 0 ? rideProgress / 100 : 0;
+    isRiding || rideProgressRef.current > 0 ? rideProgressRef.current / 100 : 0;
   const currentRouteCoordinate = useMemo(() => {
     if (routeCoordinates.length === 0) return null;
     const index = Math.min(
@@ -244,7 +243,7 @@ export default function RidePage() {
     useSimulator: useSimulator,
     routeCoordinates,
     currentRouteCoordinate,
-    elapsedTimeSeconds: elapsedTime,
+    elapsedTimeSeconds: elapsedTimeRef.current,
     ghostBlobId: classData?.metadata?.route?.walrusBlobId,
     riderAddress: address,
     classId,
@@ -276,7 +275,7 @@ export default function RidePage() {
     useWorkoutAudio();
   const { speak, stop: stopVoice, isSpeaking } = useCoachVoice({
     personality: coachPersonality,
-    intensity: rideProgress / 100,
+    intensity: rideProgressRef.current / 100,
   });
 
   const safePlaySound = useCallback(
@@ -382,15 +381,15 @@ export default function RidePage() {
   );
 
   const currentIntervalIndex = workoutPlan
-    ? getCurrentInterval(workoutPlan.intervals, elapsedTime)
+    ? getCurrentInterval(workoutPlan.intervals, elapsedTimeRef.current)
     : -1;
   const currentInterval =
     workoutPlan?.intervals[currentIntervalIndex] ?? null;
   const intervalProgress = workoutPlan
-    ? getIntervalProgress(workoutPlan.intervals, elapsedTime)
+    ? getIntervalProgress(workoutPlan.intervals, elapsedTimeRef.current)
     : 0;
   const intervalRemaining = workoutPlan
-    ? getIntervalRemaining(workoutPlan.intervals, elapsedTime)
+    ? getIntervalRemaining(workoutPlan.intervals, elapsedTimeRef.current)
     : 0;
 
   const {
@@ -433,7 +432,7 @@ export default function RidePage() {
     isSpeaking: DISABLE_RIDE_AUDIO_AND_VOICE ? false : isSpeaking,
     playSound: safePlaySound,
     speak: safeSpeak,
-    rideProgress,
+    rideProgress: rideProgressRef.current,
     storyBeats: stableStoryBeats,
     lastDecision,
   });
@@ -443,7 +442,7 @@ export default function RidePage() {
     classId as string,
     classData?.route?.route?.coordinates || [],
     telemetryRawRef.current.distance,
-    elapsedTime,
+    elapsedTimeRef.current,
     isRiding,
   );
 
@@ -764,32 +763,34 @@ export default function RidePage() {
     );
   }, [completedRideId, rewardClaimStatus]);
 
-  // Analytics: ride entry viewed
+  // Analytics: ride entry viewed (fires on mount if not yet riding)
   const trackedEntryViewRef = useRef(false);
   useEffect(() => {
-    if (isRiding || rideProgress > 0 || trackedEntryViewRef.current) return;
+    if (isRiding || rideProgressRef.current > 0 || trackedEntryViewRef.current) return;
     trackedEntryViewRef.current = true;
     trackEvent(ANALYTICS_EVENTS.RIDE_ENTRY_VIEWED, {
       classId,
       practiceMode: isPracticeMode,
     });
-  }, [classId, isPracticeMode, isRiding, rideProgress]);
+  }, [classId, isPracticeMode, isRiding]);
 
-  // Analytics: ride completed
+  // Analytics: ride completed (via store subscription — rideProgress is not reactive here)
   const trackedCompletionRef = useRef(false);
   useEffect(() => {
-    if (rideProgress < 100 || trackedCompletionRef.current) return;
-    trackedCompletionRef.current = true;
-    trackEvent(ANALYTICS_EVENTS.RIDE_COMPLETED, {
-      classId,
-      source: bleConnected
-        ? "live-bike"
-        : isPracticeMode && useSimulator
-          ? "simulator"
-          : "estimated",
-      practiceMode: isPracticeMode,
+    return store.subscribe((state) => {
+      if (state.rideProgress < 100 || trackedCompletionRef.current) return;
+      trackedCompletionRef.current = true;
+      trackEvent(ANALYTICS_EVENTS.RIDE_COMPLETED, {
+        classId,
+        source: store.getState().bleConnected
+          ? "live-bike"
+          : isPracticeMode && store.getState().useSimulator
+            ? "simulator"
+            : "estimated",
+        practiceMode: isPracticeMode,
+      });
     });
-  }, [bleConnected, classId, isPracticeMode, rideProgress, useSimulator]);
+  }, [classId, isPracticeMode]);
 
   // Body class
   useEffect(() => {
@@ -917,8 +918,7 @@ export default function RidePage() {
     safePlaySound("recover");
   }, [safePlaySound]);
 
-  const rideProgressRef = useRef(rideProgress);
-  rideProgressRef.current = rideProgress;
+  // rideProgressRef comes from useRideLifecycle (kept in sync via store.subscribe)
   const togglePauseResume = useCallback(() => {
     if (isRidingRef.current) {
       pauseRide();
@@ -934,7 +934,7 @@ export default function RidePage() {
 
   const exitRide = useCallback(async () => {
     // If no ride has happened, just navigate back
-    if (rideProgress === 0 && elapsedTime === 0) {
+    if (rideProgressRef.current === 0 && elapsedTimeRef.current === 0) {
       router.push("/rider");
       return;
     }
@@ -998,7 +998,7 @@ export default function RidePage() {
       instructor:
         classData?.instructor || practiceConfig?.instructor || agentName,
       completedAt: Date.now(),
-      durationSec: elapsedTime,
+      durationSec: elapsedTimeRef.current,
       avgHeartRate: avgHR,
       avgPower: telemetryAverages.avgPower,
       avgEffort: telemetryAverages.avgEffort,
@@ -1062,7 +1062,7 @@ export default function RidePage() {
     if (isPracticeMode) {
       store.setState({
         demoStats: {
-          duration: elapsedTime,
+          duration: elapsedTimeRef.current,
           avgHeartRate: avgHR,
           maxHeartRate: maxHR,
           effortScore,
@@ -1077,16 +1077,16 @@ export default function RidePage() {
     }
   }, [
     isPracticeMode, router, classData, classId, address, practiceConfig,
-    agentName, elapsedTime, telemetryAverages, rewards, bleConnected,
+    agentName, telemetryAverages, rewards, bleConnected,
     useSimulator, rewardMode, rewardClaimStatus, useChainlinkRewards,
     chainlinkSuccess, zkSuccess, privacyScore, privacyLevel, walletConnected,
-    safeStopAudio, safeStopVoice, setIsExiting, rideProgress, suiEndSession,
+    safeStopAudio, safeStopVoice, setIsExiting, suiEndSession,
   ]);
 
   const handleClaimRewards = useCallback(async () => {
     if (isPracticeMode || !address) return;
     const threshold = classData?.metadata?.rewards?.threshold ?? 150;
-    const durationSeconds = Math.max(1, Math.floor(elapsedTime));
+    const durationSeconds = Math.max(1, Math.floor(elapsedTimeRef.current));
     if (useChainlinkRewards) {
       await finalizeChainlinkRewards({
         classId: classId as `0x${string}`,
@@ -1111,7 +1111,7 @@ export default function RidePage() {
       },
     );
   }, [
-    isPracticeMode, address, classData, classId, elapsedTime,
+    isPracticeMode, address, classData, classId,
     useChainlinkRewards, finalizeChainlinkRewards, claimWithZK,
     telemetryAverages,
   ]);
