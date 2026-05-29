@@ -5,7 +5,7 @@
 // CLEAN: Clear separation - EVM vs Sui transactions
 
 import { useSignAndExecuteTransaction, useSuiClient } from "@mysten/dapp-kit";
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useCallback, useState, useRef } from "react";
 import { Transaction } from "@mysten/sui/transactions";
 import { useToast } from "@/app/components/ui/toast";
 import { SUI_CONFIG } from "@/app/config";
@@ -44,14 +44,22 @@ export function useSuiTransaction(
   const [isSuccess, setIsSuccess] = useState(false);
   const [lastError, setLastError] = useState<Error | null>(null);
 
+  // Stabilize options and toast via refs to prevent execute/effects from
+  // recreating on every render (which cascades into React #185 via
+  // unstable suiQueueTelemetry → effect restart → state change loop).
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
   // Handle success
   useEffect(() => {
     if (data && !isSuccess) {
       setDigest(data.digest);
       setIsSuccess(true);
 
-      toast.success(
-        options.successMessage || "Transaction confirmed",
+      toastRef.current.success(
+        optionsRef.current.successMessage || "Transaction confirmed",
         undefined,
         {
           label: "View",
@@ -64,9 +72,9 @@ export function useSuiTransaction(
         }
       );
 
-      options.onSuccess?.(data);
+      optionsRef.current.onSuccess?.(data);
     }
-  }, [data, isSuccess, options.successMessage, options.onSuccess, toast]);
+  }, [data, isSuccess]);
 
   // Handle errors
   useEffect(() => {
@@ -75,12 +83,12 @@ export function useSuiTransaction(
       setLastError(err);
       setIsSuccess(false);
 
-      const errorMsg = options.errorMessage || "Transaction failed";
-      toast.error("Transaction Failed", err.message || errorMsg);
+      const errorMsg = optionsRef.current.errorMessage || "Transaction failed";
+      toastRef.current.error("Transaction Failed", err.message || errorMsg);
 
-      options.onError?.(err);
+      optionsRef.current.onError?.(err);
     }
-  }, [error, lastError, options.errorMessage, options.onError, toast]);
+  }, [error, lastError]);
 
   const execute = useCallback(async (tx: Transaction): Promise<boolean> => {
     // Reset previous state
@@ -90,8 +98,8 @@ export function useSuiTransaction(
     reset();
 
     try {
-      toast.loading(
-        options.pendingMessage || "Confirm in Sui wallet",
+      toastRef.current.loading(
+        optionsRef.current.pendingMessage || "Confirm in Sui wallet",
         "Waiting for signature..."
       );
 
@@ -107,11 +115,11 @@ export function useSuiTransaction(
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       setLastError(error);
-      toast.error("Transaction Error", error.message);
-      options.onError?.(error);
+      toastRef.current.error("Transaction Error", error.message);
+      optionsRef.current.onError?.(error);
       return false;
     }
-  }, [signAndExecute, toast, options, reset]);
+  }, [signAndExecute, reset]);
 
   return {
     execute,

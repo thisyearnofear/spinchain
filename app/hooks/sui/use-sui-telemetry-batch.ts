@@ -20,7 +20,7 @@
 
 import { useSuiClient, useCurrentAccount } from "@mysten/dapp-kit";
 import { Transaction } from "@mysten/sui/transactions";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { SUI_CONFIG } from "@/app/config";
 import { useSuiTransaction } from "./use-sui-transaction";
 
@@ -59,6 +59,11 @@ export function useSuiTelemetryBatch(
     pendingMessage: "Submitting telemetry batch...",
   });
 
+  // Stabilize execute via ref (execute itself is now stable from useSuiTransaction fix,
+  // but use ref as a safety net against any remaining instability in the chain).
+  const executeRef = useRef(execute);
+  executeRef.current = execute;
+
   // Use ref for buffer to avoid re-renders on every telemetry point
   const bufferRef = useRef<TelemetryPoint[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -66,45 +71,13 @@ export function useSuiTelemetryBatch(
   const [totalSubmitted, setTotalSubmitted] = useState(0);
   const flushTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  /**
-   * Submit a batch of telemetry points as a single PTB transaction
-   */
-  const submitBatch = useCallback(async (batch: TelemetryPoint[]): Promise<boolean> => {
-    if (!sessionId || !statsObjectId || batch.length === 0) {
-      return false;
-    }
-
-    if (!account) {
-      console.warn("[SuiTelemetryBatch] Wallet not connected");
-      return false;
-    }
-
-    const tx = new Transaction();
-
-    // Add all telemetry updates to a single transaction
-    batch.forEach((point) => {
-      tx.moveCall({
-        target: `${SUI_CONFIG.packageId}::${MODULE_NAME}::update_telemetry`,
-        arguments: [
-          tx.object(sessionId),
-          tx.object(statsObjectId),
-          tx.pure.u32(point.hr),
-          tx.pure.u32(point.power),
-          tx.pure.u32(point.cadence),
-          tx.pure.u64(point.timestamp),
-        ],
-      });
-    });
-
-    const success = await execute(tx);
-    
-    if (success) {
-      setLastBatchSize(batch.length);
-      setTotalSubmitted((prev) => prev + batch.length);
-    }
-    
-    return success;
-  }, [sessionId, statsObjectId, account, execute]);
+  // Refs for sessionId/statsObjectId/account to use in stable callbacks
+  const sessionIdRef = useRef(sessionId);
+  sessionIdRef.current = sessionId;
+  const statsObjectIdRef = useRef(statsObjectId);
+  statsObjectIdRef.current = statsObjectId;
+  const accountRef = useRef(account);
+  accountRef.current = account;
 
   /**
    * Flush the current buffer to Sui
@@ -116,17 +89,42 @@ export function useSuiTelemetryBatch(
 
     if (batch.length === 0) return true;
 
-    return await submitBatch(batch);
-  }, [submitBatch]);
+    const sid = sessionIdRef.current;
+    const statsId = statsObjectIdRef.current;
+    if (!sid || !statsId || batch.length === 0) return false;
+    if (!accountRef.current) {
+      console.warn("[SuiTelemetryBatch] Wallet not connected");
+      return false;
+    }
+
+    const tx = new Transaction();
+    batch.forEach((point) => {
+      tx.moveCall({
+        target: `${SUI_CONFIG.packageId}::${MODULE_NAME}::update_telemetry`,
+        arguments: [
+          tx.object(sid),
+          tx.object(statsId),
+          tx.pure.u32(point.hr),
+          tx.pure.u32(point.power),
+          tx.pure.u32(point.cadence),
+          tx.pure.u64(point.timestamp),
+        ],
+      });
+    });
+
+    const success = await executeRef.current(tx);
+    if (success) {
+      setLastBatchSize(batch.length);
+      setTotalSubmitted((prev) => prev + batch.length);
+    }
+    return success;
+  }, []);
 
   /**
    * Queue a telemetry point (adds to buffer, no gas cost)
    */
   const queueTelemetry = useCallback((data: Omit<TelemetryPoint, "timestamp">) => {
-    if (!sessionId || !statsObjectId) {
-      console.warn("[SuiTelemetryBatch] Missing sessionId or statsObjectId");
-      return;
-    }
+    if (!sessionIdRef.current || !statsObjectIdRef.current) return;
 
     const point: TelemetryPoint = {
       ...data,
@@ -140,7 +138,7 @@ export function useSuiTelemetryBatch(
     if (bufferRef.current.length >= BATCH_SIZE) {
       flushBuffer();
     }
-  }, [sessionId, statsObjectId, flushBuffer]);
+  }, [flushBuffer]);
 
   // Auto-flush on interval
   useEffect(() => {
@@ -163,14 +161,14 @@ export function useSuiTelemetryBatch(
     };
   }, [sessionId, statsObjectId, flushBuffer]);
 
-  return {
+  return useMemo(() => ({
     queueTelemetry,
     flushBuffer,
     pendingCount,
     isSubmitting,
     lastBatchSize,
     totalSubmitted,
-  };
+  }), [queueTelemetry, flushBuffer, pendingCount, isSubmitting, lastBatchSize, totalSubmitted]);
 }
 
 export default useSuiTelemetryBatch;

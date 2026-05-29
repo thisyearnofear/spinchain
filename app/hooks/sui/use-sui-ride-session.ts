@@ -12,7 +12,7 @@
  * without modifying the core telemetry or reward hooks.
  */
 
-import { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useRef, useState, useEffect, useMemo } from "react";
 import { useCurrentAccount } from "@mysten/dapp-kit";
 import { useSuiSession } from "./use-sui-session";
 import { useSuiTelemetryBatch } from "./use-sui-telemetry-batch";
@@ -82,6 +82,12 @@ export function useSuiRideSession(classId: string): UseSuiRideSessionReturn {
   // Batch telemetry hook — only starts submitting when both sessionId and statsObjectId are set
   const batchTelemetry = useSuiTelemetryBatch(sessionId, statsObjectId);
 
+  // Stabilize batch functions via refs to prevent cascading callback instability
+  const flushBufferRef = useRef(batchTelemetry.flushBuffer);
+  flushBufferRef.current = batchTelemetry.flushBuffer;
+  const queueTelemetryRef = useRef(batchTelemetry.queueTelemetry);
+  queueTelemetryRef.current = batchTelemetry.queueTelemetry;
+
   const startSession = useCallback(
     async (durationSeconds: number): Promise<boolean> => {
       if (!account) {
@@ -124,7 +130,7 @@ export function useSuiRideSession(classId: string): UseSuiRideSessionReturn {
     }
 
     // Flush any remaining telemetry before closing
-    await batchTelemetry.flushBuffer();
+    await flushBufferRef.current();
 
     // Close the session on Sui
     await closeSession(sid);
@@ -132,13 +138,22 @@ export function useSuiRideSession(classId: string): UseSuiRideSessionReturn {
     setSessionId(null);
     setStatsObjectId(null);
     console.log("[SuiRideSession] Session closed:", sid);
-  }, [batchTelemetry, closeSession]);
+  }, [closeSession]);
 
-  // Queue telemetry is exposed directly from the batch hook
-  const queueTelemetry = batchTelemetry.queueTelemetry;
-  const flushTelemetry = batchTelemetry.flushBuffer;
+  // Stable queue function that reads from ref
+  const queueTelemetry = useCallback(
+    (data: { hr: number; power: number; cadence: number }) => {
+      queueTelemetryRef.current(data);
+    },
+    [],
+  );
 
-  return {
+  const flushTelemetry = useCallback(
+    () => flushBufferRef.current(),
+    [],
+  );
+
+  return useMemo(() => ({
     startSession,
     endSession,
     queueTelemetry,
@@ -150,7 +165,12 @@ export function useSuiRideSession(classId: string): UseSuiRideSessionReturn {
     pendingTelemetryCount: batchTelemetry.pendingCount,
     totalTelemetrySubmitted: batchTelemetry.totalSubmitted,
     isSubmitting: batchTelemetry.isSubmitting,
-  };
+  }), [
+    startSession, endSession, queueTelemetry, flushTelemetry,
+    sessionId, statsObjectId, isCreating, isJoining,
+    account, sessionConnected,
+    batchTelemetry.pendingCount, batchTelemetry.totalSubmitted, batchTelemetry.isSubmitting,
+  ]);
 }
 
 export default useSuiRideSession;

@@ -13,7 +13,7 @@
 
 import { useSuiClient, useCurrentAccount } from "@mysten/dapp-kit";
 import { Transaction } from "@mysten/sui/transactions";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { SUI_CONFIG } from "@/app/config";
 import { useSuiTransaction } from "./use-sui-transaction";
 
@@ -90,6 +90,16 @@ export function useSuiSession(): UseSuiSessionReturn {
     pendingMessage: "Closing session...",
   });
 
+  // Stabilize execute functions via refs — the useSuiTransaction return object
+  // is new every render but execute itself is now stable (deps: [signAndExecute, reset]).
+  // Using refs prevents callback recreation that cascades into React #185.
+  const createExecuteRef = useRef(createTx.execute);
+  createExecuteRef.current = createTx.execute;
+  const joinExecuteRef = useRef(joinTx.execute);
+  joinExecuteRef.current = joinTx.execute;
+  const closeExecuteRef = useRef(closeTx.execute);
+  closeExecuteRef.current = closeTx.execute;
+
   /**
    * Create a new Sui session linked to an EVM class
    * @param classId - The EVM class ID (as hex string)
@@ -114,13 +124,11 @@ export function useSuiSession(): UseSuiSessionReturn {
       ],
     });
 
-    const success = await createTx.execute(tx);
+    const success = await createExecuteRef.current(tx);
     
-    if (success && createTx.digest) {
-      // In production, parse the transaction effects to get the actual session ID
-      // For now, we'll need to query for it
+    if (success) {
       const newSession: SuiSession = {
-        id: `pending-${Date.now()}`, // Will be updated after indexer sync
+        id: `pending-${Date.now()}`,
         classId,
         instructor: account.address,
         duration,
@@ -131,7 +139,7 @@ export function useSuiSession(): UseSuiSessionReturn {
     }
     
     return null;
-  }, [account, createTx]);
+  }, [account]);
 
   /**
    * Join an existing session as a rider
@@ -155,10 +163,9 @@ export function useSuiSession(): UseSuiSessionReturn {
       ],
     });
 
-    const success = await joinTx.execute(tx);
+    const success = await joinExecuteRef.current(tx);
     
     if (success) {
-      // In production, parse effects to get stats ID
       const stats: SuiRiderStats = {
         id: `stats-${Date.now()}`,
         sessionId,
@@ -173,7 +180,7 @@ export function useSuiSession(): UseSuiSessionReturn {
     }
     
     return null;
-  }, [account, joinTx]);
+  }, [account]);
 
   /**
    * Close an active session (instructor only)
@@ -195,16 +202,16 @@ export function useSuiSession(): UseSuiSessionReturn {
       ],
     });
 
-    const success = await closeTx.execute(tx);
+    const success = await closeExecuteRef.current(tx);
     
     if (success) {
       setSession(prev => prev ? { ...prev, isActive: false } : null);
     }
     
     return success;
-  }, [account, closeTx]);
+  }, [account]);
 
-  return {
+  return useMemo(() => ({
     // Actions
     createSession,
     joinSession,
@@ -219,7 +226,13 @@ export function useSuiSession(): UseSuiSessionReturn {
     isJoining: joinTx.isPending,
     error: createTx.error || joinTx.error || closeTx.error,
     isConnected: !!account,
-  };
+  }), [
+    createSession, joinSession, closeSession,
+    session, riderStats,
+    createTx.isPending, joinTx.isPending,
+    createTx.error, joinTx.error, closeTx.error,
+    account,
+  ]);
 }
 
 export default useSuiSession;
