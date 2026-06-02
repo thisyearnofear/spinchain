@@ -74,7 +74,7 @@ export const RideScene = memo(function RideScene({
     name: ((classData.metadata as Record<string, unknown>)?.name as string) ?? "SpinChain Ride",
     instructor: ((classData.metadata as Record<string, unknown>)?.instructor as string) ?? "Coach",
     route: { route: { storyBeats } },
-    metadata: classData.metadata,
+    metadata: classData.metadata as { route: { name?: string }; rewards?: { threshold?: number } } | null,
   };
 
   const flowColor =
