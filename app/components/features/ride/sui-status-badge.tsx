@@ -16,27 +16,16 @@
  */
 
 import { motion } from "framer-motion";
+import { useRideStore } from "@/app/stores/ride-store";
 
-interface SuiStatusBadgeProps {
-  /** Whether a Sui wallet is connected. */
-  isConnected: boolean;
-  /** Whether a Sui session is currently active. */
-  isSessionActive: boolean;
-  /** Number of telemetry points waiting in the buffer. */
-  pendingCount: number;
-  /** Total telemetry points submitted this session. */
-  totalSubmitted: number;
-  /** Whether a batch submission is in-flight. */
-  isSubmitting: boolean;
-}
+export function SuiStatusBadge() {
+  const suiSessionStatus = useRideStore((s) => s.suiSessionStatus);
 
-export function SuiStatusBadge({
-  isConnected,
-  isSessionActive,
-  pendingCount,
-  totalSubmitted,
-  isSubmitting,
-}: SuiStatusBadgeProps) {
+  const isConnected = suiSessionStatus.active;
+  const isSessionActive = suiSessionStatus.active;
+  const pendingCount = suiSessionStatus.pendingBatches;
+  const totalSubmitted = suiSessionStatus.submittedBatches;
+  const isSubmitting = false;
   // Hide entirely when no Sui wallet or no session
   if (!isConnected) return null;
 

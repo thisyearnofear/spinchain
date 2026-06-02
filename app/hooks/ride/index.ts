@@ -1,12 +1,6 @@
 /**
  * Ride Hooks
- * 
- * Core Principles:
- * - DRY: Single source of truth for ride logic
- * - MODULAR: Each hook is independently testable
- * - PERFORMANT: Buffered telemetry, adaptive UI rates
+ *
+ * Legacy hooks — most ride logic has moved to app/engines/.
+ * Kept for type compatibility with ride feature components.
  */
-
-export { useRideTelemetry, type TelemetryState } from "./use-ride-telemetry";
-export { useRideCoach } from "./use-ride-coach";
-export { useSimulatedRewards } from "./use-simulated-rewards";

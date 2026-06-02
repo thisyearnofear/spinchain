@@ -2,22 +2,22 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { Users, Zap, Trophy, MessageSquare, Hand } from "lucide-react";
+import { useCoachingStore } from "@/app/stores/coaching-store";
 
-interface SocialEvent {
-  id: string;
-  type: "shoutout" | "recommendation" | "nudge" | "highfive";
-  message: string;
-  timestamp: number;
-  from?: string;
-}
+export function RiderSocialFeed({
+  onHighFive,
+}: {
+  onHighFive?: (riderId: string) => void;
+} = {}) {
+  const rawEvents = useCoachingStore((s) => s.socialEvents);
 
-export function RiderSocialFeed({ 
-  events, 
-  onHighFive 
-}: { 
-  events: SocialEvent[], 
-  onHighFive?: (riderId: string) => void 
-}) {
+  const events = rawEvents.map((e) => ({
+    id: e.id,
+    type: e.type as "shoutout" | "recommendation" | "nudge" | "highfive",
+    message: e.message,
+    timestamp: e.timestamp,
+    from: e.from,
+  }));
   return (
     <div className="fixed top-24 right-4 w-72 pointer-events-none z-50">
       <div className="flex flex-col gap-3">

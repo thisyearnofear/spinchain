@@ -2,13 +2,24 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare, Zap, Target, Sparkles } from "lucide-react";
+import { useCoachingStore } from "@/app/stores/coaching-store";
+import { useRideStore } from "@/app/stores/ride-store";
+import { getCurrentInterval } from "@/app/lib/workout-plan";
 
-interface CoachMessageOverlayProps {
-  message: string | null;
-  phase?: string | null;
-}
+export function CoachMessageOverlay() {
+  const rawMessage = useCoachingStore((s) => s.lastMessage);
+  const isRiding = useRideStore((s) => s.isRiding);
+  const workoutPlan = useRideStore((s) => s.workoutPlan);
+  const elapsedTime = useRideStore((s) => s.elapsedTime);
 
-export function CoachMessageOverlay({ message, phase }: CoachMessageOverlayProps) {
+  const message = isRiding ? rawMessage : null;
+
+  const currentIntervalIndex = workoutPlan
+    ? getCurrentInterval(workoutPlan.intervals, elapsedTime)
+    : -1;
+  const phase = workoutPlan && currentIntervalIndex >= 0
+    ? workoutPlan.intervals[currentIntervalIndex]?.phase ?? null
+    : null;
   return (
     <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none px-4 w-full max-w-[90%] sm:max-w-md z-50">
       <AnimatePresence mode="wait">

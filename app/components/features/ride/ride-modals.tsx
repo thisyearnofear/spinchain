@@ -3,55 +3,28 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { RideCompletion, type RewardClaimStatus } from "./ride-completion";
+import { useRideStore } from "@/app/stores/ride-store";
+import { useCoachingStore } from "@/app/stores/coaching-store";
+import { RideCompletion } from "./ride-completion";
 import { NoBikeModal } from "./no-bike-modal";
 import { KeyboardShortcutOverlay } from "./keyboard-shortcut-overlay";
 import { PedalSimulator } from "@/app/components/features/common/pedal-simulator";
 import { DemoCompleteModal } from "@/app/components/features/common/demo-complete-modal";
 import { RideTutorialOverlay, type TutorialStep } from "./ride-tutorial";
 import { downloadTCX, type RideRecordPoint } from "@/app/lib/analytics/ride-recorder";
-import type { RideSyncStatus } from "@/app/lib/analytics/ride-history";
-import type { RewardMode } from "@/app/hooks/rewards/use-rewards";
-import type { DemoCompleteModalProps } from "@/app/components/features/common/demo-complete-modal";
 import type { EnhancedClassMetadata } from "@/app/lib/contracts";
 
 interface RideModalsProps {
-  rideProgress: number;
   isPracticeMode: boolean;
   isTrainingMode: boolean;
-  isRiding: boolean;
-  elapsedTime: number;
-  telemetryAverages: { avgHr: number; avgPower: number; avgEffort: number };
-  bleConnected: boolean;
-  useSimulator: boolean;
   classId: string;
   classData: { name: string; instructor: string; startTime?: number; metadata?: EnhancedClassMetadata | null } | null;
   practiceConfig: { name?: string; instructor?: string } | null;
   rewardsFormattedReward: string;
   handleClaimRewards: () => void;
-  rewardClaimStatus?: RewardClaimStatus;
-  completionSyncStatus: RideSyncStatus;
-  completionPrimaryAction: "view_history" | "ride_again";
-  showMilestone: { title: string; subtitle: string } | null;
-  showNoBikeModal: boolean;
-  showKeyboardHints: boolean;
-  showDemoModal: boolean;
-  demoStats: DemoCompleteModalProps["stats"];
-  showTutorial: boolean;
-  tutorialStep: TutorialStep;
-  agentName: string;
-  aiPersonality: "zen" | "drill-sergeant" | "data";
-  _rewardMode: RewardMode;
-  _walletConnected: boolean;
   ridePointsRef: React.MutableRefObject<RideRecordPoint[]>;
   router: AppRouterInstance;
   onExitRide: () => void;
-  onEnableSimulatorFromModal: () => void;
-  onDismissNoBike: () => void;
-  onDismissKeyboardHints: () => void;
-  onDemoModalClose: () => void;
-  onNextTutorial: () => void;
-  onDismissTutorial: () => void;
   onSimulatorMetrics: (m: {
     heartRate: number;
     power: number;
@@ -61,47 +34,31 @@ interface RideModalsProps {
     distance?: number;
     timestamp?: number;
   }) => void;
+  showTutorial: boolean;
+  tutorialStep: TutorialStep;
+  onNextTutorial: () => void;
+  onDismissTutorial: () => void;
 }
 
-export function RideModals({
-  rideProgress,
-  isPracticeMode,
-  isTrainingMode,
-  isRiding,
-  elapsedTime,
-  telemetryAverages,
-  bleConnected,
-  useSimulator,
-  classId,
-  classData,
-  practiceConfig: _practiceConfig,
-  rewardsFormattedReward,
-  handleClaimRewards,
-  rewardClaimStatus,
-  completionSyncStatus,
-  completionPrimaryAction,
-  showMilestone,
-  showNoBikeModal,
-  showKeyboardHints,
-  showDemoModal,
-  demoStats,
-  showTutorial,
-  tutorialStep,
-  agentName,
-  aiPersonality,
-  _rewardMode,
-  _walletConnected,
-  ridePointsRef,
-  router,
-  onExitRide,
-  onEnableSimulatorFromModal,
-  onDismissNoBike,
-  onDismissKeyboardHints,
-  onDemoModalClose,
-  onNextTutorial,
-  onDismissTutorial,
-  onSimulatorMetrics,
-}: RideModalsProps) {
+export function RideModals(props: RideModalsProps) {
+  const rideProgress = useRideStore((s) => s.rideProgress);
+  const isRiding = useRideStore((s) => s.isRiding);
+  const elapsedTime = useRideStore((s) => s.elapsedTime);
+  const telemetryAverages = useRideStore((s) => s.telemetryAverages);
+  const bleConnected = useRideStore((s) => s.bleConnected);
+  const useSimulator = useRideStore((s) => s.useSimulator);
+  const rewardClaimStatus = useRideStore((s) => s.rewardClaimStatus);
+  const completionSyncStatus = useRideStore((s) => s.completionSyncStatus);
+  const completionPrimaryAction = useRideStore((s) => s.completionPrimaryAction);
+  const showMilestone = useRideStore((s) => s.showMilestone);
+  const showNoBikeModal = useRideStore((s) => s.showNoBikeModal);
+  const showKeyboardHints = useRideStore((s) => s.showKeyboardHints);
+  const showDemoModal = useRideStore((s) => s.showDemoModal);
+  const demoStats = useRideStore((s) => s.demoStats);
+
+  const agentName = useCoachingStore((s) => s.agentName);
+  const personality = useCoachingStore((s) => s.personality);
+
   return (
     <>
       {/* Milestone Celebration Overlay */}
@@ -138,7 +95,7 @@ export function RideModals({
       {/* Completion Modal */}
       {rideProgress >= 100 && (
         <RideCompletion
-          isPracticeMode={isPracticeMode}
+          isPracticeMode={props.isPracticeMode}
           elapsedTime={elapsedTime}
           avgHeartRate={telemetryAverages.avgHr}
           avgPower={telemetryAverages.avgPower}
@@ -146,40 +103,40 @@ export function RideModals({
           telemetrySource={
             bleConnected ? "live-bike" : useSimulator ? "simulator" : "estimated"
           }
-          onExit={onExitRide}
-          onRideAgain={() => router.push(`/rider/ride/${classId}`)}
+          onExit={props.onExitRide}
+          onRideAgain={() => props.router.push(`/rider/ride/${props.classId}`)}
           onShare={() => {
             if (typeof window === "undefined") return;
-            const spinText = isTrainingMode ? "Training Mode" : `${rewardsFormattedReward} SPIN`;
-            const text = `Just finished ${classData?.name || "a SpinChain ride"} — ${telemetryAverages.avgEffort}/1000 effort, ${spinText}.`;
+            const spinText = props.isTrainingMode ? "Training Mode" : `${props.rewardsFormattedReward} SPIN`;
+            const text = `Just finished ${props.classData?.name || "a SpinChain ride"} — ${telemetryAverages.avgEffort}/1000 effort, ${spinText}.`;
             if (navigator.share) {
               navigator.share({ title: "SpinChain Ride Complete", text, url: window.location.origin + "/rider/journey" }).catch(() => {});
               return;
             }
             navigator.clipboard.writeText(text).catch(() => {});
           }}
-          onDeploy={isPracticeMode ? () => router.push("/instructor/builder") : undefined}
+          onDeploy={props.isPracticeMode ? () => props.router.push("/instructor/builder") : undefined}
           onUpgrade={
-            !isPracticeMode && !isTrainingMode
-              ? () => router.push("/rider/journey?upgrade=analytics")
+            !props.isPracticeMode && !props.isTrainingMode
+              ? () => props.router.push("/rider/journey?upgrade=analytics")
               : undefined
           }
-          onClaimRewards={!isPracticeMode && !isTrainingMode ? handleClaimRewards : undefined}
-          rewardClaimStatus={rewardClaimStatus}
-          spinEarned={isTrainingMode ? "0" : rewardsFormattedReward}
+          onClaimRewards={!props.isPracticeMode && !props.isTrainingMode ? props.handleClaimRewards : undefined}
+          rewardClaimStatus={rewardClaimStatus ?? undefined}
+          spinEarned={props.isTrainingMode ? "0" : props.rewardsFormattedReward}
           agentName={agentName}
-          agentPersonality={aiPersonality || "data"}
+          agentPersonality={personality || "data"}
           syncStatus={completionSyncStatus}
           primaryAction={completionPrimaryAction}
           onExportTCX={() => {
             downloadTCX(
               {
-                id: classId,
-                name: classData?.name || "SpinChain Ride",
-                startTime: classData?.startTime ? classData.startTime * 1000 : Date.now(),
-                instructor: classData?.instructor,
+                id: props.classId,
+                name: props.classData?.name || "SpinChain Ride",
+                startTime: props.classData?.startTime ? props.classData.startTime * 1000 : Date.now(),
+                instructor: props.classData?.instructor,
               },
-              ridePointsRef.current,
+              props.ridePointsRef.current,
             );
           }}
         />
@@ -188,37 +145,43 @@ export function RideModals({
       {/* No Bike Connected Modal */}
       <NoBikeModal
         open={showNoBikeModal}
-        onEnableSimulator={onEnableSimulatorFromModal}
-        onDismiss={onDismissNoBike}
+        onEnableSimulator={() => {
+          useRideStore.setState({ useSimulator: true, showNoBikeModal: false, showKeyboardHints: true, connectionHint: null });
+          setTimeout(() => { props.onExitRide; }, 100);
+        }}
+        onDismiss={() => useRideStore.setState({ showNoBikeModal: false })}
       />
 
       {/* Keyboard Shortcut Overlay */}
       <KeyboardShortcutOverlay
         show={showKeyboardHints}
-        onDismiss={onDismissKeyboardHints}
+        onDismiss={() => useRideStore.setState({ showKeyboardHints: false })}
       />
 
       {/* Pedal Simulator */}
       {useSimulator && (
         <PedalSimulator
           isActive={isRiding}
-          onMetricsUpdate={onSimulatorMetrics}
+          onMetricsUpdate={props.onSimulatorMetrics}
         />
       )}
 
       {/* Demo Complete Modal */}
       <DemoCompleteModal
         isOpen={showDemoModal}
-        onClose={onDemoModalClose}
+        onClose={() => {
+          useRideStore.setState({ showDemoModal: false });
+          props.router.push("/rider");
+        }}
         stats={demoStats}
       />
 
       {/* Onboarding Tutorial Overlay */}
-      {showTutorial && (
+      {props.showTutorial && (
         <RideTutorialOverlay
-          step={tutorialStep}
-          onNext={onNextTutorial}
-          onDismiss={onDismissTutorial}
+          step={props.tutorialStep}
+          onNext={props.onNextTutorial}
+          onDismiss={props.onDismissTutorial}
         />
       )}
     </>

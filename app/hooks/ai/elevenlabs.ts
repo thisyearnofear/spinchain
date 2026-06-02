@@ -13,10 +13,6 @@ export type { UseCoachVoiceOptions, UseCoachVoiceReturn } from '../common/use-co
 export { useWorkoutAudio } from './use-workout-audio';
 export type { UseWorkoutAudioReturn } from './use-workout-audio';
 
-// Video Avatar
-export { useCoachAvatar } from '../common/use-coach-avatar';
-export type { UseCoachAvatarReturn } from '../common/use-coach-avatar';
-
 // Music
 export { useWorkoutMusic } from './use-workout-music';
 export type { UseWorkoutMusicReturn } from './use-workout-music';
