@@ -20,6 +20,7 @@ import type {
   DesktopPanelKey,
 } from "@/app/hooks/ui/use-panel-state";
 import type { HapticType } from "@/app/hooks/use-haptic";
+import type { StoryBeat } from "@/app/components/features/route/route-visualizer";
 
 interface RideSceneProps {
   classId: string;
@@ -67,7 +68,7 @@ export const RideScene = memo(function RideScene({
   const routeData = (classData.route as Record<string, unknown>)?.route as Record<string, unknown> | undefined;
   const routeCoordinates = (routeData?.coordinates ?? []) as { lat: number; lng: number; ele?: number }[];
   const routeElevationProfile = (routeData?.elevationProfile ?? []) as number[];
-  const storyBeats = (routeData?.storyBeats ?? []) as Array<{ progress: number; label: string; type: string; intensity: number }>;
+  const storyBeats = (routeData?.storyBeats ?? []) as StoryBeat[];
 
   const vizClassData = {
     name: ((classData.metadata as Record<string, unknown>)?.name as string) ?? "SpinChain Ride",
