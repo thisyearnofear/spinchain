@@ -67,7 +67,7 @@ export const RideScene = memo(function RideScene({
   const routeData = (classData.route as Record<string, unknown>)?.route as Record<string, unknown> | undefined;
   const routeCoordinates = (routeData?.coordinates ?? []) as { lat: number; lng: number; ele?: number }[];
   const routeElevationProfile = (routeData?.elevationProfile ?? []) as number[];
-  const storyBeats = (routeData?.storyBeats ?? []) as Array<{ progress: number; label: string; type: string }>;
+  const storyBeats = (routeData?.storyBeats ?? []) as Array<{ progress: number; label: string; type: string; intensity: number }>;
 
   const vizClassData = {
     name: ((classData.metadata as Record<string, unknown>)?.name as string) ?? "SpinChain Ride",
