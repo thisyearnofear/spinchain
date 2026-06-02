@@ -22,6 +22,7 @@ import { PRESET_WORKOUTS, type WorkoutPlan } from "@/app/lib/workout-plan";
 import { RideScene } from "./ride-scene";
 import { RideControls } from "./ride-controls";
 import { RideOverlays } from "./ride-overlays";
+import type { TelemetryData } from "@/app/components/features/ride/ride-hud";
 
 export default function RidePage() {
   const { classId } = useParams<{ classId: string }>();
@@ -137,7 +138,7 @@ export default function RidePage() {
   }, []);
 
   const handleBleMetrics = useCallback(
-    (metrics: Record<string, number | undefined>) => {
+    (metrics: Partial<TelemetryData>) => {
       coordinatorRef.current?.device.ingestSimulatorMetrics(metrics);
       useRideStore.setState({ bleConnected: true });
     },
@@ -145,7 +146,7 @@ export default function RidePage() {
   );
 
   const handleSimulatorMetrics = useCallback(
-    (metrics: Record<string, number | undefined>) => {
+    (metrics: Partial<TelemetryData>) => {
       coordinatorRef.current?.device.ingestSimulatorMetrics(metrics);
     },
     [],
