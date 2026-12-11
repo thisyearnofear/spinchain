@@ -1,0 +1,17 @@
+# Dawn Chorus — owner decisions
+
+These outrank any brief, critic or agent preference. Add new ones with the date and the owner's words; never rewrite old ones.
+
+| Date | Decision | Owner's words |
+|---|---|---|
+| Dec 11 | Redesign from first principles to reach a frontrunner position. | "willing to redesign from first principles" |
+| Dec 11 | The concept is the instrument ride; rhythm is the primitive. | "instrument ride sounds good, rhythm is a great primitive" |
+| Dec 11 | Phone play is built on specific rhythms. | "i could imagine it on the phone being based on specific rhythms" |
+| Dec 11 | Desktop has a harder level: the rhythm plus specific keys. | "a higher difficulty level where the rhythm was required paired with pressing specific keys" |
+| Dec 11 | Not only two keys. | "not a fan of it only being two keys e.g. a/d" |
+| Dec 11 | Other agents are the developers; responsibilities are assigned from `docs/RIVE-REALM-AGENTS.md`. | "by developers i mean other agents" |
+| Dec 11 | Editor work is done through the owner's logged-in browser session. | "you can open the editor in ego browser ... and get started" |
+| Dec 11 | ElevenLabs music and audio features may be used. | "research their latest music api + music features which we can leverage" |
+| Dec 11 | Approved: CLI update, Realm review spike, temporary audio test page, committing the work to git. | "go ahead and do those other steps too all good with me" |
+
+Open, not yet decided by the owner: the title ("Dawn Chorus" is a working title); how handwork is described in the submission; whether a composer joins.

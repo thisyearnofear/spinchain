@@ -103,11 +103,20 @@ Rules that follow: one shared atlas canvas for all characters; no mipmaps on can
 
 **Open art question from S1.** The existing vector rider is drawn side-on. A note road needs the camera behind the rider in portrait, so the hand-drawn rider should be a three-quarter rear view with the legs visible, standing just off the lanes. That drawing is editor work and belongs on the human-touch list.
 
-S3–S5 are not run yet; S4 and S5 need your go-ahead.
+**S3 — answered by the CLI docs.** A Realm visit always starts from the file's authored state, so nothing persists between visits: bests, ghosts and medals are per session. Whether Realm lets scripts use the network is still unknown, so no leaderboard is planned.
+
+**S4 — the project does not build on the new CLI yet.** `rive update` to 1.14.1 breaks six blob reads in `world3d.as` (an implicit conversion was removed); the machine is back on 1.9.2, where everything passes unchanged. `--publish=realm` exists only in the new CLI, and Realm asks for the current release, so the new project is built on 1.14.1 from the start. Both spikes already build there.
+
+**S5 — answered by the CLI docs, no throwaway submission needed.** "A title still waiting for review takes the change at once. A live title keeps what players see until Rive approves the update." A rejected title cannot be updated, only resubmitted. `--publish=realm --check` runs every check and submits nothing. A title needs a cover (240–4096 px a side, at most 5 MB), a category and its controls, and can be declared "fills any screen" if it is laid out with layouts.
+
+Two more facts from the same docs: where a browser cannot run threads, an audio processor fails at start and the game must carry on (so a pre-rendered mix is the fallback), and audio only starts at the first press, so the title screen must ask for one.
+
+**ElevenLabs.** The repo's `.env` already holds a working key with music access. The account is on the Creator plan with about 66,000 credits until Dec 27; a two-minute v2.5 track shows as 1,800 credits. Eleven Music holds a stated BPM and key precisely enough to layer with other material, takes composition plans with exact section lengths, can follow an uploaded 30-second reference for feel, and has a stem-separation endpoint. The plan: our synth plays the lead (so every charted note is ours), ElevenLabs supplies the backing stems that fade in as musicians wake, plus ambience, one-shots and voice.
+
 
 ## 4. Workstreams
 
-Each stream owns its files; nobody edits another stream's files without a handoff.
+Each stream owns its files; nobody edits another stream's files without a handoff. The full briefs and the contracts between streams are in `docs/RIVE-REALM-AGENTS.md`.
 
 | Stream | Owner | Owns | Delivers |
 |---|---|---|---|
