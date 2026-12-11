@@ -135,6 +135,8 @@
         </ViewModelInstance>
     </ViewModel>
 
+    <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
+
     <ScriptAsset file="core/game.as" compilationOrder="1" scriptProtocolValue="layout" name="game" id="0:800"/>
     <ScriptAsset file="music/sound.as" compilationOrder="2" scriptProtocolValue="layout" name="sound" id="0:801"/>
     <ScriptAsset file="world/world3d.as" compilationOrder="3" scriptProtocolValue="layout" name="world3d" id="0:802"/>
