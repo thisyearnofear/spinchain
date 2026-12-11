@@ -60,6 +60,7 @@
         <DataEnumValue key="ride" value="ride" id="0:106"/>
         <DataEnumValue key="pause" value="pause" id="0:107"/>
         <DataEnumValue key="results" value="results" id="0:108"/>
+        <DataEnumValue key="none" value="none" id="0:109"/>
     </DataEnumCustom>
 
     <ViewModel defaultInstanceId="0:110" name="Game" id="0:100">
@@ -103,6 +104,18 @@
         <ViewModelPropertyNumber name="progress" id="0:157"/>
         <ViewModelPropertyNumber name="dawn" id="0:158"/>
         <ViewModelPropertyNumber name="stalls" id="0:159"/>
+        <ViewModelPropertyNumber name="bestCruise" id="0:200"/>
+        <ViewModelPropertyNumber name="bestRhythm" id="0:201"/>
+        <ViewModelPropertyNumber name="bestVirtuoso" id="0:202"/>
+        <ViewModelPropertyNumber name="calibPhase" id="0:203"/>
+        <ViewModelPropertyNumber name="clicksLeft" id="0:204"/>
+        <ViewModelPropertyNumber name="howtoLeft" id="0:205"/>
+        <ViewModelPropertyBoolean name="keypadSeen" id="0:206"/>
+        <ViewModelPropertyNumber name="resultsT" id="0:207"/>
+        <ViewModelPropertyEnumCustom enumId="0:101" name="screenPrev" id="0:208"/>
+        <ViewModelPropertyNumber name="fadeT" id="0:209"/>
+        <ViewModelPropertyNumber name="chorusTotal" id="0:210"/>
+        <ViewModelPropertyNumber name="hintMode" id="0:211"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
             <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
@@ -145,6 +158,18 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:157" id="0:197"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:158" id="0:198"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:159" id="0:199"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:200" id="0:220"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:201" id="0:221"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:202" id="0:222"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:203" id="0:223"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:204" id="0:224"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:205" id="0:225"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:206" id="0:226"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:207" id="0:227"/>
+            <ViewModelInstanceEnum propertyValue="0:109" viewModelPropertyId="0:208" id="0:228"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:209" id="0:229"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:210" id="0:230"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:211" id="0:231"/>
         </ViewModelInstance>
     </ViewModel>
 

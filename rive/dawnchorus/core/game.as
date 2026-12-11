@@ -3,14 +3,20 @@
 // on the first input because web audio needs a gesture.
 
 import { Layout, Context } from "rive/host";
-import { KeyboardEvent, PointerEvent } from "rive/events";
+import { KeyboardEvent, PointerEvent, GamepadEvent } from "rive/events";
 import { Audio, AudioHandle, AudioSource, AudioSound, AudioStream } from "rive/audio";
 import { Snapshot } from "rive/shared";
-import { PropertyBoolean, PropertyNumber, PropertyString } from "rive/data";
+import { PropertyBoolean, PropertyEnum, PropertyNumber, PropertyString } from "rive/data";
 
 import { SongPack, Song, Chart } from "./songpack";
 import { Engine, EngineArgs, EngineKnobs, EngineState } from "../music/engine";
 import { board } from "./notes";
+import {
+    buttons, buttonsFor, ButtonList,
+    BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
+    BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
+    BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
+} from "../ui/buttons";
 
 const KEY_SPACE = 32;
 const KEY_A = 65;
@@ -18,8 +24,24 @@ const KEY_D = 68;
 const KEY_F = 70;
 const KEY_J = 74;
 const KEY_K = 75;
-const KEY_LEFT = 263;
+const KEY_P = 80;
+const KEY_ESC = 256;
+const KEY_ENTER = 257;
 const KEY_RIGHT = 262;
+const KEY_LEFT = 263;
+const KEY_DOWN = 264;
+const KEY_UP = 265;
+
+// The screen enum (contract 3.4): Core is the only writer; UI and World read.
+// Screen indexes match the enum order: 0 title, 1 routes, 2 howto,
+// 3 calibrate, 4 ride, 5 pause, 6 results.
+
+const FADE_SECONDS = 0.28;
+const OFFSET_STEP_MS = 5;
+const OFFSET_MIN_MS = -150;
+const OFFSET_MAX_MS = 300;
+const HOWTO_HITS = 8;
+const HOWTO_PASS = 6; // hits in a row needed to graduate
 
 class Hit {
     t: i32 = 0;
@@ -53,6 +75,7 @@ export class GameCore extends Layout {
     sound: AudioSound? = null;
 
     audioStarted: bool = false;
+    clickEngine: bool = false; // the running engine is the click track, no stems
     useFallback: bool = false;
     hadAudioClock: bool = false;
     audioWait: f64 = 0;
@@ -70,6 +93,22 @@ export class GameCore extends Layout {
     windowSetting: i32 = 0;
     noteSpeed: f64 = 1;
     autopilot: i32 = 0;
+
+    // Screen flow. Core is the only writer of `screen`; a 280 ms cross-fade
+    // plays on every switch. `flowFromPick` marks the first-run chain
+    // levels -> howto -> calibrate -> ride, which a visit runs once.
+    screen: i32 = 0;
+    screenPrev: i32 = -1;
+    fadeT: f64 = 1;
+    visitedRide: bool = false;
+    flowFromPick: bool = false;
+    seenKeypad: bool = false;
+    seenPointer: bool = false;
+    seenGamepad: bool = false;
+    bestMedals: StaticArray<f64> = new StaticArray<f64>(3);
+    howtoStreak: i32 = 0;
+    howtoJudged: i32 = 0;
+    howtoStart: f64 = 0;
 
     width: f64 = 390;
     height: f64 = 844;
@@ -137,6 +176,19 @@ export class GameCore extends Layout {
     pStarted: PropertyBoolean? = null;
     pFinished: PropertyBoolean? = null;
     pResult: PropertyString? = null;
+    pScreen: PropertyEnum? = null;
+    pScreenPrev: PropertyEnum? = null;
+    pFadeT: PropertyNumber? = null;
+    pBestCruise: PropertyNumber? = null;
+    pBestRhythm: PropertyNumber? = null;
+    pBestVirtuoso: PropertyNumber? = null;
+    pCalibPhase: PropertyNumber? = null;
+    pClicksLeft: PropertyNumber? = null;
+    pHowtoLeft: PropertyNumber? = null;
+    pKeypadSeen: PropertyBoolean? = null;
+    pResultsT: PropertyNumber? = null;
+    pChorusTotal: PropertyNumber? = null;
+    pHintMode: PropertyNumber? = null;
     pProgress: PropertyNumber? = null;
     pDawn: PropertyNumber? = null;
     pPhraseSeq: PropertyNumber? = null;
@@ -173,6 +225,19 @@ export class GameCore extends Layout {
             this.pStarted = vm.getBoolean("started");
             this.pFinished = vm.getBoolean("finished");
             this.pResult = vm.getString("resultLine");
+            this.pScreen = vm.getEnum("screen");
+            this.pScreenPrev = vm.getEnum("screenPrev");
+            this.pFadeT = vm.getNumber("fadeT");
+            this.pBestCruise = vm.getNumber("bestCruise");
+            this.pBestRhythm = vm.getNumber("bestRhythm");
+            this.pBestVirtuoso = vm.getNumber("bestVirtuoso");
+            this.pCalibPhase = vm.getNumber("calibPhase");
+            this.pClicksLeft = vm.getNumber("clicksLeft");
+            this.pHowtoLeft = vm.getNumber("howtoLeft");
+            this.pKeypadSeen = vm.getBoolean("keypadSeen");
+            this.pResultsT = vm.getNumber("resultsT");
+            this.pChorusTotal = vm.getNumber("chorusTotal");
+            this.pHintMode = vm.getNumber("hintMode");
             this.pProgress = vm.getNumber("progress");
             this.pDawn = vm.getNumber("dawn");
             this.pPhraseSeq = vm.getNumber("phraseSeq");
@@ -467,6 +532,295 @@ export class GameCore extends Layout {
         }
     }
 
+    // ---- Screen flow (Core is the only writer of `screen`) ----
+
+    screenName(index: i32): string {
+        let names = ["title", "routes", "howto", "calibrate", "ride", "pause", "results", "none"];
+        return index >= 0 && index < names.length ? names[index] : "title";
+    }
+
+    setScreen(next: i32): void {
+        if (next == this.screen) {
+            return;
+        }
+        this.screenPrev = this.screen;
+        this.screen = next;
+        this.fadeT = 0;
+        buttons().focus = -1;
+        if (this.ctx != null) {
+            this.ctx!.log("core: screen " + this.screenName(this.screenPrev)
+                + " -> " + this.screenName(next));
+        }
+    }
+
+    // A level button picked: the visit's first ride goes through how-to and
+    // calibration; later picks ride at once.
+    pickLevel(level: i32): void {
+        this.level = level;
+        if (this.pLevel != null) {
+            this.pLevel!.value = level;
+        }
+        this.flowFromPick = !this.visitedRide;
+        if (this.flowFromPick) {
+            this.enterHowto();
+        } else {
+            this.startRide();
+        }
+    }
+
+    beatSeconds(): f64 {
+        return this.song != null ? 60 / this.song!.bpm : 0.5;
+    }
+
+    startClickEngine(): void {
+        let rate = Audio.processorSampleRate();
+        this.audioStarted = true;
+        this.audioWait = 0;
+        this.hadAudioClock = false;
+        this.rawSeconds = -this.countInSeconds;
+        this.runClock = 0;
+        this.latest = new EngineState();
+        this.snapshot.publish(this.latest);
+        this.knobValues.click = 1;
+        this.knobValues.clickFrames = this.beatSeconds() * Math.max(rate, 1);
+        this.knobValues.paused = 0;
+        this.publishKnobs();
+        if (rate == 0) {
+            // No audio device: the click track is silent; the run clock still
+            // drives the screens.
+            this.clickEngine = true;
+            this.useFallback = true;
+            return;
+        }
+        let args = new EngineArgs();
+        args.knobs = this.knobs;
+        args.state = this.snapshot;
+        this.clickEngine = true;
+        this.clockState = 1;
+        this.player = Audio.start(() => new Engine(), args);
+        if (this.ctx != null) {
+            this.ctx!.log("core: click engine started");
+        }
+    }
+
+    // Eight notes, one per beat after the count-in, alternating sides — the
+    // how-to teaches the side press on the real board.
+    makeHowtoHits(): Array<Hit> {
+        let list: Array<Hit> = [];
+        let pattern = [0, 1, 0, 1, 0, 1, 0, 1];
+        for (let i = 0; i < HOWTO_HITS; i++) {
+            let hit = new Hit();
+            hit.t = i * 12;
+            hit.len = 6;
+            hit.lane = pattern[i];
+            hit.phrase = 0;
+            list.push(hit);
+        }
+        return list;
+    }
+
+    enterHowto(): void {
+        this.stopEngine();
+        this.clickEngine = false;
+        this.useFallback = false;
+        this.audioStarted = false;
+        this.hits = this.makeHowtoHits();
+        this.judged = 0;
+        this.perfect = 0;
+        this.great = 0;
+        this.good = 0;
+        this.misses = 0;
+        this.score = 0;
+        this.streak = 0;
+        this.hitSeq = 0;
+        this.finished = false;
+        this.countInSeconds = 2 * 4 * this.beatSeconds(); // two bars of clicks
+        board().lanes = 2;
+        this.startClickEngine();
+        this.setScreen(2);
+    }
+
+    finishHowto(): void {
+        if (this.flowFromPick) {
+            this.enterCalibrate();
+        } else {
+            this.stopEngine();
+            this.clickEngine = false;
+            this.audioStarted = false;
+            this.setScreen(1);
+        }
+    }
+
+    enterCalibrate(): void {
+        if (!this.clickEngine) {
+            this.stopEngine();
+            this.audioStarted = false;
+            this.startClickEngine();
+        }
+        this.setScreen(3);
+    }
+
+    finishCalibrate(): void {
+        if (this.flowFromPick) {
+            this.startRide();
+        } else {
+            this.stopEngine();
+            this.clickEngine = false;
+            this.audioStarted = false;
+            this.setScreen(1);
+        }
+    }
+
+    bumpOffset(step: i32): void {
+        this.audioOffsetMs += step * OFFSET_STEP_MS;
+        if (this.audioOffsetMs < OFFSET_MIN_MS) {
+            this.audioOffsetMs = OFFSET_MIN_MS;
+        }
+        if (this.audioOffsetMs > OFFSET_MAX_MS) {
+            this.audioOffsetMs = OFFSET_MAX_MS;
+        }
+        if (this.pAudioOffset != null) {
+            this.pAudioOffset!.value = this.audioOffsetMs;
+        }
+    }
+
+    startRide(): void {
+        this.visitedRide = true;
+        this.flowFromPick = false;
+        this.stopEngine();
+        this.clickEngine = false;
+        this.useFallback = false;
+        this.audioStarted = false;
+        this.loadRun();
+        this.knobValues.click = 0;
+        this.publishKnobs();
+        this.beginAudio();
+        this.setScreen(4);
+    }
+
+    pauseRide(): void {
+        if (this.screen != 4) {
+            return;
+        }
+        this.knobValues.paused = 1;
+        this.publishKnobs();
+        if (this.sound != null) {
+            this.sound!.stop();
+            this.sound = null;
+        }
+        this.setScreen(5);
+    }
+
+    resumeRide(): void {
+        // Give the engine the beat length so its resume count-in clicks land
+        // on beats; the stems stay frozen for one bar inside the processor.
+        let rate = Audio.processorSampleRate();
+        if (rate > 0) {
+            this.knobValues.clickFrames = this.beatSeconds() * rate;
+        }
+        this.knobValues.paused = 0;
+        this.publishKnobs();
+        if (this.useFallback) {
+            // The fallback mix cannot seek; restart it and keep the run clock
+            // carrying time until it reports (hadAudioClock stays true so
+            // rawSeconds keeps advancing under the pause).
+            if (this.mix != null) {
+                this.sound = Audio.play(this.mix!);
+            }
+        }
+        this.setScreen(4);
+    }
+
+    restartRide(): void {
+        this.stopEngine();
+        this.clickEngine = false;
+        this.useFallback = false;
+        this.audioStarted = false;
+        this.loadRun();
+        this.knobValues.click = 0;
+        this.knobValues.paused = 0;
+        this.publishKnobs();
+        this.beginAudio();
+        this.setScreen(4);
+    }
+
+    quitToLevels(): void {
+        this.stopEngine();
+        this.clickEngine = false;
+        this.useFallback = false;
+        this.audioStarted = false;
+        this.loadRun();
+        this.setScreen(1);
+    }
+
+    goBack(): void {
+        if (this.screen == 4) {
+            this.pauseRide();
+        } else if (this.screen == 5) {
+            this.resumeRide();
+        } else if (this.screen == 2) {
+            this.finishHowto();
+        } else if (this.screen == 3) {
+            this.finishCalibrate();
+        } else if (this.screen == 6 || this.screen == 1) {
+            if (this.screen == 6) {
+                this.quitToLevels();
+            } else {
+                this.setScreen(0);
+            }
+        }
+    }
+
+    // The button rects for the current screen, recomputed at input time:
+    // the drawn list can be stale when frames advance without a repaint.
+    freshButtons(): ButtonList {
+        let w = this.width > 0 ? this.width : 390;
+        let h = this.height > 0 ? this.height : 844;
+        return buttonsFor(this.screen, w, h, this.seenKeypad || this.seenGamepad);
+    }
+
+    activateFocused(): void {
+        let list = this.freshButtons();
+        if (list.focus >= 0 && list.focus < list.count && list.enabled[list.focus]) {
+            this.activate(list.id[list.focus]);
+        }
+    }
+
+    activate(id: i32): void {
+        if (id == BTN_CRUISE) {
+            this.pickLevel(0);
+        } else if (id == BTN_RHYTHM) {
+            this.pickLevel(1);
+        } else if (id == BTN_VIRTUOSO) {
+            this.pickLevel(2);
+        } else if (id == BTN_HOWTO) {
+            this.flowFromPick = false;
+            this.enterHowto();
+        } else if (id == BTN_SYNC) {
+            this.flowFromPick = false;
+            this.enterCalibrate();
+        } else if (id == BTN_SKIP) {
+            this.finishHowto();
+        } else if (id == BTN_MINUS) {
+            this.bumpOffset(-1);
+        } else if (id == BTN_PLUS) {
+            this.bumpOffset(1);
+        } else if (id == BTN_DONE) {
+            this.finishCalibrate();
+        } else if (id == BTN_PAUSE) {
+            this.pauseRide();
+        } else if (id == BTN_RESUME) {
+            this.resumeRide();
+        } else if (id == BTN_RESTART || id == BTN_AGAIN) {
+            if (this.finished && this.runClock - this.finishedAt <= 0.8) {
+                return;
+            }
+            this.restartRide();
+        } else if (id == BTN_QUIT || id == BTN_LEVELS) {
+            this.quitToLevels();
+        }
+    }
+
     beginAudio(): void {
         if (this.audioStarted) {
             return;
@@ -479,6 +833,9 @@ export class GameCore extends Layout {
         this.clockState = 1;
         this.latest = new EngineState();
         this.snapshot.publish(this.latest);
+        this.knobValues.click = 0;
+        this.knobValues.paused = 0;
+        this.publishKnobs();
         if (this.song == null || this.song!.stems.length == 0
             || Audio.processorSampleRate() == 0) {
             this.useFallback = true;
@@ -565,14 +922,18 @@ export class GameCore extends Layout {
             } else if (this.latest.sampleRate > 0) {
                 // The clock is the frames the mix actually consumed, minus the
                 // count-in the stems carry and the measured decode lead-in.
+                // The click engine's clicks are exact — no decode lead-in.
                 this.rawSeconds = this.latest.songFrames / this.latest.sampleRate
-                    - this.countInSeconds - DECODE_DELAY;
+                    - this.countInSeconds - (this.clickEngine ? 0 : DECODE_DELAY);
                 this.clockState = 1;
                 this.audioWait = 0;
                 // Watchdog: a processor that inits but never renders (no audio
                 // device, dead worklet) reports a rate but freezes the clock.
+                // Pausing freezes songFrames on purpose — do not count it.
                 if (this.latest.songFrames == this.lastSongFrames
-                    && this.latest.ended == 0 && !this.finished) {
+                    && this.latest.ended == 0 && !this.finished
+                    && this.knobValues.paused <= 0 && !this.clickEngine
+                    && this.latest.counting <= 0) {
                     this.stallTime += seconds;
                     if (this.stallTime > 1.0) {
                         this.useFallback = true;
@@ -640,6 +1001,15 @@ export class GameCore extends Layout {
         this.hitSeq++;
         this.lastLane = hit.lane;
         this.lastGrade = grade;
+        if (this.screen == 2) {
+            // How-to graduation: six hits in a row, or the loop played out.
+            this.howtoJudged++;
+            if (grade <= 2) {
+                this.howtoStreak++;
+            } else {
+                this.howtoStreak = 0;
+            }
+        }
         // The lead stem ducks on a miss and comes back on the next hit.
         if (grade == 3) {
             if (!this.leadDucked) {
@@ -654,12 +1024,7 @@ export class GameCore extends Layout {
     }
 
     press(lane: i32): void {
-        // A press restarts a finished run, but only once the results have
-        // rested a moment — notes mashed at the finish must not eat it.
         if (this.finished) {
-            if (this.runClock - this.finishedAt > 0.8) {
-                this.restartRun();
-            }
             return;
         }
         let seconds = this.clockSeconds();
@@ -727,16 +1092,24 @@ export class GameCore extends Layout {
     fillBoard(): void {
         let buffer = board();
         buffer.clear();
-        buffer.lanes = this.chart != null ? this.chart!.lanes : 4;
+        buffer.lanes = this.screen == 2 ? 2
+            : (this.chart != null ? this.chart!.lanes : 4);
         let now = this.ticksF();
         let look = this.lookAheadSeconds() * this.ticksPerSecond();
         buffer.lookTicks = look;
+        buffer.linkCount = 0;
         for (let i = 0; i < this.hits.length; i++) {
             let hit = this.hits[i];
+            let until = hit.t - now;
             if (hit.judged) {
+                // A held note stays on the board while it is held: state 1,
+                // ribbon length shrinking to the release point.
+                if (hit.grade >= 0 && hit.grade <= 2 && hit.len >= 12
+                    && hit.t + hit.len > now) {
+                    buffer.push(hit.lane, 0, hit.t + hit.len - now, 1);
+                }
                 continue;
             }
-            let until = hit.t - now;
             if (until > look) {
                 break;
             }
@@ -746,6 +1119,23 @@ export class GameCore extends Layout {
             buffer.push(hit.lane, until, hit.len, 0);
             if (buffer.count >= 64) {
                 break;
+            }
+        }
+        // Chord connectors: same-tick pairs join with a thin bar.
+        for (let i = 0; i < buffer.count && buffer.linkCount < 8; i++) {
+            if (buffer.state[i] != 0) {
+                continue;
+            }
+            for (let j = i + 1; j < buffer.count && buffer.linkCount < 8; j++) {
+                if (buffer.state[j] != 0 || buffer.lane[j] == buffer.lane[i]) {
+                    continue;
+                }
+                if (Math.abs(buffer.ticksUntil[i] - buffer.ticksUntil[j]) < 0.5) {
+                    buffer.linkA[buffer.linkCount] = buffer.lane[i];
+                    buffer.linkB[buffer.linkCount] = buffer.lane[j];
+                    buffer.linkUntil[buffer.linkCount] = buffer.ticksUntil[i];
+                    buffer.linkCount++;
+                }
             }
         }
     }
@@ -764,6 +1154,10 @@ export class GameCore extends Layout {
         if (musicians > 0 && awake >= musicians) {
             this.medals |= 4;
         }
+        if (this.level >= 0 && this.level < 3 && this.medals > this.bestMedals[this.level]) {
+            this.bestMedals[this.level] = this.medals;
+        }
+        this.setScreen(6);
         this.resultLine = (<i64>this.judged).toString() + "/" + (<i64>total).toString()
             + " notes · " + (<i64>Math.round(acc * 100)).toString() + "% · "
             + (<i64>Math.round(this.score)).toString()
@@ -771,14 +1165,6 @@ export class GameCore extends Layout {
         if (this.ctx != null) {
             this.ctx!.log("core: finished " + this.resultLine);
         }
-    }
-
-    // A press after the finish starts the run over: new streams, new engine.
-    restartRun(): void {
-        this.stopEngine();
-        this.audioStarted = false;
-        this.loadRun();
-        this.beginAudio();
     }
 
     accuracy(): f64 {
@@ -874,6 +1260,61 @@ export class GameCore extends Layout {
         if (this.pDawn != null) {
             this.pDawn!.value = this.dawnValue;
         }
+        if (this.pScreen != null) {
+            this.pScreen!.value = this.screenName(this.screen);
+        }
+        if (this.pScreenPrev != null) {
+            this.pScreenPrev!.value = this.screenPrev >= 0
+                ? this.screenName(this.screenPrev)
+                : "none";
+        }
+        if (this.pFadeT != null) {
+            this.pFadeT!.value = this.fadeT;
+        }
+        if (this.pBestCruise != null) {
+            this.pBestCruise!.value = this.bestMedals[0];
+        }
+        if (this.pBestRhythm != null) {
+            this.pBestRhythm!.value = this.bestMedals[1];
+        }
+        if (this.pBestVirtuoso != null) {
+            this.pBestVirtuoso!.value = this.bestMedals[2];
+        }
+        if (this.pKeypadSeen != null) {
+            this.pKeypadSeen!.value = this.seenKeypad || this.seenGamepad;
+        }
+        if (this.pHowtoLeft != null) {
+            this.pHowtoLeft!.value = Math.max(0, HOWTO_PASS - this.howtoStreak);
+        }
+        if (this.pClicksLeft != null) {
+            this.pClicksLeft!.value = this.latest.clicksLeft;
+        }
+        if (this.pResultsT != null) {
+            this.pResultsT!.value = this.finished ? this.runClock - this.finishedAt : 0;
+        }
+        if (this.pChorusTotal != null) {
+            this.pChorusTotal!.value = this.musicianCount();
+        }
+        if (this.pHintMode != null) {
+            this.pHintMode!.value = this.seenGamepad ? 2
+                : (this.seenPointer && !this.seenKeypad) ? 0 : 1;
+        }
+        if (this.pCalibPhase != null) {
+            // Position inside the beat for the calibration dot, shifted by the
+            // player's offset so the dot lands with the click they hear.
+            let beat = this.beatSeconds();
+            let phase = 0.0;
+            if (this.clickEngine && this.latest.clickPhase > 0) {
+                phase = this.latest.clickPhase;
+            } else if (this.audioStarted) {
+                let t = this.runClock;
+                phase = beat > 0 ? t / beat : 0;
+                phase = phase - Math.floor(phase);
+            }
+            phase = phase - this.audioOffsetMs / 1000 / beat;
+            phase = phase - Math.floor(phase);
+            this.pCalibPhase!.value = phase;
+        }
     }
 
     override resize(width: f64, height: f64, scale: f64): void {
@@ -883,16 +1324,17 @@ export class GameCore extends Layout {
 
     override advance(seconds: f64): bool {
         this.syncSettings();
-        if (this.level != this.loadedLevel || this.routeId != this.loadedRoute) {
-            // A different song mid-run needs new streams for its stems.
-            if (this.audioStarted) {
-                this.stopEngine();
-                this.audioStarted = false;
+        if (this.fadeT < 1) {
+            this.fadeT = Math.min(1, this.fadeT + seconds / FADE_SECONDS);
+            if (this.fadeT >= 1) {
+                this.screenPrev = -1;
             }
+        }
+        if (this.screen != 4 && this.level != this.loadedLevel
+            && this.screen != 6) {
+            // A level picked on the routes screen reloads the chart without
+            // starting audio; ride entry goes through startRide instead.
             this.loadRun();
-            if (this.audioStarted == false && this.runClock > 0) {
-                this.beginAudio();
-            }
         }
         if (!this.audioStarted) {
             this.clockState = 0;
@@ -901,17 +1343,25 @@ export class GameCore extends Layout {
         }
         this.runClock += seconds;
         this.updateClock(seconds);
-        this.runAutopilot();
-        this.judgeMisses();
-        this.fillBoard();
-        if (!this.finished && this.song != null
-            && this.clockSeconds() >= this.song!.seconds() + 0.5) {
-            this.finish();
+        if (this.screen == 4 || this.screen == 5 || this.screen == 6) {
+            this.runAutopilot();
+            this.judgeMisses();
+            this.fillBoard();
+            if (!this.finished && this.song != null
+                && this.clockSeconds() >= this.song!.seconds() + 0.5) {
+                this.finish();
+            }
+        } else if (this.screen == 2) {
+            this.judgeMisses();
+            this.fillBoard();
+            if (this.howtoStreak >= HOWTO_PASS || this.howtoJudged >= HOWTO_HITS) {
+                this.finishHowto();
+            }
         }
         // Sky drivers hold their last values once the run finishes: progress
         // is the fraction of the song played, dawn is the chorus share eased
         // toward its target so the sunrise does not snap.
-        if (!this.finished && this.song != null) {
+        if (!this.finished && this.song != null && this.screen >= 4) {
             this.progressValue = Math.max(0, Math.min(1, this.clockSeconds() / this.song!.seconds()));
         }
         let dawnTarget = 0.0;
@@ -948,38 +1398,190 @@ export class GameCore extends Layout {
         return -1;
     }
 
-    override keyboardEvent(event: KeyboardEvent): bool {
-        if (event.phase == "repeat") {
-            return false;
+    laneForPad(name: string): i32 {
+        if (this.level >= 2) {
+            if (name == "leftShoulder") {
+                return 0;
+            }
+            if (name == "leftTrigger") {
+                return 1;
+            }
+            if (name == "rightTrigger") {
+                return 2;
+            }
+            if (name == "rightShoulder") {
+                return 3;
+            }
+            return -1;
         }
+        if (name == "leftShoulder" || name == "leftTrigger" || name == "dpadLeft") {
+            return 0;
+        }
+        if (name == "rightShoulder" || name == "rightTrigger" || name == "dpadRight") {
+            return 1;
+        }
+        return -1;
+    }
+
+    override keyboardEvent(event: KeyboardEvent): bool {
         if (event.phase != "down") {
             return false;
         }
-        this.beginAudio();
+        this.seenKeypad = true;
         let key = <i32>event.key;
-        if (key == KEY_SPACE) {
+        if (this.screen == 0) {
+            this.setScreen(1);
             return true;
         }
-        let lane = this.laneForKey(key);
-        if (lane >= 0) {
-            this.press(lane);
+        if (this.screen == 4) {
+            if (key == KEY_ESC || key == KEY_P) {
+                this.pauseRide();
+                return true;
+            }
+            if (this.latest.counting > 0) {
+                return true;
+            }
+            let lane = this.laneForKey(key);
+            if (lane >= 0) {
+                this.press(lane);
+                return true;
+            }
+            return false;
+        }
+        if (this.screen == 2) {
+            if (key == KEY_ESC || key == KEY_ENTER || key == KEY_SPACE) {
+                this.finishHowto();
+                return true;
+            }
+            let lane = this.laneForKey(key);
+            if (lane >= 0) {
+                this.press(lane);
+                return true;
+            }
+            return false;
+        }
+        if (this.screen == 3) {
+            // Calibration: arrows nudge the offset directly; up/down and Tab
+            // order still move focus through the buttons.
+            if (key == KEY_LEFT) {
+                this.bumpOffset(-1);
+                return true;
+            }
+            if (key == KEY_RIGHT) {
+                this.bumpOffset(1);
+                return true;
+            }
+        }
+        if (key == KEY_LEFT) {
+            this.freshButtons().moveFocus(-1, 0);
+            return true;
+        }
+        if (key == KEY_RIGHT) {
+            this.freshButtons().moveFocus(1, 0);
+            return true;
+        }
+        if (key == KEY_UP) {
+            this.freshButtons().moveFocus(0, -1);
+            return true;
+        }
+        if (key == KEY_DOWN) {
+            this.freshButtons().moveFocus(0, 1);
+            return true;
+        }
+        if (key == KEY_ENTER || key == KEY_SPACE) {
+            this.activateFocused();
+            return true;
+        }
+        if (key == KEY_ESC) {
+            this.goBack();
             return true;
         }
         return false;
     }
 
     override pointerDown(event: PointerEvent): void {
-        this.beginAudio();
-        let lanes = this.level >= 2 ? 4 : 2;
-        let width = this.width > 0 ? this.width : 390;
-        let lane = <i32>Math.floor((event.position.x / width) * lanes);
-        if (lane < 0) {
-            lane = 0;
+        this.seenPointer = true;
+        if (this.screen == 0) {
+            this.setScreen(1);
+            event.hit();
+            return;
         }
-        if (lane >= lanes) {
-            lane = lanes - 1;
+        let idx = this.freshButtons().hitAt(event.position.x, event.position.y);
+        if (idx >= 0) {
+            buttons().focus = idx;
+            this.activate(buttons().id[idx]);
+            event.hit();
+            return;
         }
-        this.press(lane);
-        event.hit();
+        if (this.screen == 4 && this.latest.counting > 0) {
+            event.hit();
+            return;
+        }
+        if (this.screen == 4 || this.screen == 2) {
+            let lanes = this.screen == 2 || this.level < 2 ? 2 : 4;
+            let width = this.width > 0 ? this.width : 390;
+            let lane = <i32>Math.floor((event.position.x / width) * lanes);
+            if (lane < 0) {
+                lane = 0;
+            }
+            if (lane >= lanes) {
+                lane = lanes - 1;
+            }
+            this.press(lane);
+            event.hit();
+        }
+    }
+
+    override gamepadEvent(event: GamepadEvent): bool {
+        if (event.kind != "event" || event.changeKind != "button"
+            || event.changeValue <= 0.5) {
+            return false;
+        }
+        this.seenGamepad = true;
+        let name = event.intentButton;
+        if (name == null) {
+            return true;
+        }
+        if (this.screen == 0) {
+            this.setScreen(1);
+            return true;
+        }
+        if (this.screen == 4) {
+            if (name == "start") {
+                this.pauseRide();
+                return true;
+            }
+            let lane = this.laneForPad(name!);
+            if (lane >= 0) {
+                this.press(lane);
+                return true;
+            }
+            return true;
+        }
+        if (this.screen == 2) {
+            let lane = this.laneForPad(name!);
+            if (lane >= 0) {
+                this.press(lane);
+                return true;
+            }
+            if (name == "south" || name == "east") {
+                this.finishHowto();
+            }
+            return true;
+        }
+        if (name == "dpadLeft") {
+            this.freshButtons().moveFocus(-1, 0);
+        } else if (name == "dpadRight") {
+            this.freshButtons().moveFocus(1, 0);
+        } else if (name == "dpadUp") {
+            this.freshButtons().moveFocus(0, -1);
+        } else if (name == "dpadDown") {
+            this.freshButtons().moveFocus(0, 1);
+        } else if (name == "south") {
+            this.activateFocused();
+        } else if (name == "east" || name == "start") {
+            this.goBack();
+        }
+        return true;
     }
 }

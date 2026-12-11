@@ -19,6 +19,14 @@ export class EngineKnobs {
     // Musician gain changes only take at bar lines. barFrames = bar length in
     // output frames (0 disables the gate).
     barFrames: f64 = 0;
+    // Pause: output silence and do not consume the readers, so the song clock
+    // (songFrames) freezes. On release the engine plays a one-bar count-in of
+    // synthesised clicks, then continues from the same frame.
+    paused: f64 = 0;
+    // Click track: 1 = a synthesised click on every beat (calibrate, how-to).
+    // clickFrames = beat length in output frames.
+    click: f64 = 0;
+    clickFrames: f64 = 0;
 
     musicianTarget(i: i32): f64 {
         if (i == 0) return this.m0;
@@ -46,6 +54,10 @@ export class EngineState {
     stalls: f64 = 0;     // blocks output silent because a reader had not caught up
     shorts: f64 = 0;     // reads that came back short despite the gate
     ended: f64 = 0;      // 1 once every stem has played out
+    paused: f64 = 0;     // 1 while the paused knob holds the mix frozen
+    counting: f64 = 0;   // 1 while a resume count-in of clicks is playing
+    clicksLeft: f64 = 0; // beat clicks remaining in the count-in
+    clickPhase: f64 = 0; // position inside the current beat, 0..1 (1 = the click)
 }
 
 export class EngineArgs {
@@ -56,7 +68,22 @@ export class EngineArgs {
 
 const MAX_STEMS = 8;
 const RAMP_SECONDS = 0.03; // 30 ms gain ramps: no clicks
-const MASTER = 0.9;        // headroom so the mixed sum never clips
+const CLICK_SECONDS = 0.008;
+const CLICK_HZ = 2350;
+const MASTER = 0.55;        // full-chorus render peaks ~-1.3 dBFS; the knee catches ramp overlaps
+const KNEE = 0.891;        // -1 dBFS; above this a soft limiter squeezes gain-ramp overlap
+
+// Soft-knee limiter: passthrough below -1 dBFS, then asymptotically toward
+// full scale, so two ramps crossing can never hard-clip.
+function limit(sample: f64): f32 {
+    if (sample > KNEE) {
+        return <f32>(KNEE + (sample - KNEE) / (1 + (sample - KNEE) / (1 - KNEE)));
+    }
+    if (sample < -KNEE) {
+        return <f32>(-KNEE + (sample + KNEE) / (1 - (sample + KNEE) / (1 - KNEE)));
+    }
+    return <f32>sample;
+}
 
 export class Engine extends AudioProcessor<EngineArgs> {
     knobs: Snapshot<EngineKnobs>? = null;
@@ -72,7 +99,21 @@ export class Engine extends AudioProcessor<EngineArgs> {
     songFrames: f64 = 0;
     stalls: f64 = 0;
     shorts: f64 = 0;
+    endedAll: bool = false;
+    // A reader that cannot fill a block but holds a partial ring stays
+    // !ended forever (the gate never issues a short read). If its queued
+    // bytes have not changed for half a second it is finished — the stems
+    // differ by decoder padding, so post-song one reader can sit there
+    // permanently and stall every block.
+    starve: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
+    lastUsed: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
+    drained: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
     barIndex: i64 = -1;
+    pausedNow: bool = false;
+    resumeLeft: f64 = 0; // output frames of count-in clicks before stems resume
+    clickPos: f64 = 0;   // output frames until the next click
+    clickEnv: f64 = 0;   // click tail samples still ringing
+    beatClick: f64 = 0;  // position inside the beat for the phase readout
 
     override init(sampleRate: f64, maxFrames: i32, channels: i32, args: EngineArgs): void {
         this.sampleRate = sampleRate;
@@ -99,7 +140,7 @@ export class Engine extends AudioProcessor<EngineArgs> {
     available(frames: i32): bool {
         for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
             let reader = this.readers[i];
-            if (reader.ended) {
+            if (reader.ended || this.drained[i] > 0) {
                 continue;
             }
             if (reader.ring.used < frames * this.channels * 4) {
@@ -109,9 +150,30 @@ export class Engine extends AudioProcessor<EngineArgs> {
         return true;
     }
 
+    // Mark readers whose ring has not changed for half a second as drained:
+    // they still get read (their tail plays) but no longer block the gate.
+    starveCheck(frames: i32): void {
+        for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
+            let reader = this.readers[i];
+            if (reader.ended || this.drained[i] > 0) {
+                continue;
+            }
+            let used = <f64>reader.ring.used;
+            if (used < frames * this.channels * 4 && used == this.lastUsed[i]) {
+                this.starve[i] += frames;
+                if (this.starve[i] >= this.sampleRate * 0.5) {
+                    this.drained[i] = 1;
+                }
+            } else {
+                this.starve[i] = 0;
+                this.lastUsed[i] = used;
+            }
+        }
+    }
+
     allEnded(): bool {
         for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
-            if (!this.readers[i].ended) {
+            if (!this.readers[i].ended && this.drained[i] <= 0) {
                 return false;
             }
         }
@@ -149,26 +211,101 @@ export class Engine extends AudioProcessor<EngineArgs> {
         }
     }
 
+    // A short bright tick: a high sine under a fast exponential decay.
+    clickSample(): f32 {
+        let len = CLICK_SECONDS * this.sampleRate;
+        let t = (len - this.clickEnv) / this.sampleRate;
+        if (t <= 0) {
+            return 0;
+        }
+        return <f32>(Math.sin(6.2831853 * CLICK_HZ * t) * Math.exp(-t * 420) * 0.6);
+    }
+
+    // One beat clock drives both the continuous click track and the resume
+    // count-in: clicks land on every beat boundary, and `beatClick` counts
+    // frames since the last one for the phase readout.
+    emitClicks(out: StaticArray<f32>, frames: i32): void {
+        if (this.targets.clickFrames <= 0) {
+            return;
+        }
+        for (let f = 0; f < frames; f++) {
+            if (this.clickPos <= 0) {
+                this.clickPos += this.targets.clickFrames;
+                this.clickEnv = CLICK_SECONDS * this.sampleRate;
+                this.beatClick = 0;
+            }
+            if (this.clickEnv > 0) {
+                let s = this.clickSample();
+                this.clickEnv -= 1;
+                for (let c = 0; c < this.channels; c++) {
+                    out[f * this.channels + c] += s;
+                }
+            }
+            this.clickPos -= 1;
+            this.beatClick += 1;
+        }
+    }
+
     override process(out: StaticArray<f32>, frames: i32, startFrame: f64): void {
         let count = frames * this.channels;
         this.pullTargets();
-        if (!this.available(frames) && !this.allEnded()) {
+        let wasPaused = this.pausedNow;
+        this.pausedNow = this.targets.paused > 0;
+        this.out.paused = this.pausedNow ? 1 : 0;
+        if (this.pausedNow) {
+            // Frozen: silence, nothing consumed, the clock does not move.
+            for (let i = 0; i < count; i++) {
+                out[i] = 0;
+            }
+            this.out.counting = 0;
+            this.out.clicksLeft = 0;
+            this.publishState();
+            return;
+        }
+        if (wasPaused) {
+            // Resume: one bar of processor clicks, stems still frozen.
+            this.resumeLeft = this.targets.clickFrames > 0
+                ? this.targets.clickFrames * 4
+                : 0;
+            this.clickPos = 0;
+            this.beatClick = 0;
+        }
+        if (this.resumeLeft > 0) {
+            this.resumeLeft -= frames;
+            this.out.counting = 1;
+            this.out.clicksLeft = Math.max(0,
+                Math.ceil(this.resumeLeft / Math.max(1, this.targets.clickFrames)));
+            for (let i = 0; i < count; i++) {
+                out[i] = 0;
+            }
+            this.emitClicks(out, frames);
+            this.out.clickPhase = this.targets.clickFrames > 0
+                ? this.beatClick / this.targets.clickFrames
+                : 0;
+            this.publishState();
+            return;
+        }
+        this.out.counting = 0;
+        this.out.clicksLeft = 0;
+        this.starveCheck(frames);
+        if (this.endedAll || this.allEnded()) {
+            this.endedAll = true;
+            for (let i = 0; i < count; i++) {
+                out[i] = 0;
+            }
+            this.out.ended = 1;
+        } else if (!this.available(frames)) {
             // A stem has not caught up: silence, and nothing is consumed, so
             // no stem can slip against the others.
             for (let i = 0; i < count; i++) {
                 out[i] = 0;
             }
             this.stalls++;
-        } else if (this.allEnded()) {
-            for (let i = 0; i < count; i++) {
-                out[i] = 0;
-            }
-            this.out.ended = 1;
         } else {
             let step = this.rampStep();
             for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
                 let got = this.readers[i].readInto(this.scratch[i], frames);
-                if (got < frames && !this.readers[i].ended) {
+                if (got < frames && !this.readers[i].ended && this.drained[i] <= 0) {
                     this.shorts++;
                     for (let s = got * this.channels; s < count; s++) {
                         this.scratch[i][s] = 0;
@@ -184,12 +321,23 @@ export class Engine extends AudioProcessor<EngineArgs> {
                     for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
                         sample += this.scratch[i][f * this.channels + c] * this.gains[i];
                     }
-                    out[f * this.channels + c] = <f32>(sample * MASTER);
+                    out[f * this.channels + c] = limit(sample * MASTER);
                 }
             }
             this.songFrames += frames;
             this.applyBarTargets();
         }
+        // The click track runs over whatever the mix produced.
+        if (this.targets.click > 0) {
+            this.emitClicks(out, frames);
+            this.out.clickPhase = this.targets.clickFrames > 0
+                ? this.beatClick / this.targets.clickFrames
+                : 0;
+        }
+        this.publishState();
+    }
+
+    publishState(): void {
         this.out.songFrames = this.songFrames;
         this.out.stalls = this.stalls;
         this.out.shorts = this.shorts;

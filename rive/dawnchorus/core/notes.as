@@ -10,9 +10,15 @@ export class NoteBuffer {
     ticksUntil: StaticArray<f64> = new StaticArray<f64>(64);
     lenTicks: StaticArray<f64> = new StaticArray<f64>(64);
     state: StaticArray<i32> = new StaticArray<i32>(64);
+    // Chord connectors: up to 8 same-tick lane pairs to join with a bar.
+    linkCount: i32 = 0;
+    linkA: StaticArray<i32> = new StaticArray<i32>(8);
+    linkB: StaticArray<i32> = new StaticArray<i32>(8);
+    linkUntil: StaticArray<f64> = new StaticArray<f64>(8);
 
     clear(): void {
         this.count = 0;
+        this.linkCount = 0;
     }
 
     push(lane: i32, ticksUntil: f64, lenTicks: f64, state: i32): void {

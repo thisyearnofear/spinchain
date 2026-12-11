@@ -136,12 +136,6 @@ export function entriesLanes(entry) {
   return entry.chord ? entry.chord : [entry.lane];
 }
 
-function entrySides(entry) {
-  return [...new Set(entriesLanes(entry).map((lane) => (lane < 2 ? 0 : 1)))].sort(
-    (a, b) => a - b,
-  );
-}
-
 function tier(t) {
   if (t % 12 === 0) return 3;
   if (t % 6 === 0) return 2;
@@ -190,10 +184,76 @@ export function buildVirtuoso(song) {
   return { lanes: 4, notes };
 }
 
-function makeTwoLaneEntry(virtEntry, sides) {
-  const entry = { t: virtEntry.t, lane: sides[0], len: virtEntry.len };
-  if (sides.length > 1) entry.chord = [...sides];
+function makeTwoLaneEntry(virtEntry, lanes) {
+  const entry = { t: virtEntry.t, lane: lanes[0], len: virtEntry.len };
+  if (lanes.length > 1) entry.chord = [...lanes];
   return entry;
+}
+
+// Two-lane pedaling (contract 3.2): notes form a run while the gap to the
+// previous kept note is at most one beat; inside a run the sides strictly
+// alternate. A run's first note takes its side from pitch (at or under the
+// phrase median goes left). A chord plays both sides and the run continues
+// from the opposite of the side before the chord.
+class Pedal {
+  constructor(song) {
+    const byPhrase = new Map();
+    for (const note of song.lead) {
+      if (!byPhrase.has(note.phrase)) byPhrase.set(note.phrase, []);
+      byPhrase.get(note.phrase).push(note.pitch);
+    }
+    this.medians = new Map();
+    for (const [phrase, pitches] of byPhrase) {
+      const distinct = [...new Set(pitches)].sort((a, b) => a - b);
+      this.medians.set(phrase, distinct[Math.floor((distinct.length - 1) / 2)]);
+    }
+    this.byTick = new Map();
+    for (const note of song.lead) {
+      const info = this.byTick.get(note.t);
+      if (!info) this.byTick.set(note.t, { phrase: note.phrase, top: note.pitch });
+      else info.top = Math.max(info.top, note.pitch);
+    }
+    this.prevT = -Infinity;
+    this.nextSide = 0;
+    this.lastSide = -1;
+    this.pending = null;
+  }
+
+  pitchSide(t) {
+    const info = this.byTick.get(t);
+    if (!info) return 0;
+    const median = this.medians.get(info.phrase);
+    return info.top <= median ? 0 : 1;
+  }
+
+  // Lanes for the entry at t, and the pedal state that follows it. Call
+  // commit() to accept that state (kept note) or drop it (gate rejected).
+  preview(t, isChord) {
+    let nextSide = this.nextSide;
+    let lastSide = this.lastSide;
+    if (t - this.prevT > TICKS_PER_BEAT) {
+      nextSide = this.pitchSide(t);
+      lastSide = -1;
+    }
+    if (isChord) {
+      const before = lastSide >= 0 ? lastSide : this.pitchSide(t);
+      this.pending = { prevT: t, nextSide: 1 - before, lastSide: before };
+      return [0, 1];
+    }
+    this.pending = { prevT: t, nextSide: 1 - nextSide, lastSide: nextSide };
+    return [nextSide];
+  }
+
+  commit() {
+    this.prevT = this.pending.prevT;
+    this.nextSide = this.pending.nextSide;
+    this.lastSide = this.pending.lastSide;
+    this.pending = null;
+  }
+
+  drop() {
+    this.pending = null;
+  }
 }
 
 export function reduceRhythm(song, virtuoso) {
@@ -201,23 +261,30 @@ export function reduceRhythm(song, virtuoso) {
   const totalLaneNotes = virtuoso.notes.reduce((sum, entry) => sum + entriesLanes(entry).length, 0);
   const target = Math.round(totalLaneNotes * 0.8);
   const gate = new GateState(level, song.bpm);
+  const pedal = new Pedal(song);
   const candidates = virtuoso.notes.map((entry) => ({
     entry,
     tier: tier(entry.t),
-    sides: entrySides(entry),
+    width: entriesLanes(entry).length,
+    isChord: Boolean(entry.chord),
   }));
   const chosen = new Map();
 
   const tryKeep = (candidate) => {
-    const { entry, sides } = candidate;
-    if (chosen.has(entry.t) || gate.canPlace(entry.t, sides) === false) return 0;
-    chosen.set(entry.t, makeTwoLaneEntry(entry, sides));
-    gate.commit(entry.t, sides);
-    return sides.length;
+    const { entry } = candidate;
+    const lanes = pedal.preview(entry.t, candidate.isChord);
+    if (chosen.has(entry.t) || gate.canPlace(entry.t, lanes) === false) {
+      pedal.drop();
+      return 0;
+    }
+    chosen.set(entry.t, makeTwoLaneEntry(entry, lanes));
+    gate.commit(entry.t, lanes);
+    pedal.commit();
+    return lanes.length;
   };
 
   const notesByTier = [0, 0, 0, 0];
-  for (const candidate of candidates) notesByTier[candidate.tier] += candidate.sides.length;
+  for (const candidate of candidates) notesByTier[candidate.tier] += candidate.width;
   let wanted = Math.max(0, target - notesByTier[3]);
   const rate = [0, 0, 0, 1];
   for (const wantedTier of [2, 1, 0]) {
@@ -247,21 +314,19 @@ export function reduceRhythm(song, virtuoso) {
 export function reduceCruise(song, rhythm) {
   const level = LEVELS[2];
   const gate = new GateState(level, song.bpm);
+  const pedal = new Pedal(song);
   const notes = [];
-  let previousLane = -1;
 
   for (const entry of rhythm.notes) {
     if (entry.t % 12 !== 0) continue;
-    let lane;
-    if (entry.chord) {
-      lane = previousLane === 0 ? 1 : 0;
-    } else {
-      lane = entry.lane;
+    const lanes = pedal.preview(entry.t, Boolean(entry.chord));
+    if (!gate.canPlace(entry.t, lanes)) {
+      pedal.drop();
+      continue;
     }
-    if (!gate.canPlace(entry.t, [lane])) continue;
-    gate.commit(entry.t, [lane]);
-    notes.push({ t: entry.t, lane, len: entry.len });
-    previousLane = lane;
+    gate.commit(entry.t, lanes);
+    pedal.commit();
+    notes.push(makeTwoLaneEntry(entry, lanes));
   }
 
   return { lanes: 2, notes };
@@ -338,24 +403,47 @@ export function checkSong(song, charts) {
     }
   }
 
-  const sideOf = (lane, lanes) => (lanes === 2 ? lane : lane < 2 ? 0 : 1);
   const subset = (lower, upper, lowerName, upperName) => {
-    const upperSides = new Map();
-    for (const entry of upper.notes) {
-      const sides = new Set(entriesLanes(entry).map((lane) => sideOf(lane, upper.lanes)));
-      upperSides.set(entry.t, sides);
-    }
+    const upperTicks = new Set(upper.notes.map((entry) => entry.t));
     for (const entry of lower.notes) {
-      const sides = upperSides.get(entry.t);
-      for (const lane of entriesLanes(entry)) {
-        const side = sideOf(lane, lower.lanes);
-        if (!sides || !sides.has(side))
-          errors.push(`${lowerName} @${entry.t}: lane ${lane} (side ${side}) is not a ${upperName} note`);
-      }
+      if (!upperTicks.has(entry.t))
+        errors.push(`${lowerName} @${entry.t}: not a ${upperName} tick`);
     }
   };
   subset(rhythm, virtuoso, "rhythm", "virtuoso");
   subset(cruise, rhythm, "cruise", "rhythm");
+
+  // Two-lane pedaling: inside a run (gaps of one beat or less) the sides
+  // strictly alternate, and both sides carry 40-60% of the notes.
+  for (const [name, chart] of Object.entries(charts)) {
+    if (chart.lanes !== 2) continue;
+    let prevT = -Infinity;
+    let prevSide = -1;
+    let pairs = 0;
+    let alternated = 0;
+    let leftN = 0;
+    let rightN = 0;
+    for (const entry of chart.notes) {
+      const lanes = entriesLanes(entry);
+      for (const lane of lanes) (lane === 0 ? leftN++ : rightN++);
+      if (lanes.length === 1) {
+        if (entry.t - prevT <= TICKS_PER_BEAT && prevSide >= 0) {
+          pairs += 1;
+          if (lanes[0] !== prevSide) alternated += 1;
+        }
+        prevSide = lanes[0];
+      }
+      prevT = entry.t;
+    }
+    if (pairs > 0 && alternated / pairs < 0.75)
+      errors.push(`${name}: only ${((alternated / pairs) * 100).toFixed(1)}% of run notes alternate (minimum 75%)`);
+    const sideNotes = leftN + rightN;
+    if (sideNotes > 0) {
+      const share = leftN / sideNotes;
+      if (share < 0.4 || share > 0.6)
+        errors.push(`${name}: side balance ${(share * 100).toFixed(1)}% left (want 40-60%)`);
+    }
+  }
 
   const dVirt = densityFor(virtuoso, song);
   const dRhythm = densityFor(rhythm, song);
