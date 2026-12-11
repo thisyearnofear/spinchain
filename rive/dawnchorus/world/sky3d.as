@@ -395,6 +395,8 @@ export class Sky extends Layout {
     finishedProp: PropertyBoolean? = null;
     levelProp: PropertyNumber? = null;
     skyOkProp: PropertyNumber? = null;
+    forceFallbackProp: PropertyNumber? = null;
+    forceFallback: bool = false;
     beatsPerBarProp: PropertyNumber? = null;
     awakeProps: Array<PropertyNumber?> = [];
     coverProp: PropertyNumber? = null;
@@ -479,6 +481,7 @@ export class Sky extends Layout {
             this.finishedProp = vm.getBoolean("finished");
             this.levelProp = vm.getNumber("level");
             this.skyOkProp = vm.getNumber("skyOk");
+            this.forceFallbackProp = vm.getNumber("forceFallback");
             this.beatsPerBarProp = vm.getNumber("beatsPerBar");
             this.coverProp = vm.getNumber("coverShot");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
@@ -835,7 +838,7 @@ export class Sky extends Layout {
                 this.meshesReady = true;
                 c.log("sky3d: mesh frames uploaded");
                 if (this.skyOkProp != null) {
-                    this.skyOkProp!.value = 1;
+                    this.skyOkProp!.value = (this.forceFallbackProp != null && this.forceFallbackProp!.value > 0.5) ? 0 : 1;
                 }
             }
         }
@@ -1400,7 +1403,10 @@ export class Sky extends Layout {
         let envPipeline = this.envPipeline;
         let meshPipeline = this.meshPipeline;
         let envBg = this.envBindGroup;
-        if (!this.ready || gpu == null || envPipeline == null || meshPipeline == null || envBg == null) {
+        if (this.forceFallbackProp != null && this.forceFallbackProp!.value > 0.5) {
+            this.forceFallback = true;
+        }
+        if (this.forceFallback || !this.ready || gpu == null || envPipeline == null || meshPipeline == null || envBg == null) {
             // No GPU canvas or no pipelines: the artboard gradient stays as
             // the documented fallback; nothing else draws here.
             return;
