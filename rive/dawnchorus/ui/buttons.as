@@ -140,8 +140,8 @@ export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool): ButtonLis
     if (screen == 1) {
         let cardW = Math.min(w * 0.82, 480);
         let left = cx - cardW * 0.5;
-        let y = h * 0.30;
-        let rowH = Math.min(64, h * 0.088);
+        let y = Math.max(h * 0.30, h * 0.14 + 78);
+        let rowH = Math.max(42, Math.min(64, h * 0.088));
         let gap = Math.min(14, h * 0.02);
         let ids = [BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO];
         for (let i = 0; i < 3; i++) {

@@ -372,7 +372,7 @@ export class Hud extends Layout {
 
     // A button: register the hit rect, draw it, ring the focused entry.
     drawButton(renderer: Renderer, id: i32, x: f64, y: f64, w: f64, h: f64,
-        label: string, enabled: bool, alpha: f64, live: bool): void {
+        label: string, enabled: bool, alpha: f64, live: bool, labelFrac: f64 = 0.5): void {
         if (live) {
             buttons().push(id, x, y, w, h, enabled);
         }
@@ -402,7 +402,7 @@ export class Hud extends Layout {
                 this.btnLabels[id].append(label, this.btnStyle!);
             }
             this.pale.color = Color.rgba(255, 232, 198, <i32>((enabled ? 235 : 90) * alpha));
-            this.drawAt(renderer, this.btnLabels[id], x + w * 0.5, y + h * 0.5 - 9, true);
+            this.drawAt(renderer, this.btnLabels[id], x + w * 0.5, y + h * labelFrac - 9, true);
         }
     }
 
@@ -451,8 +451,8 @@ export class Hud extends Layout {
         let keypad = this.pKeypadSeen != null && this.pKeypadSeen!.value;
         let cardW = Math.min(w * 0.82, 480);
         let left = cx - cardW * 0.5;
-        let y = h * 0.30;
-        let rowH = Math.min(64, h * 0.088);
+        let y = Math.max(h * 0.30, h * 0.14 + 78);
+        let rowH = Math.max(42, Math.min(64, h * 0.088));
         let gap = Math.min(14, h * 0.02);
 
         let names = ["CRUISE", "RHYTHM", "VIRTUOSO"];
@@ -461,18 +461,21 @@ export class Hud extends Layout {
         let bestProps = [this.pBestCruise, this.pBestRhythm, this.pBestVirtuoso];
         for (let i = 0; i < 3; i++) {
             let enabled = i < 2 || keypad;
-            this.drawButton(renderer, ids[i], left, y, cardW, rowH, names[i], enabled, alpha, live);
-            // caption under the name
+            this.drawButton(renderer, ids[i], left, y, cardW, rowH, names[i], enabled, alpha, live, 0.32);
+            // caption under the name; a locked Virtuoso row says what unlocks
+            // it here instead of overlapping the name.
+            let locked = i == 2 && !enabled;
             if (this.caps[i].isEmpty) {
                 this.caps[i].append(asks[i], this.capStyle!);
             }
             this.faint.color = Color.rgba(255, 232, 198, <i32>((enabled ? 110 : 50) * alpha));
-            this.drawAt(renderer, this.caps[i], left + 18, y + rowH - 20, false);
-            if (i == 2 && !enabled) {
+            if (locked) {
                 if (this.lockNote.isEmpty) {
                     this.lockNote.append("needs a keyboard or gamepad", this.capStyle!);
                 }
-                this.drawAt(renderer, this.lockNote, left + 18, y + 8, false);
+                this.drawAt(renderer, this.lockNote, left + 18, y + rowH * 0.62, false);
+            } else {
+                this.drawAt(renderer, this.caps[i], left + 18, y + rowH * 0.62, false);
             }
             // best medals this visit on the right of the button
             let prop = bestProps[i];
