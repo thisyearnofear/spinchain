@@ -1,0 +1,1078 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:40" spaceId="2:1" clip="true" width="640" height="400" styleId="0:5" name="Flowstate" id="0:2">
+        <Fill name="Night Sky" id="0:662">
+            <LinearGradient endY="400" name="Sky Gradient" id="0:663">
+                <GradientStop colorValue="FF111E3D" id="0:664"/>
+                <GradientStop colorValue="FF2D456F" position="0.57999998" id="0:665"/>
+                <GradientStop colorValue="FF151F3D" position="1" id="0:666"/>
+            </LinearGradient>
+        </Fill>
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <LayoutComponent width="640" height="400" styleId="0:11" name="Input HUD" id="0:10">
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="1" layoutHeightScaleType="1" widthUnitsValue="3" heightUnitsValue="3" name="Layout Style" id="0:11"/>
+            <ScriptedLayout scriptAssetId="0:80" name="Game" id="0:12">
+                <ScriptInputNumber propertyValue="85" name="scrollSpeed" id="0:672"/>
+                <FocusData id="0:674"/>
+            </ScriptedLayout>
+        </LayoutComponent>
+        <LayoutComponent width="640" height="400" styleId="0:4001" name="Playfield Layer" id="0:4000">
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="1" layoutHeightScaleType="1" widthUnitsValue="3" heightUnitsValue="3" name="Playfield Layout Style" id="0:4001"/>
+        <Node name="Responsive Playfield" id="0:71">
+            <DataBindContext sourcePathIds="0:40-0:67" propertyKey="13" id="0:26561"/>
+            <DataBindContext sourcePathIds="0:40-0:68" propertyKey="14" id="0:26562"/>
+            <DataBindContext sourcePathIds="0:40-0:69" propertyKey="16" id="0:26563"/>
+            <DataBindContext sourcePathIds="0:40-0:69" propertyKey="17" id="0:26564"/>
+        <Node name="Intro" id="0:2000">
+        <Text width="300" height="46" x="24" y="18" name="Title" id="0:20">
+            <TextStylePaint fontSize="34" fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Title Style" id="0:21">
+                <Fill name="Fill" id="0:675">
+                    <SolidColor colorValue="FFE9F7FF" name="Color" id="0:676"/>
+                </Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="0:21" text="FLOWSTATE" name="Run" id="0:677"/>
+        </Text>
+        <Text width="340" height="22" x="24" y="62" name="Instructions" id="0:22">
+            <TextStylePaint fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Instruction Style" id="0:23">
+                <Fill name="Fill" id="0:678">
+                    <SolidColor colorValue="FF9BB7C8" name="Color" id="0:679"/>
+                </Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="0:23" text="A / D  or  tap left / right" name="Run" id="0:680"/>
+        </Text>
+        <Text width="340" height="22" x="24" y="82" name="Instructions 2" id="0:2051">
+            <TextStylePaint fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Instruction Style 2" id="0:2052">
+                <Fill name="Fill" id="0:2053">
+                    <SolidColor colorValue="FF9BB7C8" name="Color" id="0:2054"/>
+                </Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="0:2052" text="push as each pedal reaches the top" name="Run" id="0:2055"/>
+        </Text>
+        </Node>
+        <Node opacity="0" name="Ride HUD" id="0:2001">
+        <Text alignValue="left" width="280" height="24" x="24" y="18" name="Phase Label" id="0:24">
+            <TextStylePaint fontSize="14" fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Phase Style" id="0:25">
+                <Fill name="Fill" id="0:681">
+                    <SolidColor colorValue="FFFFC969" name="Color" id="0:103"/>
+                </Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="0:25" text="warmup" name="Run" id="0:682">
+                <DataBindContext sourcePathIds="0:40-0:50" propertyKey="268" id="0:683"/>
+            </TextValueRun>
+        </Text>
+        <Text alignValue="left" width="320" height="22" x="24" y="44" name="Status Line" id="0:26">
+            <TextStylePaint fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Status Style" id="0:27">
+                <Fill name="Fill" id="0:684">
+                    <SolidColor colorValue="FFD9E9F2" name="Color" id="0:685"/>
+                </Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="0:27" text="find the rhythm" name="Run" id="0:686">
+                <DataBindContext sourcePathIds="0:40-0:51" propertyKey="268" id="0:687"/>
+            </TextValueRun>
+        </Text>
+        </Node>
+        <Node x="166" y="84" opacity="0" name="Finish Card" id="0:30">
+            <Text width="198" height="28" x="-67" y="-38" name="Finish Title" id="0:32">
+                <TextStylePaint fontSize="18" fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Finish Title Style" id="0:33">
+                    <Fill name="Fill" id="0:691">
+                        <SolidColor colorValue="FFFFE7AC" name="Color" id="0:692"/>
+                    </Fill>
+                </TextStylePaint>
+                <TextValueRun styleId="0:33" text="RIDE COMPLETE" name="Run" id="0:693"/>
+            </Text>
+            <Text width="198" height="24" x="-67" y="-7" name="Finish Score" id="0:34">
+                <TextStylePaint fontSize="12" fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Finish Score Style" id="0:35">
+                    <Fill name="Fill" id="0:694">
+                        <SolidColor colorValue="FFE9F7FF" name="Color" id="0:695"/>
+                    </Fill>
+                </TextStylePaint>
+                <TextValueRun styleId="0:35" text="0 flow seconds" name="Run" id="0:696">
+                    <DataBindContext sourcePathIds="0:40-0:52" propertyKey="268" id="0:697"/>
+                </TextValueRun>
+            </Text>
+            <Text width="198" height="20" x="-67" y="22" name="Restart Hint" id="0:36">
+                <TextStylePaint fontSize="11" fontAssetId="0:90" familyName="Inter" styleName="Regular" isCustomFont="true" name="Restart Style" id="0:37">
+                    <Fill name="Fill" id="0:698">
+                        <SolidColor colorValue="FF91AABD" name="Color" id="0:699"/>
+                    </Fill>
+                </TextStylePaint>
+                <TextValueRun styleId="0:37" text="rest a moment, then pedal to ride again" name="Run" id="0:700"/>
+            </Text>
+            <Solo activeComponentId="0:151" x="-103" y="1" scaleX="0.80000001" scaleY="0.80000001" name="Medal Tier" id="0:150">
+                <Node name="Bronze Medal" id="0:151">
+                    <Shape rotation="0.78539997" name="Flow Diamond" id="0:701">
+                        <Rectangle cornerRadiusTL="2" width="15" height="15" name="Path" id="0:702"/>
+                        <Fill name="Fill" id="0:703">
+                            <SolidColor colorValue="FFFFB078" name="Color" id="0:704"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="20.2" y="0.0" rotation="0.0000" name="Struck Rim Tick" id="0:1001">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1002"/>
+                        <Fill name="Fill" id="0:1003">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1004"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="10.1" rotation="0.5236" name="Struck Rim Tick" id="0:1005">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1006"/>
+                        <Fill name="Fill" id="0:1007">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1008"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="17.5" rotation="1.0472" name="Struck Rim Tick" id="0:1009">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1010"/>
+                        <Fill name="Fill" id="0:1011">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1012"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0.0" y="20.2" rotation="1.5708" name="Struck Rim Tick" id="0:1013">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1014"/>
+                        <Fill name="Fill" id="0:1015">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1016"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="17.5" rotation="2.0944" name="Struck Rim Tick" id="0:1017">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1018"/>
+                        <Fill name="Fill" id="0:1019">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1020"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="10.1" rotation="2.6180" name="Struck Rim Tick" id="0:1021">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1022"/>
+                        <Fill name="Fill" id="0:1023">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1024"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-20.2" y="0.0" rotation="3.1416" name="Struck Rim Tick" id="0:1025">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1026"/>
+                        <Fill name="Fill" id="0:1027">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1028"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="-10.1" rotation="3.6652" name="Struck Rim Tick" id="0:1029">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1030"/>
+                        <Fill name="Fill" id="0:1031">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1032"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="-17.5" rotation="4.1888" name="Struck Rim Tick" id="0:1033">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1034"/>
+                        <Fill name="Fill" id="0:1035">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1036"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-0.0" y="-20.2" rotation="4.7124" name="Struck Rim Tick" id="0:1037">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1038"/>
+                        <Fill name="Fill" id="0:1039">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1040"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="-17.5" rotation="5.2360" name="Struck Rim Tick" id="0:1041">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1042"/>
+                        <Fill name="Fill" id="0:1043">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1044"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="-10.1" rotation="5.7596" name="Struck Rim Tick" id="0:1045">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1046"/>
+                        <Fill name="Fill" id="0:1047">
+                            <SolidColor colorValue="B8FFB078" name="Color" id="0:1048"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-8" y="-10" rotation="-0.45" name="Medal Highlight" id="0:1049">
+                        <Ellipse width="18" height="6" name="Path" id="0:1050"/>
+                        <Fill name="Fill" id="0:1051">
+                            <SolidColor colorValue="42FFFFFF" name="Color" id="0:1052"/>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Medal Inner" id="0:705">
+                        <Ellipse width="34" height="34" name="Path" id="0:706"/>
+                        <Fill name="Fill" id="0:707">
+                            <SolidColor colorValue="FF9C6648" name="Color" id="0:708"/>
+                        </Fill>
+                        <Stroke name="Inner Rim" id="0:709">
+                            <SolidColor colorValue="FFFFB078" name="Color" id="0:710"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape name="Medal Outer" id="0:711">
+                        <Ellipse width="48" height="48" name="Path" id="0:712"/>
+                        <Fill name="Fill" id="0:713">
+                            <SolidColor colorValue="FF6E3F2E" name="Color" id="0:714"/>
+                        </Fill>
+                        <Stroke thickness="2" name="Rim" id="0:715">
+                            <SolidColor colorValue="FFFFB078" name="Color" id="0:716"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="-7" y="-31" rotation="0.28" name="Minted Ribbon Left" id="0:1053">
+                        <Rectangle width="9" height="31" name="Path" id="0:1054"/>
+                        <Fill name="Fill" id="0:1055">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1056"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1057">
+                            <SolidColor colorValue="FFFFB078" name="Color" id="0:1058"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="7" y="-31" rotation="-0.28" name="Minted Ribbon Right" id="0:1059">
+                        <Rectangle width="9" height="31" name="Path" id="0:1060"/>
+                        <Fill name="Fill" id="0:1061">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1062"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1063">
+                            <SolidColor colorValue="FFFFB078" name="Color" id="0:1064"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node name="Silver Medal" id="0:152">
+                    <Shape rotation="0.78539997" name="Flow Diamond" id="0:717">
+                        <Rectangle cornerRadiusTL="2" width="15" height="15" name="Path" id="0:718"/>
+                        <Fill name="Fill" id="0:719">
+                            <SolidColor colorValue="FFE9F7FF" name="Color" id="0:720"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="20.2" y="0.0" rotation="0.0000" name="Struck Rim Tick" id="0:1065">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1066"/>
+                        <Fill name="Fill" id="0:1067">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1068"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="10.1" rotation="0.5236" name="Struck Rim Tick" id="0:1069">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1070"/>
+                        <Fill name="Fill" id="0:1071">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1072"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="17.5" rotation="1.0472" name="Struck Rim Tick" id="0:1073">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1074"/>
+                        <Fill name="Fill" id="0:1075">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1076"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0.0" y="20.2" rotation="1.5708" name="Struck Rim Tick" id="0:1077">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1078"/>
+                        <Fill name="Fill" id="0:1079">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1080"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="17.5" rotation="2.0944" name="Struck Rim Tick" id="0:1081">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1082"/>
+                        <Fill name="Fill" id="0:1083">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1084"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="10.1" rotation="2.6180" name="Struck Rim Tick" id="0:1085">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1086"/>
+                        <Fill name="Fill" id="0:1087">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1088"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-20.2" y="0.0" rotation="3.1416" name="Struck Rim Tick" id="0:1089">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1090"/>
+                        <Fill name="Fill" id="0:1091">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1092"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="-10.1" rotation="3.6652" name="Struck Rim Tick" id="0:1093">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1094"/>
+                        <Fill name="Fill" id="0:1095">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1096"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="-17.5" rotation="4.1888" name="Struck Rim Tick" id="0:1097">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1098"/>
+                        <Fill name="Fill" id="0:1099">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1100"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-0.0" y="-20.2" rotation="4.7124" name="Struck Rim Tick" id="0:1101">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1102"/>
+                        <Fill name="Fill" id="0:1103">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1104"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="-17.5" rotation="5.2360" name="Struck Rim Tick" id="0:1105">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1106"/>
+                        <Fill name="Fill" id="0:1107">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1108"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="-10.1" rotation="5.7596" name="Struck Rim Tick" id="0:1109">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1110"/>
+                        <Fill name="Fill" id="0:1111">
+                            <SolidColor colorValue="B8E9F7FF" name="Color" id="0:1112"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-8" y="-10" rotation="-0.45" name="Medal Highlight" id="0:1113">
+                        <Ellipse width="18" height="6" name="Path" id="0:1114"/>
+                        <Fill name="Fill" id="0:1115">
+                            <SolidColor colorValue="42FFFFFF" name="Color" id="0:1116"/>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Medal Inner" id="0:721">
+                        <Ellipse width="34" height="34" name="Path" id="0:722"/>
+                        <Fill name="Fill" id="0:723">
+                            <SolidColor colorValue="FFA9B9C8" name="Color" id="0:724"/>
+                        </Fill>
+                        <Stroke name="Inner Rim" id="0:725">
+                            <SolidColor colorValue="FFE9F7FF" name="Color" id="0:726"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape name="Medal Outer" id="0:727">
+                        <Ellipse width="48" height="48" name="Path" id="0:728"/>
+                        <Fill name="Fill" id="0:729">
+                            <SolidColor colorValue="FF607489" name="Color" id="0:730"/>
+                        </Fill>
+                        <Stroke thickness="2" name="Rim" id="0:731">
+                            <SolidColor colorValue="FFE9F7FF" name="Color" id="0:732"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="-7" y="-31" rotation="0.28" name="Minted Ribbon Left" id="0:1117">
+                        <Rectangle width="9" height="31" name="Path" id="0:1118"/>
+                        <Fill name="Fill" id="0:1119">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1120"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1121">
+                            <SolidColor colorValue="FFE9F7FF" name="Color" id="0:1122"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="7" y="-31" rotation="-0.28" name="Minted Ribbon Right" id="0:1123">
+                        <Rectangle width="9" height="31" name="Path" id="0:1124"/>
+                        <Fill name="Fill" id="0:1125">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1126"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1127">
+                            <SolidColor colorValue="FFE9F7FF" name="Color" id="0:1128"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node name="Gold Medal" id="0:153">
+                    <Shape rotation="0.78539997" name="Flow Diamond" id="0:733">
+                        <Rectangle cornerRadiusTL="2" width="15" height="15" name="Path" id="0:734"/>
+                        <Fill name="Fill" id="0:735">
+                            <SolidColor colorValue="FFFFE7AC" name="Color" id="0:736"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="20.2" y="0.0" rotation="0.0000" name="Struck Rim Tick" id="0:1129">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1130"/>
+                        <Fill name="Fill" id="0:1131">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1132"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="10.1" rotation="0.5236" name="Struck Rim Tick" id="0:1133">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1134"/>
+                        <Fill name="Fill" id="0:1135">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1136"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="17.5" rotation="1.0472" name="Struck Rim Tick" id="0:1137">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1138"/>
+                        <Fill name="Fill" id="0:1139">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1140"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0.0" y="20.2" rotation="1.5708" name="Struck Rim Tick" id="0:1141">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1142"/>
+                        <Fill name="Fill" id="0:1143">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1144"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="17.5" rotation="2.0944" name="Struck Rim Tick" id="0:1145">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1146"/>
+                        <Fill name="Fill" id="0:1147">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1148"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="10.1" rotation="2.6180" name="Struck Rim Tick" id="0:1149">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1150"/>
+                        <Fill name="Fill" id="0:1151">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1152"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-20.2" y="0.0" rotation="3.1416" name="Struck Rim Tick" id="0:1153">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1154"/>
+                        <Fill name="Fill" id="0:1155">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1156"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="-10.1" rotation="3.6652" name="Struck Rim Tick" id="0:1157">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1158"/>
+                        <Fill name="Fill" id="0:1159">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1160"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="-17.5" rotation="4.1888" name="Struck Rim Tick" id="0:1161">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1162"/>
+                        <Fill name="Fill" id="0:1163">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1164"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-0.0" y="-20.2" rotation="4.7124" name="Struck Rim Tick" id="0:1165">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1166"/>
+                        <Fill name="Fill" id="0:1167">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1168"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="-17.5" rotation="5.2360" name="Struck Rim Tick" id="0:1169">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1170"/>
+                        <Fill name="Fill" id="0:1171">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1172"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="-10.1" rotation="5.7596" name="Struck Rim Tick" id="0:1173">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1174"/>
+                        <Fill name="Fill" id="0:1175">
+                            <SolidColor colorValue="B8FFE7AC" name="Color" id="0:1176"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-8" y="-10" rotation="-0.45" name="Medal Highlight" id="0:1177">
+                        <Ellipse width="18" height="6" name="Path" id="0:1178"/>
+                        <Fill name="Fill" id="0:1179">
+                            <SolidColor colorValue="42FFFFFF" name="Color" id="0:1180"/>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Medal Inner" id="0:737">
+                        <Ellipse width="34" height="34" name="Path" id="0:738"/>
+                        <Fill name="Fill" id="0:739">
+                            <SolidColor colorValue="FFD99A2E" name="Color" id="0:740"/>
+                        </Fill>
+                        <Stroke name="Inner Rim" id="0:741">
+                            <SolidColor colorValue="FFFFE7AC" name="Color" id="0:742"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape name="Medal Outer" id="0:743">
+                        <Ellipse width="48" height="48" name="Path" id="0:744"/>
+                        <Fill name="Fill" id="0:745">
+                            <SolidColor colorValue="FF9A6118" name="Color" id="0:746"/>
+                        </Fill>
+                        <Stroke thickness="2" name="Rim" id="0:747">
+                            <SolidColor colorValue="FFFFE7AC" name="Color" id="0:748"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="-7" y="-31" rotation="0.28" name="Minted Ribbon Left" id="0:1181">
+                        <Rectangle width="9" height="31" name="Path" id="0:1182"/>
+                        <Fill name="Fill" id="0:1183">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1184"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1185">
+                            <SolidColor colorValue="FFFFE7AC" name="Color" id="0:1186"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="7" y="-31" rotation="-0.28" name="Minted Ribbon Right" id="0:1187">
+                        <Rectangle width="9" height="31" name="Path" id="0:1188"/>
+                        <Fill name="Fill" id="0:1189">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1190"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1191">
+                            <SolidColor colorValue="FFFFE7AC" name="Color" id="0:1192"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node name="Perfect Flow Medal" id="0:154">
+                    <Shape rotation="0.78539997" name="Flow Diamond" id="0:749">
+                        <Rectangle cornerRadiusTL="2" width="15" height="15" name="Path" id="0:750"/>
+                        <Fill name="Fill" id="0:751">
+                            <SolidColor colorValue="FFFFFFB8" name="Color" id="0:752"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="20.2" y="0.0" rotation="0.0000" name="Struck Rim Tick" id="0:1193">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1194"/>
+                        <Fill name="Fill" id="0:1195">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1196"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="10.1" rotation="0.5236" name="Struck Rim Tick" id="0:1197">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1198"/>
+                        <Fill name="Fill" id="0:1199">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1200"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="17.5" rotation="1.0472" name="Struck Rim Tick" id="0:1201">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1202"/>
+                        <Fill name="Fill" id="0:1203">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1204"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0.0" y="20.2" rotation="1.5708" name="Struck Rim Tick" id="0:1205">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1206"/>
+                        <Fill name="Fill" id="0:1207">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1208"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="17.5" rotation="2.0944" name="Struck Rim Tick" id="0:1209">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1210"/>
+                        <Fill name="Fill" id="0:1211">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1212"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="10.1" rotation="2.6180" name="Struck Rim Tick" id="0:1213">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1214"/>
+                        <Fill name="Fill" id="0:1215">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1216"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-20.2" y="0.0" rotation="3.1416" name="Struck Rim Tick" id="0:1217">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1218"/>
+                        <Fill name="Fill" id="0:1219">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1220"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-17.5" y="-10.1" rotation="3.6652" name="Struck Rim Tick" id="0:1221">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1222"/>
+                        <Fill name="Fill" id="0:1223">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1224"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-10.1" y="-17.5" rotation="4.1888" name="Struck Rim Tick" id="0:1225">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1226"/>
+                        <Fill name="Fill" id="0:1227">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1228"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-0.0" y="-20.2" rotation="4.7124" name="Struck Rim Tick" id="0:1229">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1230"/>
+                        <Fill name="Fill" id="0:1231">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1232"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="10.1" y="-17.5" rotation="5.2360" name="Struck Rim Tick" id="0:1233">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1234"/>
+                        <Fill name="Fill" id="0:1235">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1236"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="17.5" y="-10.1" rotation="5.7596" name="Struck Rim Tick" id="0:1237">
+                        <Rectangle width="1.7" height="4.2" name="Path" id="0:1238"/>
+                        <Fill name="Fill" id="0:1239">
+                            <SolidColor colorValue="B8FFFFB8" name="Color" id="0:1240"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="-8" y="-10" rotation="-0.45" name="Medal Highlight" id="0:1241">
+                        <Ellipse width="18" height="6" name="Path" id="0:1242"/>
+                        <Fill name="Fill" id="0:1243">
+                            <SolidColor colorValue="42FFFFFF" name="Color" id="0:1244"/>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Medal Inner" id="0:753">
+                        <Ellipse width="34" height="34" name="Path" id="0:754"/>
+                        <Fill name="Fill" id="0:755">
+                            <SolidColor colorValue="FF24B8A6" name="Color" id="0:756"/>
+                        </Fill>
+                        <Stroke name="Inner Rim" id="0:757">
+                            <SolidColor colorValue="FFFFFFB8" name="Color" id="0:758"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape name="Medal Outer" id="0:759">
+                        <Ellipse width="48" height="48" name="Path" id="0:760"/>
+                        <Fill name="Fill" id="0:761">
+                            <SolidColor colorValue="FF146C76" name="Color" id="0:762"/>
+                        </Fill>
+                        <Stroke thickness="2" name="Rim" id="0:763">
+                            <SolidColor colorValue="FFFFFFB8" name="Color" id="0:764"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="-7" y="-31" rotation="0.28" name="Minted Ribbon Left" id="0:1245">
+                        <Rectangle width="9" height="31" name="Path" id="0:1246"/>
+                        <Fill name="Fill" id="0:1247">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1248"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1249">
+                            <SolidColor colorValue="FFFFFFB8" name="Color" id="0:1250"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="7" y="-31" rotation="-0.28" name="Minted Ribbon Right" id="0:1251">
+                        <Rectangle width="9" height="31" name="Path" id="0:1252"/>
+                        <Fill name="Fill" id="0:1253">
+                            <SolidColor colorValue="FF17364A" name="Color" id="0:1254"/>
+                        </Fill>
+                        <Stroke thickness="0.8" name="Edge" id="0:1255">
+                            <SolidColor colorValue="FFFFFFB8" name="Color" id="0:1256"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+            </Solo>
+            <Shape name="Panel" id="0:31">
+                <Rectangle cornerRadiusTL="18" width="300" height="112" name="Path" id="0:765"/>
+                <Fill name="Fill" id="0:766">
+                    <SolidColor colorValue="E6122430" name="Color" id="0:767"/>
+                </Fill>
+                <Stroke thickness="1.5" name="Edge" id="0:768">
+                    <SolidColor colorValue="FFFFC969" name="Color" id="0:769"/>
+                </Stroke>
+            </Shape>
+        </Node>
+        </Node>
+        </LayoutComponent>
+        <LayoutComponent width="640" height="400" styleId="0:14" name="World Layer" id="0:13">
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="1" layoutHeightScaleType="1" widthUnitsValue="3" heightUnitsValue="3" name="Layout Style" id="0:14"/>
+            <ScriptedLayout scriptAssetId="0:7000" name="World" id="0:15">
+                <ScriptInputNumber propertyValue="70" name="particleCount" id="0:771"/>
+                <ScriptInputNumber propertyValue="1" name="dawnIntensity" id="0:772"/>
+                <ScriptInputNumber propertyValue="1" name="streakIntensity" id="0:773"/>
+                <ScriptInputNumber propertyValue="2.2" name="cloudDrift" id="0:963"/>
+                <ScriptInputNumber propertyValue="0.86" name="vergeSpeed" id="0:964"/>
+                <ScriptInputArtboard artboardId="1:2" name="rider" id="0:4002"/>
+            </ScriptedLayout>
+        </LayoutComponent>
+        <AudioEvent assetId="0:95" name="finish-strike" id="0:102"/>
+        <LinearAnimation duration="1" name="FocusStart" id="0:100"/>
+        <LinearAnimation duration="1" name="FinishHidden" id="0:104">
+            <KeyedObject objectId="0:30" id="0:774">
+                <KeyedProperty property="opacity" id="0:775">
+                    <KeyFrameDouble id="0:776"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="26" name="FinishShown" id="0:105">
+            <KeyedObject objectId="0:30" id="0:777">
+                <KeyedProperty property="opacity" id="0:778">
+                    <KeyFrameDouble value="1" id="0:779"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150" id="0:780">
+                <KeyedProperty property="rotation" id="0:781">
+                    <KeyFrameDouble value="-0.31999999" interpolationType="linear" id="0:782"/>
+                    <KeyFrameDouble value="0.079999998" interpolationType="linear" frame="15" id="0:783"/>
+                    <KeyFrameDouble interpolationType="linear" frame="26" id="0:784"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX" id="0:785">
+                    <KeyFrameDouble value="0.72000003" interpolationType="cubic" id="0:786">
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:787"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.08" interpolationType="cubic" frame="15" id="0:788">
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:789"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" interpolationType="cubic" frame="26" id="0:790">
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:791"/>
+                    </KeyFrameDouble>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:792">
+                    <KeyFrameDouble value="0.72000003" interpolationType="cubic" id="0:793">
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:794"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.08" interpolationType="cubic" frame="15" id="0:795">
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:796"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" interpolationType="cubic" frame="26" id="0:797">
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:798"/>
+                    </KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="PhaseWarmup" id="0:106">
+            <KeyedObject objectId="0:103" id="0:799">
+                <KeyedProperty property="colorValue" id="0:800">
+                    <KeyFrameColor value="FFFFC969" id="0:801"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="PhaseClimb" id="0:107">
+            <KeyedObject objectId="0:103" id="0:802">
+                <KeyedProperty property="colorValue" id="0:803">
+                    <KeyFrameColor value="FF7DD3FC" id="0:804"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="PhaseBreakthrough" id="0:108">
+            <KeyedObject objectId="0:103" id="0:805">
+                <KeyedProperty property="colorValue" id="0:806">
+                    <KeyFrameColor value="FFFFA54D" id="0:807"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="PhaseCrest" id="0:109">
+            <KeyedObject objectId="0:103" id="0:808">
+                <KeyedProperty property="colorValue" id="0:809">
+                    <KeyFrameColor value="FF8EE6B0" id="0:810"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="PhaseFinish" id="0:110">
+            <KeyedObject objectId="0:103" id="0:811">
+                <KeyedProperty property="colorValue" id="0:812">
+                    <KeyFrameColor value="FFFFE7AC" id="0:813"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="MedalBronze" id="0:180">
+            <KeyedObject objectId="0:150" id="0:814">
+                <KeyedProperty property="activeComponentId" id="0:815">
+                    <KeyFrameId value="0:151" id="0:816"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="MedalSilver" id="0:181">
+            <KeyedObject objectId="0:150" id="0:817">
+                <KeyedProperty property="activeComponentId" id="0:818">
+                    <KeyFrameId value="0:152" id="0:819"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="MedalGold" id="0:182">
+            <KeyedObject objectId="0:150" id="0:820">
+                <KeyedProperty property="activeComponentId" id="0:821">
+                    <KeyFrameId value="0:153" id="0:822"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="MedalPerfect" id="0:183">
+            <KeyedObject objectId="0:150" id="0:823">
+                <KeyedProperty property="activeComponentId" id="0:824">
+                    <KeyFrameId value="0:154" id="0:825"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="IntroShown" id="0:2002">
+            <KeyedObject objectId="0:2000" id="0:2003">
+                <KeyedProperty property="opacity" id="0:2004">
+                    <KeyFrameDouble value="1" id="0:2005"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:2001" id="0:2006">
+                <KeyedProperty property="opacity" id="0:2007">
+                    <KeyFrameDouble id="0:2008"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="IntroHidden" id="0:2009">
+            <KeyedObject objectId="0:2000" id="0:2010">
+                <KeyedProperty property="opacity" id="0:2011">
+                    <KeyFrameDouble id="0:2012"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:2001" id="0:2013">
+                <KeyedProperty property="opacity" id="0:2014">
+                    <KeyFrameDouble value="1" id="0:2015"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <StateMachine name="Main" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnimationState animationId="0:100" x="220" stateName="Focused" id="0:101">
+                    <FocusActionTarget targetId="0:12" flags="4" id="0:830"/>
+                </AnimationState>
+                <AnyState x="200" y="-120" id="0:826"/>
+                <ExitState x="400" y="-120" id="0:827"/>
+                <EntryState id="0:828">
+                    <StateTransition stateToId="0:101" id="0:829"/>
+                </EntryState>
+            </StateMachineLayer>
+            <StateMachineLayer name="Ride Phase" id="0:119">
+                <AnimationState animationId="0:106" x="120" stateName="Warmup" id="0:125"/>
+                <AnimationState animationId="0:107" x="260" stateName="Climb" id="0:126"/>
+                <AnimationState animationId="0:108" x="400" stateName="Breakthrough" id="0:127"/>
+                <AnimationState animationId="0:109" x="540" stateName="Crest" id="0:128"/>
+                <AnimationState animationId="0:110" x="680" stateName="Finish" id="0:129"/>
+                <AnyState x="260" y="-130" id="0:831">
+                    <StateTransition stateToId="0:129" duration="160" interpolationType="cubic" id="0:832">
+                        <TransitionViewModelCondition id="0:834">
+                            <TransitionPropertyViewModelComparator id="0:835">
+                                <BindablePropertyBoolean id="0:836">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:837"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:838"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:833"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:128" duration="160" interpolationType="cubic" id="0:839">
+                        <TransitionViewModelCondition id="0:841">
+                            <TransitionPropertyViewModelComparator id="0:842">
+                                <BindablePropertyNumber id="0:843">
+                                    <DataBindContext sourcePathIds="0:40-0:61" propertyKey="636" id="0:844"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3" id="0:845"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="notEqual" id="0:846">
+                            <TransitionPropertyViewModelComparator id="0:847">
+                                <BindablePropertyBoolean id="0:848">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:849"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:850"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:840"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:127" duration="160" interpolationType="cubic" id="0:851">
+                        <TransitionViewModelCondition id="0:853">
+                            <TransitionPropertyViewModelComparator id="0:854">
+                                <BindablePropertyNumber id="0:855">
+                                    <DataBindContext sourcePathIds="0:40-0:61" propertyKey="636" id="0:856"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2" id="0:857"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="notEqual" id="0:858">
+                            <TransitionPropertyViewModelComparator id="0:859">
+                                <BindablePropertyBoolean id="0:860">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:861"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:862"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:852"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:126" duration="160" interpolationType="cubic" id="0:863">
+                        <TransitionViewModelCondition id="0:865">
+                            <TransitionPropertyViewModelComparator id="0:866">
+                                <BindablePropertyNumber id="0:867">
+                                    <DataBindContext sourcePathIds="0:40-0:61" propertyKey="636" id="0:868"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1" id="0:869"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="notEqual" id="0:870">
+                            <TransitionPropertyViewModelComparator id="0:871">
+                                <BindablePropertyBoolean id="0:872">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:873"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:874"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:864"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:125" duration="160" interpolationType="cubic" id="0:875">
+                        <TransitionViewModelCondition id="0:877">
+                            <TransitionPropertyViewModelComparator id="0:878">
+                                <BindablePropertyNumber id="0:879">
+                                    <DataBindContext sourcePathIds="0:40-0:61" propertyKey="636" id="0:880"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator id="0:881"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="notEqual" id="0:882">
+                            <TransitionPropertyViewModelComparator id="0:883">
+                                <BindablePropertyBoolean id="0:884">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:885"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:886"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:876"/>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="600" y="-130" id="0:887"/>
+                <EntryState id="0:888">
+                    <StateTransition stateToId="0:125" id="0:889"/>
+                </EntryState>
+            </StateMachineLayer>
+            <StateMachineLayer name="Medal Tier" id="0:189">
+                <AnimationState animationId="0:180" x="100" y="10" stateName="Bronze" id="0:190"/>
+                <AnimationState animationId="0:181" x="250" y="10" stateName="Silver" id="0:191"/>
+                <AnimationState animationId="0:182" x="400" y="10" stateName="Gold" id="0:192"/>
+                <AnimationState animationId="0:183" x="550" y="10" stateName="Perfect" id="0:193"/>
+                <AnyState x="250" y="-110" id="0:890">
+                    <StateTransition stateToId="0:193" duration="120" interpolationType="cubic" id="0:891">
+                        <TransitionViewModelCondition id="0:893">
+                            <TransitionPropertyViewModelComparator id="0:894">
+                                <BindablePropertyNumber id="0:895">
+                                    <DataBindContext sourcePathIds="0:40-0:64" propertyKey="636" id="0:896"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3" id="0:897"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:892"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:192" duration="120" interpolationType="cubic" id="0:898">
+                        <TransitionViewModelCondition id="0:900">
+                            <TransitionPropertyViewModelComparator id="0:901">
+                                <BindablePropertyNumber id="0:902">
+                                    <DataBindContext sourcePathIds="0:40-0:64" propertyKey="636" id="0:903"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2" id="0:904"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:899"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:191" duration="120" interpolationType="cubic" id="0:905">
+                        <TransitionViewModelCondition id="0:907">
+                            <TransitionPropertyViewModelComparator id="0:908">
+                                <BindablePropertyNumber id="0:909">
+                                    <DataBindContext sourcePathIds="0:40-0:64" propertyKey="636" id="0:910"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1" id="0:911"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:906"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:190" duration="120" interpolationType="cubic" id="0:912">
+                        <TransitionViewModelCondition id="0:914">
+                            <TransitionPropertyViewModelComparator id="0:915">
+                                <BindablePropertyNumber id="0:916">
+                                    <DataBindContext sourcePathIds="0:40-0:64" propertyKey="636" id="0:917"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator id="0:918"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:913"/>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="560" y="-110" id="0:919"/>
+                <EntryState id="0:920">
+                    <StateTransition stateToId="0:190" id="0:921"/>
+                </EntryState>
+            </StateMachineLayer>
+            <StateMachineLayer name="Finish Card" id="0:139">
+                <AnimationState animationId="0:104" x="160" y="20" stateName="Hidden" id="0:141">
+                    <StateTransition stateToId="0:142" duration="260" interpolationType="cubic" id="0:926">
+                        <TransitionViewModelCondition id="0:928">
+                            <TransitionPropertyViewModelComparator id="0:929">
+                                <BindablePropertyBoolean id="0:930">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:931"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:932"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:927"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="0:105" x="380" y="20" stateName="Shown" id="0:142">
+                    <StateMachineFireEvent eventId="0:102" id="0:933"/>
+                    <StateTransition stateToId="0:141" duration="120" interpolationType="cubic" id="0:934">
+                        <TransitionViewModelCondition opValue="notEqual" id="0:936">
+                            <TransitionPropertyViewModelComparator id="0:937">
+                                <BindablePropertyBoolean id="0:938">
+                                    <DataBindContext sourcePathIds="0:40-0:54" propertyKey="634" id="0:939"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:940"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:935"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnyState x="220" y="-110" id="0:922"/>
+                <ExitState x="460" y="-110" id="0:923"/>
+                <EntryState id="0:924">
+                    <StateTransition stateToId="0:141" id="0:925"/>
+                </EntryState>
+            </StateMachineLayer>
+            <StateMachineLayer name="Intro" id="0:2020">
+                <AnimationState animationId="0:2002" x="160" y="20" stateName="IntroShown" id="0:2021">
+                    <StateTransition stateToId="0:2022" duration="300" interpolationType="cubic" id="0:2023">
+                        <TransitionViewModelCondition id="0:2024">
+                            <TransitionPropertyViewModelComparator id="0:2025">
+                                <BindablePropertyBoolean id="0:2026">
+                                    <DataBindContext sourcePathIds="0:40-0:53" propertyKey="634" id="0:2027"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:2028"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:2029"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="0:2009" x="380" y="20" stateName="IntroHidden" id="0:2022">
+                    <StateTransition stateToId="0:2021" duration="300" interpolationType="cubic" id="0:2030">
+                        <TransitionViewModelCondition opValue="notEqual" id="0:2031">
+                            <TransitionPropertyViewModelComparator id="0:2032">
+                                <BindablePropertyBoolean id="0:2033">
+                                    <DataBindContext sourcePathIds="0:40-0:53" propertyKey="634" id="0:2034"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:2035"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator x1="0.23" y1="1" x2="0.31999999" id="0:2036"/>
+                    </StateTransition>
+                </AnimationState>
+                <AnyState x="220" y="-110" id="0:2037"/>
+                <ExitState x="460" y="-110" id="0:2038"/>
+                <EntryState id="0:2039">
+                    <StateTransition stateToId="0:2021" id="0:2040"/>
+                </EntryState>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+    <AudioAsset file="wind.wav" sampleRate="22050" channels="1" durationSeconds="7" formatValue="wav" volume="0.75" assetId="7688045" size="308744" name="wind" id="0:91"/>
+    <AudioAsset file="tick.wav" sampleRate="22050" channels="1" durationSeconds="0.069977321" formatValue="wav" volume="0.55000001" assetId="7688046" size="3130" name="tick" id="0:92"/>
+    <AudioAsset file="chime.wav" sampleRate="22050" channels="1" durationSeconds="0.74997735" formatValue="wav" volume="0.80000001" assetId="7688047" size="33118" name="chime" id="0:93"/>
+    <AudioAsset file="warning.wav" sampleRate="22050" channels="1" durationSeconds="0.41999999" formatValue="wav" volume="0.75" assetId="7688048" size="18566" name="warning" id="0:94"/>
+    <AudioAsset file="strike.wav" sampleRate="22050" channels="1" durationSeconds="1.2" formatValue="wav" volume="0.85000002" assetId="7688049" size="52964" name="strike" id="0:95"/>
+    <AudioAsset file="dawn.wav" sampleRate="22050" channels="1" durationSeconds="2.7999547" formatValue="wav" volume="0.80000001" assetId="7688052" size="123522" name="dawn" id="0:96"/>
+    <AudioAsset file="shimmer.wav" sampleRate="22050" channels="1" durationSeconds="6" formatValue="wav" volume="0.45" assetId="7688053" size="264644" name="shimmer" id="0:99"/>
+    <FontAsset file="Inter.ttf" assetId="4228759" name="Inter" id="0:90"/>
+    <ShaderAsset file="atmosphere.wgsl" name="atmosphere" id="0:97" codeFileId="0:26573"/>
+    <ShaderAsset file="postprocess.wgsl" name="postprocess" id="0:6000" codeFileId="0:26580"/>
+    <ImageAsset file="seed-sprite.png" width="32" height="32" name="seedSprite" id="0:98"/>
+    <BlobAsset file="rider.cwm" name="rider" id="0:7001"/>
+    <BlobAsset file="bike.cwm" name="bike" id="0:7002"/>
+    <BlobAsset file="crank.cwm" name="crank" id="0:7003"/>
+    <BlobAsset file="cloud-tower.cwm" name="cloud-tower" id="0:7004"/>
+    <BlobAsset file="cloud-sea.cwm" name="cloud-sea" id="0:7005"/>
+    <BlobAsset file="cloud-island.cwm" name="cloud-island" id="0:7006"/>
+    <BlobAsset file="road.cwm" name="road" id="0:7007"/>
+    <BlobAsset file="wisp.cwm" name="wisp" id="0:7010"/>
+    <BlobAsset file="gate.cwm" name="gate" id="0:7011"/>
+    <BlobAsset file="citadel.cwm" name="citadel" id="0:7013"/>
+    <ShaderAsset file="cloudway.wgsl" name="cloudway" id="0:7008"/>
+    <ShaderAsset file="mesh.wgsl" name="mesh" id="0:7009"/>
+    <ShaderAsset file="worldpost.wgsl" name="worldpost" id="0:7012" codeFileId="0:26581"/>
+    <ScriptAsset file="world3d.as" compilationOrder="2" scriptProtocolValue="layout" name="world3d" id="0:7000"/>
+    <ScriptAsset file="game.as" compilationOrder="1" scriptProtocolValue="layout" name="game" id="0:80"/>
+    <Space name="Space 1" id="2:1"/>
+    <ViewModel defaultInstanceId="0:41" name="FlowstateGame" id="0:40">
+        <ViewModelPropertyNumber name="cadence" id="0:42"/>
+        <ViewModelPropertyNumber name="effort" id="0:43"/>
+        <ViewModelPropertyNumber name="flow" id="0:44"/>
+        <ViewModelPropertyNumber name="fatigue" id="0:45"/>
+        <ViewModelPropertyNumber name="score" id="0:46"/>
+        <ViewModelPropertyNumber name="scroll" id="0:47"/>
+        <ViewModelPropertyNumber name="targetLow" id="0:48"/>
+        <ViewModelPropertyNumber name="targetHigh" id="0:49"/>
+        <ViewModelPropertyString name="phaseLabel" id="0:50"/>
+        <ViewModelPropertyString name="statusLine" id="0:51"/>
+        <ViewModelPropertyString name="scoreLine" id="0:52"/>
+        <ViewModelPropertyBoolean name="started" id="0:53"/>
+        <ViewModelPropertyBoolean name="finished" id="0:54"/>
+        <ViewModelPropertyNumber name="flowSeconds" id="0:56"/>
+        <ViewModelPropertyNumber name="nextWisp" id="0:57"/>
+        <ViewModelPropertyNumber name="wispHits" id="0:58"/>
+        <ViewModelPropertyNumber name="wispStreak" id="0:59"/>
+        <ViewModelPropertyNumber name="nextGate" id="0:62"/>
+        <ViewModelPropertyNumber name="gateClears" id="0:63"/>
+        <ViewModelPropertyNumber name="medalTier" id="0:64"/>
+        <ViewModelPropertyNumber name="dawn" id="0:65"/>
+        <ViewModelPropertyNumber name="rideTime" id="0:66"/>
+        <ViewModelPropertyNumber name="playfieldX" id="0:67"/>
+        <ViewModelPropertyNumber name="playfieldY" id="0:68"/>
+        <ViewModelPropertyNumber name="playfieldScale" id="0:69"/>
+        <ViewModelPropertyNumber name="crankAngle" id="0:70"/>
+        <ViewModelPropertyViewModel viewModelReferenceId="1:80" name="rider" id="0:60"/>
+        <ViewModelPropertyNumber name="phaseIndex" id="0:61"/>
+        <ViewModelPropertyNumber name="streak" id="0:2041"/>
+        <ViewModelPropertyNumber name="strokeCount" id="0:2042"/>
+        <ViewModelPropertyNumber name="strokeGrade" id="0:2043"/>
+        <ViewModelPropertyNumber name="beatInterval" id="0:2044"/>
+        <ViewModelPropertyNumber name="autopilot" id="0:2045"/>
+        <ViewModelInstance exports="true" name="Instance" id="0:41">
+            <ViewModelInstanceNumber viewModelPropertyId="0:42" id="0:941"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:43" id="0:942"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:44" id="0:943"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:45" id="0:944"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:46" id="0:945"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:47" id="0:946"/>
+            <ViewModelInstanceNumber propertyValue="0.34999999" viewModelPropertyId="0:48" id="0:947"/>
+            <ViewModelInstanceNumber propertyValue="0.64999998" viewModelPropertyId="0:49" id="0:948"/>
+            <ViewModelInstanceString propertyValue="warmup" viewModelPropertyId="0:50" id="0:949"/>
+            <ViewModelInstanceString propertyValue="find the rhythm" viewModelPropertyId="0:51" id="0:950"/>
+            <ViewModelInstanceString propertyValue="0 flow seconds" viewModelPropertyId="0:52" id="0:951"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="0:53" id="0:952"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="0:54" id="0:953"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:56" id="0:954"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:57" id="0:955"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:58" id="0:956"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:59" id="0:957"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:62" id="0:958"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:63" id="0:959"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:64" id="0:960"/>
+            <ViewModelInstanceViewModel propertyValue="1:89" viewModelPropertyId="0:60" id="0:961"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:61" id="0:962"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:65" id="0:990"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:66" id="0:991"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:67" id="0:992"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:68" id="0:993"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:69" id="0:994"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:70" id="0:995"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:2041" id="0:2046"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:2042" id="0:2047"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:2043" id="0:2048"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:2044" id="0:2049"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:2045" id="0:2050"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

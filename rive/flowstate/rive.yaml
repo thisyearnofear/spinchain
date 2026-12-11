@@ -1,0 +1,16 @@
+name: flowstate
+main: "Flowstate"
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+push:
+  projectId: 1749053
+  fileId: 2778927
+pages:
+  workspaceId: 1415095
+  name: "flowstate-playtest"
+
+exclude:
+  - game.luau
+  - world.luau

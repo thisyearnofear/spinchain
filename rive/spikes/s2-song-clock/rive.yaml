@@ -1,0 +1,6 @@
+name: s2-song-clock
+main: "S2"
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log

@@ -1,0 +1,42 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:40" viewModelInstanceId="0:41" clip="true" width="960" height="600" styleId="0:5" name="S1" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <LayoutComponent width="960" height="600" styleId="0:11" name="Root" id="0:10">
+            <LayoutComponentStyle layoutWidthScaleType="1" layoutHeightScaleType="1" widthUnitsValue="3" heightUnitsValue="3" name="Layout Style" id="0:11"/>
+            <ScriptedLayout scriptAssetId="0:80" name="World" id="0:12">
+                <ScriptInputArtboard artboardId="1:2" name="rider"/>
+            </ScriptedLayout>
+        </LayoutComponent>
+        <StateMachine name="SM" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState/>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:41" name="S1VM" id="0:40">
+        <ViewModelPropertyNumber name="orbitDeg" id="0:42"/>
+        <ViewModelPropertyNumber name="billboards" id="0:43"/>
+        <ViewModelPropertyNumber name="texSize" id="0:44"/>
+        <ViewModelPropertyNumber name="atlas" id="0:45"/>
+        <ViewModelPropertyNumber name="cadence" id="0:46"/>
+        <ViewModelPropertyNumber name="drawBillboards" id="0:47"/>
+        <ViewModelPropertyNumber name="texOk" id="0:60"/>
+        <ViewModelPropertyNumber name="boardsMade" id="0:61"/>
+        <ViewModelInstance exports="true" name="Instance" id="0:41">
+            <ViewModelInstanceNumber propertyValue="-30" viewModelPropertyId="0:42"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:43"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:44"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:45"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:46" id="0:55"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:47" id="0:56"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:60" id="0:62"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:61" id="0:63"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <Space name="Space 1" id="2:1"/>
+    <ScriptAsset file="main.as" scriptProtocolValue="layout" name="main" id="0:80"/>
+</Rive>

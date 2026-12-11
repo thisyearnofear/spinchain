@@ -1,0 +1,6 @@
+name: s1-artboard-texture
+main: "S1"
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log

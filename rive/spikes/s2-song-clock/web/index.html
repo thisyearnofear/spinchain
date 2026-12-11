@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Flowstate GPU review</title>
+  <style>
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07122c}
+    canvas{display:block;width:100vw;height:100vh;touch-action:none;outline:none}
+  </style>
+</head>
+<body>
+<canvas id="rive" tabindex="0"></canvas>
+<script src="/node_modules/@rive-app/webgl2-threads/rive.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('rive');
+  window.__riveEvents = [];
+  window.__riveLoaded = false;
+  window.__riveError = null;
+  function resize() {
+    // The Rive runtime owns backing-store DPR and layout bounds. Calling both
+    // methods is required: one sizes the drawing surface, the other reflows the
+    // layout-fit artboard to the canvas CSS size.
+    if (window.__riveInstance) {
+      window.__riveInstance.resizeDrawingSurfaceToCanvas();
+      window.__riveInstance.resizeToCanvas();
+    }
+  }
+  window.addEventListener('resize', resize);
+  try {
+    window.__riveInstance = new rive.Rive({
+      src: '/s2.riv',
+      canvas,
+      artboard: 'S2',
+      stateMachine: 'SM',
+      autoplay: true,
+      autoBind: true,
+      enableGPUCanvas: true,
+      useOffscreenRenderer: false,
+      layout: new rive.Layout({ fit: rive.Fit.Layout }),
+      onLoad: () => { window.__riveLoaded = true; window.__riveEvents.push('load'); resize(); canvas.focus(); },
+      onLoadError: (event) => {
+        window.__riveError = String(event && (event.message || event.type || event));
+        window.__riveEvents.push('loaderror:' + window.__riveError);
+      },
+    });
+  } catch (error) {
+    window.__riveError = String(error && (error.stack || error.message || error));
+  }
+})();
+</script>
+</body>
+</html>
