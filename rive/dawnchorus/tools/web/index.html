@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#201a3d" />
+  <title>Dawn Chorus</title>
+  <style>
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#201a3d}
+    canvas{display:block;width:100vw;height:100vh;touch-action:none;outline:none}
+    #status{position:fixed;left:0;right:0;bottom:0;padding:6px 10px;font:12px/1.35 -apple-system,system-ui,sans-serif;
+      color:#ffe8c6;background:rgba(12,9,24,.72);white-space:pre-wrap;pointer-events:none;display:none}
+  </style>
+</head>
+<body>
+<canvas id="rive" tabindex="0"></canvas>
+<div id="status"></div>
+<script src="/node_modules/@rive-app/webgl2-threads/rive.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('rive');
+  const status = document.getElementById('status');
+  window.__riveEvents = [];
+  window.__riveLoaded = false;
+  window.__riveError = null;
+  const show = (text) => { status.style.display = 'block'; status.textContent = text; };
+  function resize() {
+    if (window.__riveInstance) {
+      window.__riveInstance.resizeDrawingSurfaceToCanvas();
+      window.__riveInstance.resizeToCanvas();
+    }
+  }
+  window.addEventListener('resize', resize);
+  try {
+    window.__riveInstance = new rive.Rive({
+      src: '/dawnchorus.riv',
+      canvas,
+      artboard: 'Dawn Chorus',
+      stateMachine: 'Main',
+      autoplay: true,
+      autoBind: true,
+      enableGPUCanvas: true,
+      useOffscreenRenderer: false,
+      layout: new rive.Layout({ fit: rive.Fit.Layout }),
+      onLoad: () => { window.__riveLoaded = true; window.__riveEvents.push('load'); resize(); canvas.focus(); show('ready'); setTimeout(() => { status.style.display = 'none'; }, 900); },
+      onLoadError: (event) => {
+        window.__riveError = String(event && (event.message || event.type || event));
+        show('load error: ' + window.__riveError);
+      },
+    });
+  } catch (error) {
+    window.__riveError = String(error && (error.stack || error.message || error));
+    show('error: ' + window.__riveError);
+  }
+})();
+</script>
+</body>
+</html>
