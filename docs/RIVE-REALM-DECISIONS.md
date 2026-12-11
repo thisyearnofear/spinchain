@@ -15,5 +15,6 @@ These outrank any brief, critic or agent preference. Add new ones with the date 
 | Dec 11 | Approved: CLI update, Realm review spike, temporary audio test page, committing the work to git. | "go ahead and do those other steps too all good with me" |
 | Dec 11 | Handwork is described truthfully from `PROVENANCE.md`: what an agent made in the editor is stated as such, and the owner adds their own passes to the hero pieces. | "happy to go with your recommended approach on 3" |
 | Dec 11 | Test publishing from the editor before deciding on a plan upgrade. | "test publisheing from editor" |
+| Dec 11 | No plan upgrade. The work fits the Free plan. | "i will not be updating, we have to work around the free plan" |
 
-Open, not yet decided by the owner: the title ("Dawn Chorus" is a working title); whether a composer joins; whether to upgrade the Rive Workspace (Cadet recommended).
+Open, not yet decided by the owner: the title ("Dawn Chorus" is a working title); whether a composer joins.

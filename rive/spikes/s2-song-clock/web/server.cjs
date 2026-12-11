@@ -13,4 +13,4 @@ http.createServer((req,res)=>{
     res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':'no-store','cross-origin-opener-policy':'same-origin','cross-origin-embedder-policy':'require-corp'});
     res.end(data);
   });
-}).listen(8177,'127.0.0.1',()=>console.log('listening'));
+}).listen(8177,'0.0.0.0',()=>console.log('listening'));
