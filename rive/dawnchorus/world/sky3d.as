@@ -197,6 +197,7 @@ class MeshModel {
     // phase in turns. g.w is the rider-family lean roll in radians.
     gx: f32 = 0;
     gw: f32 = 0;
+    useGx: bool = false;
 
     load(context: Context, blobName: string): bool {
         this.name = blobName;
@@ -303,7 +304,7 @@ class MeshModel {
         u[21] = rim;
         u[22] = fog;
         u[23] = dawn;
-        u[24] = this.gx != 0 ? this.gx : travel;
+        u[24] = this.useGx ? this.gx : travel;
         u[25] = 1;
         u[26] = 1;
         u[27] = this.gw;
@@ -348,7 +349,7 @@ export class Sky extends Layout {
     bloomAPassDesc: GPUPassDesc = new GPUPassDesc();
     bloomBPassDesc: GPUPassDesc = new GPUPassDesc();
     finalPassDesc: GPUPassDesc = new GPUPassDesc();
-    scratch: ArrayBuffer = new ArrayBuffer(48);
+    scratch: ArrayBuffer = new ArrayBuffer(64);
     sf: Float32Array = new Float32Array(0);
     sampler: ImageSampler = ImageSampler(ImageWrap.clamp, ImageWrap.clamp, ImageFilter.bilinear);
     cloudTower: MeshModel = new MeshModel();
@@ -407,6 +408,7 @@ export class Sky extends Layout {
     dropAge: f64 = 9;
     finished: bool = false;
     ridingLevel: i32 = 0;
+    awakeLevels: StaticArray<f64> = new StaticArray<f64>(4);
 
     override init(context: Context): bool {
         if (this.booted) {
@@ -434,6 +436,7 @@ export class Sky extends Layout {
         this.wisp.rim = 0.34;
         this.wisp.fog = 0.20;
         this.citadel.mode = 6;
+        this.citadel.useGx = true;
         this.citadel.ambient = 0.30;
         this.citadel.rim = 0.20;
         this.citadel.fog = 0.48;
@@ -456,6 +459,7 @@ export class Sky extends Layout {
         this.crank.rim = 0.24;
         this.crank.fog = 0.10;
         this.cloak.mode = 7;
+        this.cloak.useGx = true;
         this.cloak.ambient = 0.46;
         this.cloak.rim = 0.18;
         this.cloak.fog = 0.10;
@@ -620,7 +624,7 @@ export class Sky extends Layout {
         desc.colorTargets = [color];
         desc.depthStencil = depth;
         this.envPipeline = new GPUPipeline(desc);
-        this.envUbo = new GPUBuffer(BufferUsage.uniform, 48);
+        this.envUbo = new GPUBuffer(BufferUsage.uniform, 64);
         this.envBindGroup = new GPUBindGroup(this.envPipeline!.getBindGroupLayout(0), [new GPUBindGroupUBO(0, this.envUbo!)]);
     }
 
@@ -906,6 +910,24 @@ export class Sky extends Layout {
         }
         this.leanAge += seconds;
         this.dropAge += seconds;
+        // Chorus creatures fade in over two beats when their musician wakes.
+        let bpm = this.route > 2.5 ? 136.0 : (this.route > 1.5 ? 124.0 : 112.0);
+        let fadeRate = seconds / (2.0 * 60.0 / bpm);
+        for (let ai = 0; ai < 4; ai++) {
+            var target = 0.0;
+            if (this.awakeProps.length > ai && this.awakeProps[ai] != null && this.awakeProps[ai]!.value > 0.5) {
+                target = 1.0;
+            }
+            let cur = this.awakeLevels[ai];
+            if (cur < target) {
+                this.awakeLevels[ai] = Math.min(target, cur + fadeRate);
+            } else if (cur > target) {
+                this.awakeLevels[ai] = Math.max(target, cur - fadeRate);
+            }
+        }
+        // The ringers light the destination citadel's windows on the beat.
+        let beatPulse = Math.exp(-this.beatPhase * 5.0);
+        this.citadel.gx = <f32>(this.awakeLevels[3] * beatPulse);
         let speedTarget = this.riding ? RIDE_SPEED : IDLE_SPEED;
         // About a second to swing between the drift and the ride.
         this.speed += (speedTarget - this.speed) * Math.min(1, seconds * 4.0);
@@ -977,9 +999,12 @@ export class Sky extends Layout {
         sf[9] = <f32>this.route;
         sf[10] = 0;
         sf[11] = 0;
+        for (let ai = 0; ai < 4; ai++) {
+            sf[12 + ai] = <f32>this.awakeLevels[ai];
+        }
         let envUbo = this.envUbo;
         if (envUbo != null) {
-            envUbo.update(0, this.scratch, 48, 0);
+            envUbo.update(0, this.scratch, 64, 0);
         }
     }
 

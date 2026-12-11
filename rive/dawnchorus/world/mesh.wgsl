@@ -204,6 +204,9 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         base = max(i.vcolor, vec3f(0.08, 0.10, 0.18));
         let windowGold = max(0.0, base.r * 0.9 + base.g * 0.35 - base.b * 0.75);
         base += vec3f(0.65, 0.28, 0.04) * windowGold * (0.28 + meshEnv.f.w * 0.42);
+        // The ringers musician: windows light and pulse on the beat. g.x
+        // carries awake level times the beat envelope from the script.
+        base += vec3f(0.95, 0.62, 0.16) * windowGold * meshEnv.g.x * 1.6;
     }
     var col = base * (meshEnv.f.x + diff * 0.58 + wrap * 0.24);
     col += vec3f(0.16, 0.78, 0.64) * rim * meshEnv.f.y * 0.45;

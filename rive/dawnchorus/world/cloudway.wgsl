@@ -7,8 +7,11 @@ struct Env {
     a: vec4f,
     // x width px, y height px, z aspect, w focalScale
     b: vec4f,
-    // x beatPhase (0..1 inside the current beat); yzw reserved
+    // x beatPhase (0..1 inside the current beat), y route, zw reserved
     c: vec4f,
+    // chorus awake levels, eased over two beats by the script:
+    // x flock, y whale, z moths, w ringers
+    d: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> env: Env;
@@ -188,7 +191,8 @@ fn skyWhale(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: f
     let back = ellipseMask(p, vec2f(-0.12, 0.25), vec2f(0.20, 0.10), 0.20, 0.14);
     var mask = max(max(body, nose), max(max(tailA, tailB), max(fin, back * 0.55)));
     let edgeFade = smoothstep(0.0, 0.08, cycle) * (1.0 - smoothstep(0.92, 1.0, cycle));
-    mask *= edgeFade * 0.72;
+    // The whale is the bass musician: absent while it sleeps.
+    mask *= edgeFade * 0.72 * env.d.y;
     if (mask <= 0.001) {
         return col0;
     }
@@ -213,13 +217,15 @@ fn birdFlock(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: 
         let py = baseY + (h2 - 0.5) * 0.17 + abs(fi - 3.0) * -0.018;
         let size = 0.016 + h2 * 0.012;
         var q = (uv - vec2f(px, py)) * vec2f(aspect, 1.0) / size;
-        let flap = sin(time * (5.0 + h1 * 2.0) + fi * 1.7) * 0.24;
+        // Wings flap on the song's beat; the flock is the percussion
+        // musician and is absent while it sleeps.
+        let flap = sin(env.c.x * 6.28318 + fi * 0.8) * 0.24;
         // Two tapered wing strokes in a shallow V. The body is only a tiny
         // horizontal dash; at gameplay scale silhouette rhythm matters more.
         let wingLine = abs(q.y - (abs(q.x) * (0.48 + flap)));
         let wingMask = (1.0 - smoothstep(0.10, 0.32, wingLine)) * (1.0 - smoothstep(0.72, 1.15, abs(q.x)));
         let bodyMask = 1.0 - smoothstep(0.08, 0.20, length(q / vec2f(1.8, 0.45)));
-        let alpha = clamp(wingMask * 0.72 + bodyMask * 0.42, 0.0, 0.82) * smoothstep(0.0, 0.08, flock) * (1.0 - smoothstep(0.92, 1.0, flock));
+        let alpha = clamp(wingMask * 0.72 + bodyMask * 0.42, 0.0, 0.82) * smoothstep(0.0, 0.08, flock) * (1.0 - smoothstep(0.92, 1.0, flock)) * env.d.x;
         let birdCol = mix(vec3f(0.08, 0.13, 0.27), vec3f(0.48, 0.31, 0.28), dawn * 0.32);
         col = mix(col, birdCol, alpha * 0.68);
     }
@@ -298,6 +304,23 @@ fn fs_main(o: Out) -> @location(0) vec4f {
 
     col = skyWhale(col, uv, aspect, time, travel, dawn);
     col = birdFlock(col, uv, aspect, time, travel, dawn);
+
+    // The moths musician: warm motes spiralling near the road edges down at
+    // the lantern ring, additive and restrained. Ring height is uv.y 0.6;
+    // the spiral radius breathes with the beat.
+    if (env.d.z > 0.003) {
+        for (var mi = 0; mi < 6; mi++) {
+            let fm = f32(mi);
+            let side = select(-1.0, 1.0, mi % 2 == 0);
+            let ang = time * (0.9 + fm * 0.13) + fm * 2.1;
+            let edgeX = side * (0.34 + 0.05 * sin(fm * 3.3)) ;
+            let mx = edgeX + cos(ang) * 0.030;
+            let my = 0.62 + sin(ang) * 0.020 + fm * 0.012;
+            let q = (uv - vec2f(mx, my)) * vec2f(aspect, 1.0);
+            let glow = exp(-dot(q, q) / (2.0 * 0.006 * 0.006));
+            col += vec3f(1.0, 0.72, 0.34) * glow * 0.16 * env.d.z * (0.7 + 0.3 * sin(env.c.x * 6.28318 + fm));
+        }
+    }
 
     // Low luminous mist sits above the horizon line; it is screen soft rather
     // than perspective-streaked.

@@ -102,6 +102,7 @@ export class Hud extends Layout {
 
     font: Font? = null;
     pale: Paint = new Paint();
+    halo: Paint = new Paint();
     dim: Paint = new Paint();
     faint: Paint = new Paint();
     accent: Paint = new Paint();
@@ -286,6 +287,13 @@ export class Hud extends Layout {
         s.paint = paint;
         s.letterSpacing = <f32>tracking;
         return s;
+    }
+
+    frameSeconds: f64 = 0.016;
+
+    override advance(seconds: f64): bool {
+        this.frameSeconds = seconds;
+        return true;
     }
 
     override resize(width: f64, height: f64, scale: f64): void {
@@ -756,15 +764,30 @@ export class Hud extends Layout {
         this.faint.style = PaintStyle.fill;
         this.accent.style = PaintStyle.fill;
 
-        this.drawChorus(renderer, w, h, alpha);
+        this.drawChorus(renderer, w, h, alpha, this.frameSeconds);
     }
 
-    // One portrait disc per musician: dim when asleep, lit and pulsing on the
-    // beat when awake. Drawn glyphs stand in for art: a whale tail and a bird.
-    drawChorus(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
+    // One portrait disc per musician, glyphs by the fixed musician order
+    // (0 flock, 1 whale, 2 moths, 3 ringers): dim asleep, lit and pulsing on
+    // the beat when awake, a ring burst at the moment of waking and a droop
+    // when one falls asleep.
+    awakeSeen: StaticArray<bool> = new StaticArray<bool>(6);
+    awakeInit: bool = false;
+    burstAge: StaticArray<f64> = new StaticArray<f64>(6);
+    droopAge: StaticArray<f64> = new StaticArray<f64>(6);
+
+    drawChorus(renderer: Renderer, w: f64, h: f64, alpha: f64, seconds: f64): void {
         let total = this.pChorusTotal != null ? <i32>this.pChorusTotal!.value : 0;
         if (total <= 0) {
             return;
+        }
+        if (!this.awakeInit) {
+            for (let k = 0; k < 6; k++) {
+                this.awakeSeen[k] = false;
+                this.burstAge[k] = 9;
+                this.droopAge[k] = 9;
+            }
+            this.awakeInit = true;
         }
         let phase = this.pBeat != null ? clamp01(this.pBeat!.value) : 0;
         let pulse = 1 - phase;
@@ -773,27 +796,65 @@ export class Hud extends Layout {
         let left = w * 0.5 - (total - 1) * gap * 0.5;
         for (let i = 0; i < total && i < 6; i++) {
             let awake = this.pAwake[i] != null && this.pAwake[i]!.value > 0;
+            if (awake != this.awakeSeen[i]) {
+                if (awake) {
+                    this.burstAge[i] = 0;
+                } else {
+                    this.droopAge[i] = 0;
+                }
+                this.awakeSeen[i] = awake;
+            }
+            this.burstAge[i] += seconds;
+            this.droopAge[i] += seconds;
+            let burst = this.burstAge[i];
+            let droop = this.droopAge[i];
+            let droopY = droop < 0.3 ? Math.sin(Math.PI * droop / 0.3) * 2.5 : 0;
             let cx = left + <f64>i * gap;
             this.dotShape.reset();
             ellipse(this.dotShape, cx, cy, 11, 11);
             let glow = awake ? 150 + <i32>(pulse * 90) : 40;
             this.accent.color = Color.rgba(255, 190, 120, <i32>(<f64>glow * alpha));
             renderer.drawPath(this.dotShape, this.accent);
-            // glyph: a rising arc for bird, a tail fork for whale — same path,
-            // flipped by index parity for now
+            // the wake burst: a ring that opens and fades over half a second
+            if (burst < 0.5) {
+                let bt = burst / 0.5;
+                this.dotShape.reset();
+                ellipse(this.dotShape, cx, cy, 11 + bt * 12, 11 + bt * 12);
+                this.halo.style = PaintStyle.stroke;
+                this.halo.thickness = 1.6;
+                this.halo.color = Color.rgba(255, 216, 150, <i32>((1 - bt) * 220 * alpha));
+                renderer.drawPath(this.dotShape, this.halo);
+            }
+            let gy = cy + droopY;
             this.dotShape.reset();
-            if (i % 2 == 0) {
+            if (i == 0) {
+                // flock: a bird chevron with a wingbeat flick on the beat
+                let wing = awake ? pulse * 1.6 : 0;
+                this.dotShape.moveTo(point(cx - 7, gy + 1 + wing));
+                this.dotShape.cubicTo(point(cx - 3, gy - 4 - wing), point(cx - 1, gy - 5 - wing), point(cx, gy - 1));
+                this.dotShape.cubicTo(point(cx + 1, gy - 5 - wing), point(cx + 3, gy - 4 - wing), point(cx + 7, gy + 1 + wing));
+                this.dotShape.cubicTo(point(cx + 3, gy - 1), point(cx - 3, gy - 1), point(cx - 7, gy + 1 + wing));
+            } else if (i == 1) {
                 // whale tail: two lobes
-                this.dotShape.moveTo(point(cx - 7, cy + 3));
-                this.dotShape.cubicTo(point(cx - 8, cy - 5), point(cx - 2, cy - 7), point(cx, cy));
-                this.dotShape.cubicTo(point(cx + 2, cy - 7), point(cx + 8, cy - 5), point(cx + 7, cy + 3));
-                this.dotShape.cubicTo(point(cx + 3, cy + 2), point(cx - 3, cy + 2), point(cx - 7, cy + 3));
+                this.dotShape.moveTo(point(cx - 7, gy + 3));
+                this.dotShape.cubicTo(point(cx - 8, gy - 5), point(cx - 2, gy - 7), point(cx, gy));
+                this.dotShape.cubicTo(point(cx + 2, gy - 7), point(cx + 8, gy - 5), point(cx + 7, gy + 3));
+                this.dotShape.cubicTo(point(cx + 3, gy + 2), point(cx - 3, gy + 2), point(cx - 7, gy + 3));
+            } else if (i == 2) {
+                // moth: two wing triangles and a body dash
+                this.dotShape.moveTo(point(cx, gy - 1));
+                this.dotShape.cubicTo(point(cx - 3, gy - 6), point(cx - 7, gy - 6), point(cx - 6, gy - 1));
+                this.dotShape.cubicTo(point(cx - 5, gy + 3), point(cx - 2, gy + 3), point(cx, gy));
+                this.dotShape.cubicTo(point(cx + 2, gy + 3), point(cx + 5, gy + 3), point(cx + 6, gy - 1));
+                this.dotShape.cubicTo(point(cx + 7, gy - 6), point(cx + 3, gy - 6), point(cx, gy - 1));
             } else {
-                // bird: a chevron
-                this.dotShape.moveTo(point(cx - 7, cy + 1));
-                this.dotShape.cubicTo(point(cx - 3, cy - 4), point(cx - 1, cy - 5), point(cx, cy - 1));
-                this.dotShape.cubicTo(point(cx + 1, cy - 5), point(cx + 3, cy - 4), point(cx + 7, cy + 1));
-                this.dotShape.cubicTo(point(cx + 3, cy - 1), point(cx - 3, cy - 1), point(cx - 7, cy + 1));
+                // ringers: a bell with a clapper dot
+                this.dotShape.moveTo(point(cx - 5, gy + 3));
+                this.dotShape.cubicTo(point(cx - 5, gy - 2), point(cx - 3, gy - 5), point(cx, gy - 5));
+                this.dotShape.cubicTo(point(cx + 3, gy - 5), point(cx + 5, gy - 2), point(cx + 5, gy + 3));
+                this.dotShape.lineTo(point(cx - 5, gy + 3));
+                this.dotShape.moveTo(point(cx - 1, gy + 4.5));
+                this.dotShape.lineTo(point(cx + 1, gy + 4.5));
             }
             this.pale.color = awake
                 ? Color.rgba(20, 14, 34, <i32>(230 * alpha))
@@ -882,6 +943,24 @@ export class Hud extends Layout {
             this.drawAt(renderer, this.doneLine, cx, top + 146, true);
         }
 
+        // The chorus row: who was awake at the end, in musician order.
+        let total = this.pChorusTotal != null ? <i32>this.pChorusTotal!.value : 0;
+        if (total > 0) {
+            let gap = 30;
+            let left = cx - (total - 1) * gap * 0.5;
+            let ry = top + 172;
+            for (let i = 0; i < total && i < 6; i++) {
+                let awake = this.pAwake[i] != null && this.pAwake[i]!.value > 0;
+                let dx = left + <f64>i * gap;
+                this.medalShape.reset();
+                ellipse(this.medalShape, dx, ry, 9, 9);
+                this.medalPaint.color = awake
+                    ? Color.rgba(255, 190, 120, <i32>(200 * alpha))
+                    : Color.rgba(255, 232, 198, <i32>(36 * alpha));
+                renderer.drawPath(this.medalShape, this.medalPaint);
+            }
+        }
+
         // Three medal slots strike in one after another.
         let medals = this.pMedals != null ? <i32>this.pMedals!.value : 0;
         let t = this.pResultsT != null ? this.pResultsT!.value : 0;
@@ -890,7 +969,7 @@ export class Hud extends Layout {
             let strike = t > 0.15 + <f64>i * 0.3;
             let earned = (medals & (1 << i)) != 0;
             let mx = cx + (<f64>i - 1) * 64;
-            let my = top + 196;
+            let my = top + 216;
             this.medalShape.reset();
             let r = strike && earned ? 14 + Math.max(0, 1 - (t - 0.15 - <f64>i * 0.3) * 6) * 4 : 14;
             ellipse(this.medalShape, mx, my, r, r);
