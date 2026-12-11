@@ -119,6 +119,7 @@
         <ViewModelPropertyNumber name="beatsPerBar" id="0:212"/>
         <ViewModelPropertyNumber name="unlocked2" id="0:213"/>
         <ViewModelPropertyNumber name="unlocked3" id="0:214"/>
+        <ViewModelPropertyNumber name="skyOk" id="0:216"/>
         <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
@@ -178,6 +179,7 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:213" id="0:233"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:214" id="0:234"/>
             <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:215" id="0:235"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:216" id="0:236"/>
         </ViewModelInstance>
     </ViewModel>
 
@@ -205,6 +207,10 @@
     <BlobAsset file="world/cloud-island.cwm" name="cloud-island" id="0:3013"/>
     <BlobAsset file="world/wisp.cwm" name="wisp" id="0:3014"/>
     <BlobAsset file="world/citadel.cwm" name="citadel" id="0:3015"/>
+    <BlobAsset file="world/rider.cwm" name="rider" id="0:3016"/>
+    <BlobAsset file="world/bike.cwm" name="bike" id="0:3017"/>
+    <BlobAsset file="world/crank.cwm" name="crank" id="0:3018"/>
+    <BlobAsset file="world/cloak.cwm" name="cloak" id="0:3019"/>
     <ShaderAsset file="world/cloudway.wgsl" name="cloudway" id="0:3020"/>
     <ShaderAsset file="world/mesh.wgsl" name="mesh" id="0:3021"/>
     <ShaderAsset file="world/worldpost.wgsl" name="worldpost" id="0:3022"/>

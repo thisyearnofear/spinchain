@@ -25,6 +25,9 @@ by hand in the Rive Editor.
 | `music/audio/r2_lead.mp3`, `r3_lead.mp3` | Synthesised by `tools/render-mix.mjs` from the route scores (music-box voice for Tailwind, muted trumpet for Stormbreak) |
 | `music/mix/r2-tailwind.mp3`, `music/mix/r3-stormbreak.mp3` | `tools/render-mix.mjs` fallback mixes, peak-capped −1 dBFS |
 | `music/songs/r2-tailwind.song.json`, `music/songs/r3-stormbreak.song.json` | Compiled by `tools/compose.mjs` from the scores in `build/lead-work/dc/music/work2` |
+| `world/rider.cwm`, `bike.cwm`, `crank.cwm` | Baked mesh packs copied from `rive/flowstate` (project-generated geometry, Meshy-generated rider mesh) |
+| `world/cloak.cwm` | Baked by `tools/bake-cloak.mjs` from scratch: grid sheet cut as part of a circle, pleats, numeric normals. The method (a cloth sheet on a cyclist, collar-to-hem waves) was inspired by a public write-up of a baked-cloth cyclist whose licence is non-commercial; no code or assets from that project were used or adapted — everything here is derived independently |
+| `tools/bake-cloak.mjs` | Authored generator script |
 | `tools/web/` browser harness | Copied from `rive/spikes/s2-song-clock/web/` and adapted |
 | `site/` production staging | Assembled by copying the preview build, vendored runtime and page from `tools/web/` |
 

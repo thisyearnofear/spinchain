@@ -85,6 +85,9 @@ export class World extends Layout {
     pHintMode: PropertyNumber? = null;
     pRoute: PropertyNumber? = null;
     route: f64 = 1;
+    pSkyOk: PropertyNumber? = null;
+    riderPath: Path = new Path();
+    riderPaint: Paint = new Paint();
     pAwake: Array<PropertyNumber?> = [];
 
     lastHitSeq: i32 = 0;
@@ -163,6 +166,7 @@ export class World extends Layout {
             this.pLevel = vm.getNumber("level");
             this.pHintMode = vm.getNumber("hintMode");
             this.pRoute = vm.getNumber("routeId");
+            this.pSkyOk = vm.getNumber("skyOk");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.pAwake.push(vm.getNumber(awakeNames[i]));
@@ -314,6 +318,65 @@ export class World extends Layout {
         return true;
     }
 
+    // Web fallback: no GPU canvas means no mesh rider. A simple rear-view
+    // silhouette in the same place keeps the composition: helmet, shoulders,
+    // a short cape and the edge-on wheel, wheels touching at 0.93h.
+    drawVectorRider(renderer: Renderer, w: f64, h: f64, cx: f64): void {
+        let wheelY = h * 0.93;
+        let unit = h * 0.115; // wheel contact to helmet top
+        let topY = wheelY - unit;
+        let shoulderW = unit * 0.52;
+        let capeW = unit * 0.62;
+        this.riderPath.reset();
+        // cape: flares from the shoulders toward mid-thigh
+        let shY = topY + unit * 0.30;
+        let hemY = topY + unit * 0.72;
+        this.riderPath.moveTo(point(cx - shoulderW * 0.5, shY));
+        this.riderPath.lineTo(point(cx + shoulderW * 0.5, shY));
+        this.riderPath.lineTo(point(cx + capeW * 0.5, hemY));
+        this.riderPath.lineTo(point(cx + capeW * 0.18, hemY + unit * 0.05));
+        this.riderPath.lineTo(point(cx, hemY - unit * 0.02));
+        this.riderPath.lineTo(point(cx - capeW * 0.18, hemY + unit * 0.05));
+        this.riderPath.lineTo(point(cx - capeW * 0.5, hemY));
+        this.riderPath.close();
+        this.riderPaint.style = PaintStyle.fill;
+        this.riderPaint.color = Color.rgba(196, 84, 70, 232);
+        renderer.drawPath(this.riderPath, this.riderPaint);
+        // torso
+        this.riderPath.reset();
+        this.riderPath.moveTo(point(cx - shoulderW * 0.42, shY + unit * 0.26));
+        this.riderPath.lineTo(point(cx - shoulderW * 0.5, shY));
+        this.riderPath.lineTo(point(cx + shoulderW * 0.5, shY));
+        this.riderPath.lineTo(point(cx + shoulderW * 0.42, shY + unit * 0.26));
+        this.riderPath.close();
+        this.riderPaint.color = Color.rgba(222, 190, 120, 240);
+        renderer.drawPath(this.riderPath, this.riderPaint);
+        // helmet
+        this.riderPath.reset();
+        let helmR = unit * 0.13;
+        let helmY = topY + helmR;
+        let kappa = 0.5523;
+        this.riderPath.moveTo(point(cx + helmR, helmY));
+        this.riderPath.cubicTo(point(cx + helmR, helmY - helmR * kappa), point(cx + helmR * kappa, helmY - helmR), point(cx, helmY - helmR));
+        this.riderPath.cubicTo(point(cx - helmR * kappa, helmY - helmR), point(cx - helmR, helmY - helmR * kappa), point(cx - helmR, helmY));
+        this.riderPath.cubicTo(point(cx - helmR, helmY + helmR * kappa), point(cx - helmR * kappa, helmY + helmR), point(cx, helmY + helmR));
+        this.riderPath.cubicTo(point(cx + helmR * kappa, helmY + helmR), point(cx + helmR, helmY + helmR * kappa), point(cx + helmR, helmY));
+        this.riderPath.close();
+        this.riderPaint.color = Color.rgba(232, 226, 214, 245);
+        renderer.drawPath(this.riderPath, this.riderPaint);
+        // edge-on wheel
+        this.riderPath.reset();
+        let wheelR = unit * 0.24;
+        let wheelCy = wheelY - wheelR;
+        this.riderPath.moveTo(point(cx + 1.5, wheelCy - wheelR));
+        this.riderPath.lineTo(point(cx + 1.5, wheelCy + wheelR));
+        this.riderPath.lineTo(point(cx - 1.5, wheelCy + wheelR));
+        this.riderPath.lineTo(point(cx - 1.5, wheelCy - wheelR));
+        this.riderPath.close();
+        this.riderPaint.color = Color.rgba(20, 22, 38, 220);
+        renderer.drawPath(this.riderPath, this.riderPaint);
+    }
+
     laneUnit(lane: i32, lanes: i32): f64 {
         if (lanes <= 2) {
             return lane == 0 ? -0.5 : 0.5;
@@ -381,6 +444,9 @@ export class World extends Layout {
         this.drawBeatLines(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawEdgeMarkers(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawLanes(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf, lanes);
+        if (this.pSkyOk == null || this.pSkyOk!.value < 0.5) {
+            this.drawVectorRider(renderer, w, h, cx);
+        }
         this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawRing(renderer, cx, strikeY, nearHalf, pulse);
         this.drawHints(renderer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf);

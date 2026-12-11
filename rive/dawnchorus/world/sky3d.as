@@ -192,6 +192,11 @@ class MeshModel {
     colorB: f32 = 1;
     colorA: f32 = 1;
     focalScale: f32 = 1;
+    frameMix: f32 = 0;
+    // g.x rides the travel lane of the uniform; for the cloak it is the wave
+    // phase in turns. g.w is the rider-family lean roll in radians.
+    gx: f32 = 0;
+    gw: f32 = 0;
 
     load(context: Context, blobName: string): bool {
         this.name = blobName;
@@ -298,10 +303,11 @@ class MeshModel {
         u[21] = rim;
         u[22] = fog;
         u[23] = dawn;
-        u[24] = travel;
+        u[24] = this.gx != 0 ? this.gx : travel;
         u[25] = 1;
         u[26] = 1;
-        u[27] = 0;
+        u[27] = this.gw;
+        u[10] = this.frameMix;
         let ubo = this.ubo;
         if (ubo != null) {
             ubo.update(0, this.uniformBytes, 112, 0);
@@ -350,6 +356,10 @@ export class Sky extends Layout {
     cloudIsland: MeshModel = new MeshModel();
     wisp: MeshModel = new MeshModel();
     citadel: MeshModel = new MeshModel();
+    rider: MeshModel = new MeshModel();
+    bike: MeshModel = new MeshModel();
+    crank: MeshModel = new MeshModel();
+    cloak: MeshModel = new MeshModel();
     clouds: Array<CloudInstance> = [];
     citadelInstanceCount: u32 = 0;
     moteInstanceCount: u32 = 0;
@@ -377,6 +387,26 @@ export class Sky extends Layout {
     startedProp: PropertyBoolean? = null;
     routeProp: PropertyNumber? = null;
     route: f64 = 1;
+    ticksProp: PropertyNumber? = null;
+    hitSeqProp: PropertyNumber? = null;
+    hitLaneProp: PropertyNumber? = null;
+    hitGradeProp: PropertyNumber? = null;
+    finishedProp: PropertyBoolean? = null;
+    levelProp: PropertyNumber? = null;
+    skyOkProp: PropertyNumber? = null;
+    beatsPerBarProp: PropertyNumber? = null;
+    awakeProps: Array<PropertyNumber?> = [];
+    // Pedalling, lean and the shoulder drop. The crank turns half a
+    // revolution per beat, phase-locked to the song clock; on menus it
+    // idles. Lean eases out over 120 ms, the drop over 200 ms.
+    pedalTicks: f64 = 0;
+    songTicks: f64 = 0;
+    lastHitSeq: i32 = 0;
+    lean: f64 = 0;
+    leanAge: f64 = 9;
+    dropAge: f64 = 9;
+    finished: bool = false;
+    ridingLevel: i32 = 0;
 
     override init(context: Context): bool {
         if (this.booted) {
@@ -407,6 +437,28 @@ export class Sky extends Layout {
         this.citadel.ambient = 0.30;
         this.citadel.rim = 0.20;
         this.citadel.fog = 0.48;
+        this.rider.mode = 1;
+        this.rider.ambient = 0.46;
+        this.rider.rim = 0.22;
+        this.rider.fog = 0.10;
+        this.bike.mode = 2;
+        this.bike.colorR = 0.38;
+        this.bike.colorG = 0.82;
+        this.bike.colorB = 0.66;
+        this.bike.ambient = 0.40;
+        this.bike.rim = 0.24;
+        this.bike.fog = 0.10;
+        this.crank.mode = 2;
+        this.crank.colorR = 0.38;
+        this.crank.colorG = 0.82;
+        this.crank.colorB = 0.66;
+        this.crank.ambient = 0.40;
+        this.crank.rim = 0.24;
+        this.crank.fog = 0.10;
+        this.cloak.mode = 7;
+        this.cloak.ambient = 0.46;
+        this.cloak.rim = 0.18;
+        this.cloak.fog = 0.10;
         this.makeCloudLayout();
         let vm = context.viewModel();
         if (vm != null) {
@@ -415,6 +467,18 @@ export class Sky extends Layout {
             this.beatProp = vm.getNumber("beatPhase");
             this.startedProp = vm.getBoolean("started");
             this.routeProp = vm.getNumber("routeId");
+            this.ticksProp = vm.getNumber("songTicks");
+            this.hitSeqProp = vm.getNumber("hitSeq");
+            this.hitLaneProp = vm.getNumber("hitLane");
+            this.hitGradeProp = vm.getNumber("hitGrade");
+            this.finishedProp = vm.getBoolean("finished");
+            this.levelProp = vm.getNumber("level");
+            this.skyOkProp = vm.getNumber("skyOk");
+            this.beatsPerBarProp = vm.getNumber("beatsPerBar");
+            let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
+            for (let i = 0; i < 6; i++) {
+                this.awakeProps.push(vm.getNumber(awakeNames[i]));
+            }
         }
         context.log("sky3d: booting");
         return true;
@@ -532,6 +596,10 @@ export class Sky extends Layout {
         this.cloudTower.focalScale = fs;
         this.cloudSea.focalScale = fs;
         this.cloudIsland.focalScale = fs;
+        this.rider.focalScale = fs;
+        this.bike.focalScale = fs;
+        this.crank.focalScale = fs;
+        this.cloak.focalScale = fs;
         this.quality.restart();
     }
 
@@ -597,8 +665,9 @@ export class Sky extends Layout {
         desc.indexFormat = IndexFormat.uint32;
         this.meshPipeline = new GPUPipeline(desc);
         // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
-        // citadels (six parallax landmarks plus the destination).
-        let byteCount = <u32>((this.clouds.length + 43) * 32);
+        // citadels (six parallax landmarks plus the destination), then the
+        // rider, bike, crank and cloak as single instances.
+        let byteCount = <u32>((this.clouds.length + 43 + 4) * 32);
         this.cloudInstanceBytes = Buffer.create(byteCount);
         this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
         this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
@@ -695,6 +764,10 @@ export class Sky extends Layout {
             this.cloudIsland.load(c, "cloud-island");
             this.wisp.load(c, "wisp");
             this.citadel.load(c, "citadel");
+            this.rider.load(c, "rider");
+            this.bike.load(c, "bike");
+            this.crank.load(c, "crank");
+            this.cloak.load(c, "cloak");
         } else if (this.bootStage == 7) {
             let p = this.meshPipeline;
             if (p != null) {
@@ -703,6 +776,10 @@ export class Sky extends Layout {
                 this.cloudIsland.prepareStatic(p);
                 this.wisp.prepareStatic(p);
                 this.citadel.prepareStatic(p);
+                this.rider.prepareStatic(p);
+                this.bike.prepareStatic(p);
+                this.crank.prepareStatic(p);
+                this.cloak.prepareStatic(p);
             }
             this.ready = true;
             c.log("sky3d: pipelines ready");
@@ -728,9 +805,32 @@ export class Sky extends Layout {
                 this.citadel.uploadNextFrame();
                 pending = true;
             }
+            // The rider and crank carry the pedal cycle in 32 baked frames;
+            // two uploads per advance keeps the boot under half a second.
+            for (let u = 0; u < 2; u++) {
+                if (!this.rider.framesComplete()) {
+                    this.rider.uploadNextFrame();
+                    pending = true;
+                }
+                if (!this.crank.framesComplete()) {
+                    this.crank.uploadNextFrame();
+                    pending = true;
+                }
+            }
+            if (!this.bike.framesComplete()) {
+                this.bike.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.cloak.framesComplete()) {
+                this.cloak.uploadNextFrame();
+                pending = true;
+            }
             if (!pending && !this.meshesReady) {
                 this.meshesReady = true;
                 c.log("sky3d: mesh frames uploaded");
+                if (this.skyOkProp != null) {
+                    this.skyOkProp!.value = 1;
+                }
             }
         }
         this.bootStage += 1;
@@ -766,6 +866,46 @@ export class Sky extends Layout {
         if (sp != null) {
             this.riding = sp.value;
         }
+        let tp = this.ticksProp;
+        if (tp != null) {
+            this.songTicks = tp!.value;
+        }
+        if (this.riding) {
+            // The crank turns half a revolution per beat, phase-locked to the
+            // song clock; it freezes with the clock in a pause.
+            this.pedalTicks = this.songTicks;
+        } else {
+            // A slow idle turn on the menus.
+            this.pedalTicks += seconds * 6.0;
+        }
+        let fp = this.finishedProp;
+        if (fp != null) {
+            this.finished = fp!.value;
+        }
+        let lp = this.levelProp;
+        if (lp != null) {
+            this.ridingLevel = <i32>lp!.value;
+        }
+        let hs = this.hitSeqProp;
+        if (hs != null) {
+            let seq = <i32>hs!.value;
+            if (seq != this.lastHitSeq) {
+                this.lastHitSeq = seq;
+                let grade = this.hitGradeProp != null ? <i32>this.hitGradeProp!.value : 3;
+                if (grade == 3) {
+                    this.dropAge = 0;
+                } else {
+                    // Lean toward the struck side: low lanes sit left.
+                    let lanes = this.ridingLevel == 2 ? 4 : 2;
+                    let lane = this.hitLaneProp != null ? <i32>this.hitLaneProp!.value : 0;
+                    let side = lane * 2 < lanes ? -1.0 : 1.0;
+                    this.lean = 0.052 * side;
+                    this.leanAge = 0;
+                }
+            }
+        }
+        this.leanAge += seconds;
+        this.dropAge += seconds;
         let speedTarget = this.riding ? RIDE_SPEED : IDLE_SPEED;
         // About a second to swing between the drift and the ride.
         this.speed += (speedTarget - this.speed) * Math.min(1, seconds * 4.0);
@@ -1106,6 +1246,121 @@ export class Sky extends Layout {
         this.drawObjectKind(pass, this.citadel, base + 36 * 32, this.citadelInstanceCount);
     }
 
+    // The rider family: bike, crank, rider and cloak as single instances,
+    // placed from the board's projection so the wheels touch the road at
+    // 0.93h and the helmet stays below the lantern ring at every aspect.
+    // Vertical angles scale with the lens, so the offsets and scale are
+    // computed in focal-neutral units and divided by focalScale; z is fixed.
+    riderPlacement(): void {
+        let fs = this.focalScale > 0 ? this.focalScale : 1;
+        let z = 7.0;
+        // Wheel contact at screen 0.93h: clipY -0.86 = (y/z)*focal + 0.20
+        // with focal 1.28 in neutral units.
+        let yw0 = -1.06 * z / 1.28;
+        let s0 = 0.76;
+        let s = s0 / fs;
+        let bikeTy = (yw0 + 0.45 * s0) / fs;
+        let riderTy = bikeTy + 0.24 * s;
+        // A miss drops the shoulders for 200 ms; finishing lifts the rider
+        // upright over the results card.
+        var drop = 0.0;
+        if (this.dropAge < 0.2) {
+            drop = Math.sin(Math.PI * this.dropAge / 0.2) * 0.05 * s;
+        }
+        var lift = 0.0;
+        if (this.finished) {
+            lift = 0.10 * s;
+        }
+        let data = this.cloudInstanceFloats;
+        if (data == null) {
+            return;
+        }
+        let base = this.clouds.length + 43;
+        let meshes = [this.bike, this.crank, this.rider, this.cloak];
+        for (let i = 0; i < 4; i++) {
+            let o = (base + i) * 8;
+            let ty = i < 2 ? bikeTy : riderTy;
+            if (i == 2) {
+                ty = riderTy - drop + lift;
+            }
+            if (i == 3) {
+                ty = riderTy - drop * 0.6 + lift;
+            }
+            data![o] = 0;
+            data![o + 1] = <f32>ty;
+            data![o + 2] = <f32>z;
+            data![o + 3] = <f32>s;
+            data![o + 4] = <f32>s;
+            data![o + 5] = <f32>s;
+            if (i == 3) {
+                // Cloak: lift in z, route in w. The wave phase rides g.x.
+                let bpm01 = (this.route - 1.0) * 0.5;
+                var awake = 0.0;
+                for (let a = 0; a < 6; a++) {
+                    if (this.awakeProps.length > a && this.awakeProps[a] != null && this.awakeProps[a]!.value > 0.5) {
+                        awake += 1.0;
+                    }
+                }
+                data![o + 6] = <f32>(this.riding ? clamp01(0.30 + bpm01 * 0.25 + awake * 0.09) : 0.12);
+                data![o + 7] = <f32>this.route;
+            } else {
+                data![o + 6] = 0;
+                data![o + 7] = 0;
+            }
+        }
+    }
+
+    drawRiderMesh(pass: GPURenderPass, mesh: MeshModel, instanceOffset: u32, framePos: f64, lean: f32): void {
+        if (!mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
+            return;
+        }
+        let available = mesh.frameBuffers.length;
+        let pos = framePos * <f64>mesh.fps;
+        let f0 = <i32>Math.floor(pos) % available;
+        let f1 = (f0 + 1) % available;
+        mesh.frameMix = <f32>(pos - Math.floor(pos));
+        mesh.gw = lean;
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel);
+        pass.setBindGroup(0, mesh.bindGroup!);
+        pass.setVertexBuffer(0, mesh.frameBuffers[f0]);
+        pass.setVertexBuffer(1, mesh.frameBuffers[f1]);
+        pass.setVertexBuffer(2, mesh.normalBuffer!);
+        pass.setVertexBuffer(3, mesh.colorBuffer!);
+        pass.setVertexBuffer(4, this.cloudInstanceBuffer!, instanceOffset);
+        pass.setIndexBuffer(mesh.indexBuffer!, <u32>IndexFormat.uint32);
+        pass.drawIndexed(mesh.indexCount, 1);
+    }
+
+    drawRider(pass: GPURenderPass): void {
+        if (!this.meshesReady) {
+            return;
+        }
+        this.riderPlacement();
+        let bytes = this.cloudInstanceBytes;
+        let buffer = this.cloudInstanceBuffer;
+        if (bytes == null || buffer == null) {
+            return;
+        }
+        let base = <u32>((this.clouds.length + 43) * 32);
+        buffer!.update(base, bytes!, 4 * 32, base);
+        // Eased lean: 3 degrees toward the struck side, gone in 120 ms.
+        var lean = 0.0;
+        if (this.leanAge < 0.12) {
+            lean = this.lean * Math.cos(this.leanAge / 0.12 * Math.PI * 0.5);
+        }
+        // One full pedal cycle per crank revolution: half a revolution per
+        // beat, 24 ticks per revolution, 32 baked frames per cycle.
+        let framePos = this.pedalTicks / 24.0 * 32.0 / 8.067;
+        // The cloak's wave phase: one long wave per bar.
+        let bpb = this.beatsPerBarProp != null ? this.beatsPerBarProp!.value : 4;
+        let waveTurns = this.pedalTicks / (12.0 * Math.max(bpb, 1));
+        this.cloak.gx = <f32>waveTurns;
+        this.drawRiderMesh(pass, this.bike, base, 0, <f32>lean);
+        this.drawRiderMesh(pass, this.crank, base + 32, framePos, <f32>lean);
+        this.drawRiderMesh(pass, this.rider, base + 64, framePos, <f32>lean);
+        this.drawRiderMesh(pass, this.cloak, base + 96, 0, <f32>lean);
+    }
+
     override draw(renderer: Renderer): void {
         let gpu = this.gpu;
         let envPipeline = this.envPipeline;
@@ -1139,6 +1394,7 @@ export class Sky extends Layout {
         pass.setPipeline(meshPipeline);
         this.drawClouds(pass);
         this.drawObjects(pass);
+        this.drawRider(pass);
         pass.finish();
 
         let brightPipeline = this.brightPipeline;
