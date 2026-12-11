@@ -4,7 +4,7 @@
 
 import { Layout, Context } from "rive/host";
 import { KeyboardEvent, PointerEvent } from "rive/events";
-import { Audio, AudioHandle } from "rive/audio";
+import { Audio, AudioHandle, AudioSource, AudioSound } from "rive/audio";
 import { Snapshot } from "rive/shared";
 import { PropertyBoolean, PropertyNumber, PropertyString } from "rive/data";
 
@@ -38,10 +38,14 @@ export class GameCore extends Layout {
     snapshot: Snapshot<EngineState> = Snapshot.create<EngineState>();
     latest: EngineState = new EngineState();
     player: AudioHandle? = null;
+    mix: AudioSource? = null;
+    sound: AudioSound? = null;
 
     audioStarted: bool = false;
     useFallback: bool = false;
+    hadAudioClock: bool = false;
     audioWait: f64 = 0;
+    runClock: f64 = 0;
     rawSeconds: f64 = -4;
     countInSeconds: f64 = 4;
 
@@ -134,6 +138,10 @@ export class GameCore extends Layout {
         this.syncSettings();
         this.song = this.songForRoute(this.routeId);
         this.loadRun();
+        this.mix = context.audio("mix");
+        if (this.mix == null) {
+            context.log("core: no mix audio asset");
+        }
         return true;
     }
 
@@ -221,7 +229,7 @@ export class GameCore extends Layout {
         }
         board().lanes = this.chart != null ? this.chart!.lanes : 4;
         if (this.ctx != null && this.song != null && this.chart != null) {
-            this.ctx!.log("core: " + this.song!.id + " " + this.chart!.name + " " + (<i64>this.chart!.notes.length).toString() + " notes, " + (<i64>this.hits.length).toString() + " lanes");
+            this.ctx!.log("core: " + this.song!.id + " " + this.chart!.name + " " + (<i64>this.chart!.notes.length).toString() + " notes, " + (<i64>this.chart!.lanes).toString() + " lanes");
         }
     }
 
@@ -264,9 +272,17 @@ export class GameCore extends Layout {
         }
         this.audioStarted = true;
         this.rawSeconds = -this.countInSeconds;
+        this.runClock = 0;
         this.clockState = 1;
         this.snapshot.publish(this.latest);
         this.player = Audio.start(() => new Engine(), this.snapshot);
+        // The mix carries the count-in, so it starts with the engine.
+        if (this.mix != null) {
+            this.sound = Audio.play(this.mix!);
+            if (this.ctx != null) {
+                this.ctx!.log(this.sound != null ? "core: mix playing" : "core: mix did not play (silent build)");
+            }
+        }
     }
 
     updateClock(seconds: f64): void {
@@ -284,6 +300,7 @@ export class GameCore extends Layout {
                 this.rawSeconds = (this.latest.framesRendered - zero) / this.latest.sampleRate;
                 this.clockState = 1;
                 this.audioWait = 0;
+                this.hadAudioClock = true;
                 return;
             } else {
                 this.audioWait += seconds;
@@ -294,7 +311,13 @@ export class GameCore extends Layout {
             }
         }
         this.clockState = 2;
-        this.rawSeconds += seconds;
+        // Without a processor, the mix (if any) started at the tap, so the
+        // count-in runs on time since the tap rather than freezing.
+        if (this.hadAudioClock) {
+            this.rawSeconds += seconds;
+        } else {
+            this.rawSeconds = this.runClock - this.countInSeconds;
+        }
     }
 
     judge(hit: Hit, grade: i32): void {
@@ -391,6 +414,7 @@ export class GameCore extends Layout {
         buffer.lanes = this.chart != null ? this.chart!.lanes : 4;
         let now = this.ticksF();
         let look = this.lookAheadSeconds() * this.ticksPerSecond();
+        buffer.lookTicks = look;
         for (let i = 0; i < this.hits.length; i++) {
             let hit = this.hits[i];
             if (hit.judged) {
@@ -506,6 +530,7 @@ export class GameCore extends Layout {
             this.publish();
             return true;
         }
+        this.runClock += seconds;
         this.updateClock(seconds);
         this.runAutopilot();
         this.judgeMisses();

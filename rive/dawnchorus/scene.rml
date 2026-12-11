@@ -12,24 +12,24 @@
         </Fill>
 
         <LayoutComponent width="390" height="844" styleId="0:21" name="HUD" id="0:20">
-            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="HUD Style" id="0:21"/>
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="3" heightUnitsValue="3" name="HUD Style" id="0:21"/>
             <ScriptedLayout scriptAssetId="0:803" name="Hud" id="0:22"/>
         </LayoutComponent>
 
         <LayoutComponent width="390" height="844" styleId="0:31" name="Ride" id="0:30">
-            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Ride Style" id="0:31"/>
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="3" heightUnitsValue="3" name="Ride Style" id="0:31"/>
             <ScriptedLayout scriptAssetId="0:800" name="Game" id="0:32">
                 <FocusData id="0:33"/>
             </ScriptedLayout>
         </LayoutComponent>
 
         <LayoutComponent width="390" height="844" styleId="0:41" name="Sound" id="0:40">
-            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Sound Style" id="0:41"/>
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="3" heightUnitsValue="3" name="Sound Style" id="0:41"/>
             <ScriptedLayout scriptAssetId="0:801" name="Sound" id="0:42"/>
         </LayoutComponent>
 
         <LayoutComponent width="390" height="844" styleId="0:51" name="World" id="0:50">
-            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="World Style" id="0:51"/>
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="3" heightUnitsValue="3" name="World Style" id="0:51"/>
             <ScriptedLayout scriptAssetId="0:802" name="World" id="0:52"/>
         </LayoutComponent>
 
@@ -136,6 +136,7 @@
     </ViewModel>
 
     <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
+    <AudioAsset file="music/mix/dc-test.mp3" name="mix" id="0:811"/>
 
     <ScriptAsset file="core/game.as" compilationOrder="1" scriptProtocolValue="layout" name="game" id="0:800"/>
     <ScriptAsset file="music/sound.as" compilationOrder="2" scriptProtocolValue="layout" name="sound" id="0:801"/>

@@ -4,6 +4,7 @@
 export class NoteBuffer {
     count: i32 = 0;
     lanes: i32 = 4;
+    lookTicks: f64 = 60;
     // Contract 3.5: the next 64 notes.
     lane: StaticArray<i32> = new StaticArray<i32>(64);
     ticksUntil: StaticArray<f64> = new StaticArray<f64>(64);
