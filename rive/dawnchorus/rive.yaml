@@ -1,0 +1,17 @@
+name: dawnchorus
+main: "Dawn Chorus"
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+pages:
+  workspaceId: 1415095
+  name: "dawnchorus-playtest"
+realm:
+  title: "Dawn Chorus"
+  category: game
+  description: "Ride the cloud road before sunrise. Every stroke you land plays the lead of the song, and each clean phrase wakes another musician in the sky."
+  controls: [keyboard, gamepad, touch]
+  # cover: art/cover/cover.png  # Art delivers before the first submission
+exclude:
+  - tools

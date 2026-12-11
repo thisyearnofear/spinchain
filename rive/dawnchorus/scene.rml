@@ -1,0 +1,142 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:100" viewModelInstanceId="0:110" clip="true" width="390" height="844" styleId="0:5" name="Dawn Chorus" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <Fill name="Dawn Sky">
+            <LinearGradient startX="195" startY="0" endX="195" endY="844" name="Dawn Gradient" id="0:4">
+                <GradientStop colorValue="FF201A3D" id="0:3"/>
+                <GradientStop colorValue="FF5B3A6E" position="0.42"/>
+                <GradientStop colorValue="FFC06C7E" position="0.74"/>
+                <GradientStop colorValue="FFF4B183" position="1"/>
+            </LinearGradient>
+        </Fill>
+
+        <LayoutComponent width="390" height="844" styleId="0:21" name="HUD" id="0:20">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="HUD Style" id="0:21"/>
+            <ScriptedLayout scriptAssetId="0:803" name="Hud" id="0:22"/>
+        </LayoutComponent>
+
+        <LayoutComponent width="390" height="844" styleId="0:31" name="Ride" id="0:30">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Ride Style" id="0:31"/>
+            <ScriptedLayout scriptAssetId="0:800" name="Game" id="0:32">
+                <FocusData id="0:33"/>
+            </ScriptedLayout>
+        </LayoutComponent>
+
+        <LayoutComponent width="390" height="844" styleId="0:41" name="Sound" id="0:40">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Sound Style" id="0:41"/>
+            <ScriptedLayout scriptAssetId="0:801" name="Sound" id="0:42"/>
+        </LayoutComponent>
+
+        <LayoutComponent width="390" height="844" styleId="0:51" name="World" id="0:50">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="World Style" id="0:51"/>
+            <ScriptedLayout scriptAssetId="0:802" name="World" id="0:52"/>
+        </LayoutComponent>
+
+        <StateMachine name="Main" id="0:7">
+            <StateMachineLayer name="Live" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:61"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:61"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation duration="60" name="Live" id="0:6"/>
+    </Artboard>
+
+    <DataEnumCustom name="Screen" id="0:101">
+        <DataEnumValue key="title" value="title" id="0:102"/>
+        <DataEnumValue key="routes" value="routes" id="0:103"/>
+        <DataEnumValue key="howto" value="howto" id="0:104"/>
+        <DataEnumValue key="calibrate" value="calibrate" id="0:105"/>
+        <DataEnumValue key="ride" value="ride" id="0:106"/>
+        <DataEnumValue key="pause" value="pause" id="0:107"/>
+        <DataEnumValue key="results" value="results" id="0:108"/>
+    </DataEnumCustom>
+
+    <ViewModel defaultInstanceId="0:110" name="Game" id="0:100">
+        <ViewModelPropertyEnumCustom enumId="0:101" name="screen" id="0:120"/>
+        <ViewModelPropertyNumber name="routeId" id="0:121"/>
+        <ViewModelPropertyNumber name="level" id="0:122"/>
+        <ViewModelPropertyNumber name="audioOffsetMs" id="0:123"/>
+        <ViewModelPropertyNumber name="pictureOffsetMs" id="0:124"/>
+        <ViewModelPropertyNumber name="windowSetting" id="0:125"/>
+        <ViewModelPropertyNumber name="noteSpeed" id="0:126"/>
+        <ViewModelPropertyNumber name="songTicks" id="0:127"/>
+        <ViewModelPropertyNumber name="songSeconds" id="0:128"/>
+        <ViewModelPropertyNumber name="beatPhase" id="0:129"/>
+        <ViewModelPropertyNumber name="bar" id="0:130"/>
+        <ViewModelPropertyNumber name="sectionIndex" id="0:131"/>
+        <ViewModelPropertyNumber name="clockState" id="0:132"/>
+        <ViewModelPropertyNumber name="score" id="0:133"/>
+        <ViewModelPropertyNumber name="streak" id="0:134"/>
+        <ViewModelPropertyNumber name="multiplier" id="0:135"/>
+        <ViewModelPropertyNumber name="accuracy" id="0:136"/>
+        <ViewModelPropertyNumber name="sprintCharge" id="0:137"/>
+        <ViewModelPropertyBoolean name="sprinting" id="0:138"/>
+        <ViewModelPropertyNumber name="hitSeq" id="0:139"/>
+        <ViewModelPropertyNumber name="hitLane" id="0:140"/>
+        <ViewModelPropertyNumber name="hitGrade" id="0:141"/>
+        <ViewModelPropertyNumber name="awake0" id="0:142"/>
+        <ViewModelPropertyNumber name="awake1" id="0:143"/>
+        <ViewModelPropertyNumber name="awake2" id="0:144"/>
+        <ViewModelPropertyNumber name="awake3" id="0:145"/>
+        <ViewModelPropertyNumber name="awake4" id="0:146"/>
+        <ViewModelPropertyNumber name="awake5" id="0:147"/>
+        <ViewModelPropertyNumber name="phraseSeq" id="0:148"/>
+        <ViewModelPropertyBoolean name="phraseClean" id="0:149"/>
+        <ViewModelPropertyBoolean name="started" id="0:150"/>
+        <ViewModelPropertyBoolean name="finished" id="0:151"/>
+        <ViewModelPropertyBoolean name="paused" id="0:152"/>
+        <ViewModelPropertyString name="resultLine" id="0:153"/>
+        <ViewModelPropertyNumber name="medals" id="0:154"/>
+        <ViewModelPropertyNumber name="autopilot" id="0:155"/>
+
+        <ViewModelInstance exports="true" name="Instance" id="0:110">
+            <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:121" id="0:161"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:122" id="0:162"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:123" id="0:163"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:124" id="0:164"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:125" id="0:165"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:126" id="0:166"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:127" id="0:167"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:128" id="0:168"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:129" id="0:169"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:130" id="0:170"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:131" id="0:171"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:132" id="0:172"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:133" id="0:173"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:134" id="0:174"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:135" id="0:175"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:136" id="0:176"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:137" id="0:177"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:138" id="0:178"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:139" id="0:179"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:140" id="0:180"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:141" id="0:181"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:142" id="0:182"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:143" id="0:183"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:144" id="0:184"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:145" id="0:185"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:146" id="0:186"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:147" id="0:187"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:148" id="0:188"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:149" id="0:189"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:150" id="0:190"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:151" id="0:191"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:152" id="0:192"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:153" id="0:193"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:154" id="0:194"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:155" id="0:195"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ScriptAsset file="core/game.as" compilationOrder="1" scriptProtocolValue="layout" name="game" id="0:800"/>
+    <ScriptAsset file="music/sound.as" compilationOrder="2" scriptProtocolValue="layout" name="sound" id="0:801"/>
+    <ScriptAsset file="world/world3d.as" compilationOrder="3" scriptProtocolValue="layout" name="world3d" id="0:802"/>
+    <ScriptAsset file="ui/ui.as" compilationOrder="4" scriptProtocolValue="layout" name="ui" id="0:803"/>
+</Rive>
