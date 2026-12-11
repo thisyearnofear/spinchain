@@ -2,7 +2,7 @@
 // Little-endian throughout; strings are ULEB128 length + UTF-8.
 // Version 1 layout is documented in docs/handoffs/lead-to-core-music-tools-songs-bin.md.
 
-export const MAGIC = 0x31435344; // "DCS1"
+export const MAGIC = 0x31435344; // "DSC1"
 export const VERSION = 1;
 export const LEVEL_ORDER = ["virtuoso", "rhythm", "cruise"];
 
