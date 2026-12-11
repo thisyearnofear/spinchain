@@ -94,6 +94,7 @@
         <ViewModelPropertyString name="resultLine" id="0:153"/>
         <ViewModelPropertyNumber name="medals" id="0:154"/>
         <ViewModelPropertyNumber name="autopilot" id="0:155"/>
+        <ViewModelPropertyNumber name="countInSeconds" id="0:156"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
             <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
@@ -132,11 +133,13 @@
             <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:153" id="0:193"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:154" id="0:194"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:155" id="0:195"/>
+            <ViewModelInstanceNumber propertyValue="4" viewModelPropertyId="0:156" id="0:196"/>
         </ViewModelInstance>
     </ViewModel>
 
     <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
     <AudioAsset file="music/mix/dc-test.mp3" name="mix" id="0:811"/>
+    <FontAsset file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
 
     <ScriptAsset file="core/game.as" compilationOrder="1" scriptProtocolValue="layout" name="game" id="0:800"/>
     <ScriptAsset file="music/sound.as" compilationOrder="2" scriptProtocolValue="layout" name="sound" id="0:801"/>
