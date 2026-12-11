@@ -120,6 +120,7 @@
         <ViewModelPropertyNumber name="unlocked2" id="0:213"/>
         <ViewModelPropertyNumber name="unlocked3" id="0:214"/>
         <ViewModelPropertyNumber name="skyOk" id="0:216"/>
+        <ViewModelPropertyNumber name="coverShot" id="0:217"/>
         <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
@@ -180,6 +181,7 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:214" id="0:234"/>
             <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:215" id="0:235"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:216" id="0:236"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:217" id="0:237"/>
         </ViewModelInstance>
     </ViewModel>
 

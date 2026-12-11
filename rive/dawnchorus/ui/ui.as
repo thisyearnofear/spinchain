@@ -218,6 +218,7 @@ export class Hud extends Layout {
             this.pKeypadSeen = vm.getBoolean("keypadSeen");
             this.pResultsT = vm.getNumber("resultsT");
             this.pChorusTotal = vm.getNumber("chorusTotal");
+            this.pCover = vm.getNumber("coverShot");
             this.pProgress = vm.getNumber("progress");
             this.pOffset = vm.getNumber("audioOffsetMs");
             this.pRouteId = vm.getNumber("routeId");
@@ -289,6 +290,7 @@ export class Hud extends Layout {
         return s;
     }
 
+    pCover: PropertyNumber? = null;
     frameSeconds: f64 = 0.016;
 
     override advance(seconds: f64): bool {
@@ -444,17 +446,20 @@ export class Hud extends Layout {
         this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
         this.drawAt(renderer, this.title, cx, top, true);
 
-        if (this.sub.isEmpty) {
-            this.sub.append("press anywhere to begin", this.subStyle!);
-        }
-        this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
-        this.drawAt(renderer, this.sub, cx, top + 58, true);
+        let cover = this.pCover != null && this.pCover!.value > 0.5;
+        if (!cover) {
+            if (this.sub.isEmpty) {
+                this.sub.append("press anywhere to begin", this.subStyle!);
+            }
+            this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
+            this.drawAt(renderer, this.sub, cx, top + 58, true);
 
-        if (this.level.isEmpty) {
-            this.level.append("SOUND ON", this.levelStyle!);
+            if (this.level.isEmpty) {
+                this.level.append("SOUND ON", this.levelStyle!);
+            }
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(84 * alpha));
+            this.drawAt(renderer, this.level, cx, top + 86, true);
         }
-        this.faint.color = Color.rgba(255, 232, 198, <i32>(84 * alpha));
-        this.drawAt(renderer, this.level, cx, top + 86, true);
     }
 
     // The levels screen: route card + three level buttons + howto/sync.

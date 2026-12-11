@@ -86,6 +86,7 @@ export class World extends Layout {
     pRoute: PropertyNumber? = null;
     route: f64 = 1;
     pSkyOk: PropertyNumber? = null;
+    pCover: PropertyNumber? = null;
     riderPath: Path = new Path();
     riderPaint: Paint = new Paint();
     pAwake: Array<PropertyNumber?> = [];
@@ -167,6 +168,7 @@ export class World extends Layout {
             this.pHintMode = vm.getNumber("hintMode");
             this.pRoute = vm.getNumber("routeId");
             this.pSkyOk = vm.getNumber("skyOk");
+            this.pCover = vm.getNumber("coverShot");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.pAwake.push(vm.getNumber(awakeNames[i]));
@@ -424,7 +426,8 @@ export class World extends Layout {
     override draw(renderer: Renderer): void {
         let started = this.pStarted != null && this.pStarted!.value;
         let finished = this.pFinished != null && this.pFinished!.value;
-        if (!this.ready || (!started && !finished)) {
+        let cover = this.pCover != null && this.pCover!.value > 0.5;
+        if (!this.ready || (!started && !finished && !cover)) {
             return;
         }
         let buffer = board();

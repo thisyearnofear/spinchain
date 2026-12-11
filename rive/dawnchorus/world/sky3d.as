@@ -397,6 +397,7 @@ export class Sky extends Layout {
     skyOkProp: PropertyNumber? = null;
     beatsPerBarProp: PropertyNumber? = null;
     awakeProps: Array<PropertyNumber?> = [];
+    coverProp: PropertyNumber? = null;
     // Pedalling, lean and the shoulder drop. The crank turns half a
     // revolution per beat, phase-locked to the song clock; on menus it
     // idles. Lean eases out over 120 ms, the drop over 200 ms.
@@ -479,6 +480,7 @@ export class Sky extends Layout {
             this.levelProp = vm.getNumber("level");
             this.skyOkProp = vm.getNumber("skyOk");
             this.beatsPerBarProp = vm.getNumber("beatsPerBar");
+            this.coverProp = vm.getNumber("coverShot");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.awakeProps.push(vm.getNumber(awakeNames[i]));
@@ -852,10 +854,17 @@ export class Sky extends Layout {
         if (pp != null) {
             this.progress = clamp01(pp.value);
         }
+        if (this.coverProp != null && this.coverProp!.value > 0.5) {
+            // The cover composes the destination citadel part-way in.
+            this.progress = Math.max(this.progress, 0.55);
+        }
         let dp = this.dawnProp;
         let dawnTarget = 0.0;
         if (dp != null) {
             dawnTarget = clamp01(dp.value);
+        }
+        if (this.coverProp != null && this.coverProp!.value > 0.5) {
+            dawnTarget = Math.max(dawnTarget, 0.8);
         }
         this.dawn += (dawnTarget - this.dawn) * (1 - Math.exp(-2.5 * seconds));
         let bp = this.beatProp;

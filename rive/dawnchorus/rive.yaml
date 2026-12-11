@@ -12,6 +12,6 @@ realm:
   category: game
   description: "Ride the cloud road before sunrise. Every stroke you land plays the lead of the song, and each clean phrase wakes another musician in the sky."
   controls: [keyboard, gamepad, touch]
-  # cover: art/cover/cover.png  # Art delivers before the first submission
+  cover: art/cover/cover.png
 exclude:
   - tools
