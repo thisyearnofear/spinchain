@@ -1,22 +1,24 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#201a3d" />
   <title>Dawn Chorus</title>
+  <link rel="icon" href="data:," />
   <style>
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#201a3d}
     canvas{display:block;width:100vw;height:100vh;touch-action:none;outline:none}
     #status{position:fixed;left:0;right:0;bottom:0;padding:6px 10px;font:12px/1.35 -apple-system,system-ui,sans-serif;
       color:#ffe8c6;background:rgba(12,9,24,.72);white-space:pre-wrap;pointer-events:none;display:none}
   </style>
+  <script src="/coi-serviceworker.min.js"></script>
 </head>
 <body>
 <canvas id="rive" tabindex="0"></canvas>
 <div id="status"></div>
-<script src="/node_modules/@rive-app/webgl2-threads/rive.js"></script>
 <script>
 (() => {
   const canvas = document.getElementById('rive');
@@ -24,6 +26,8 @@
   window.__riveEvents = [];
   window.__riveLoaded = false;
   window.__riveError = null;
+  window.__riveMode = null;
+  window.__coi = window.crossOriginIsolated === true;
   const show = (text) => { status.style.display = 'block'; status.textContent = text; };
   function resize() {
     if (window.__riveInstance) {
@@ -32,27 +36,62 @@
     }
   }
   window.addEventListener('resize', resize);
-  try {
-    window.__riveInstance = new rive.Rive({
-      src: '/dawnchorus.riv',
-      canvas,
-      artboard: 'Dawn Chorus',
-      stateMachine: 'Main',
-      autoplay: true,
-      autoBind: true,
-      enableGPUCanvas: true,
-      useOffscreenRenderer: false,
-      layout: new rive.Layout({ fit: rive.Fit.Layout }),
-      onLoad: () => { window.__riveLoaded = true; window.__riveEvents.push('load'); resize(); canvas.focus(); show('ready'); setTimeout(() => { status.style.display = 'none'; }, 900); },
-      onLoadError: (event) => {
-        window.__riveError = String(event && (event.message || event.type || event));
-        show('load error: ' + window.__riveError);
-      },
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('failed to load ' + src));
+      document.head.appendChild(script);
     });
-  } catch (error) {
-    window.__riveError = String(error && (error.stack || error.message || error));
-    show('error: ' + window.__riveError);
   }
+  async function boot() {
+    let isolated = window.__coi;
+    if (!isolated) {
+      // coi-serviceworker registers on first visit and reloads isolated; give it
+      // that window before settling for the single-threaded runtime.
+      show('setting up\u2026');
+      await wait(1500);
+      isolated = window.crossOriginIsolated === true;
+    }
+    const mode = isolated ? 'threads' : 'single';
+    window.__riveMode = mode;
+    if (!isolated) show('single-threaded preview');
+    try {
+      await loadScript(isolated ? '/runtime/rive-threads.js' : '/runtime/rive-single.js');
+      rive.RuntimeLoader.setWasmUrl('/runtime/rive.wasm');
+      rive.RuntimeLoader.setWasmFallbackUrl('/runtime/rive_fallback.wasm');
+      if (isolated) rive.RuntimeLoader.setWasmThreadsUrl('/runtime/rive_threads.wasm');
+      window.__riveInstance = new rive.Rive({
+        src: '/dawnchorus.riv',
+        canvas,
+        artboard: 'Dawn Chorus',
+        stateMachine: 'Main',
+        autoplay: true,
+        autoBind: true,
+        enableGPUCanvas: true,
+        useOffscreenRenderer: false,
+        layout: new rive.Layout({ fit: rive.Fit.Layout }),
+        onLoad: () => {
+          window.__riveLoaded = true;
+          window.__riveEvents.push('load');
+          resize();
+          canvas.focus();
+          show('ready');
+          setTimeout(() => { status.style.display = 'none'; }, 1200);
+        },
+        onLoadError: (event) => {
+          window.__riveError = String(event && (event.message || event.type || event));
+          show('load error: ' + window.__riveError);
+        },
+      });
+    } catch (error) {
+      window.__riveError = String(error && (error.stack || error.message || error));
+      show('error: ' + window.__riveError);
+    }
+  }
+  boot();
 })();
 </script>
 </body>

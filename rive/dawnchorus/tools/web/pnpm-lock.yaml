@@ -1,0 +1,57 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@rive-app/webgl2':
+        specifier: 2.57.1
+        version: 2.57.1
+      '@rive-app/webgl2-threads':
+        specifier: 2.57.1
+        version: 2.57.1
+      coi-serviceworker:
+        specifier: 0.1.7
+        version: 0.1.7
+      playwright:
+        specifier: 1.66.0
+        version: 1.66.0
+
+packages:
+
+  '@rive-app/webgl2-threads@2.57.1':
+    resolution: {integrity: sha512-2gnnQXdvauImjQN6UczswhOB3276ybxGe5pJ5rMcOqM+kiZR21YABP8K5VCFRnsMw+PR2GBAi5abc8SB6Sl0pg==}
+
+  '@rive-app/webgl2@2.57.1':
+    resolution: {integrity: sha512-jwLx2aXsfaHJG3I6FEQ5dcllnrCe4fhkxc2Hc8bF2QbnY4TarOGCWYLF1mrydS2aPuExUc7DC3Ke7lO8UYGHrA==}
+
+  coi-serviceworker@0.1.7:
+    resolution: {integrity: sha512-bjSUqEngCPOkErY2vbyWsaIGCNRODYzlNycaREVw5s12/C8SM+RnRUUeX6pZbTtov6C52ZLY/+tvHK+BDxuUuA==}
+
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+snapshots:
+
+  '@rive-app/webgl2-threads@2.57.1': {}
+
+  '@rive-app/webgl2@2.57.1': {}
+
+  coi-serviceworker@0.1.7: {}
+
+  playwright-core@1.66.0: {}
+
+  playwright@1.66.0:
+    dependencies:
+      playwright-core: 1.66.0

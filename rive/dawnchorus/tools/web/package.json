@@ -1,8 +1,16 @@
 {
   "private": true,
   "type": "commonjs",
+  "scripts": {
+    "assets": "node setup-assets.cjs",
+    "serve": "node server.cjs",
+    "check:modes": "node modecheck.cjs",
+    "check:prod": "node prodcheck.cjs"
+  },
   "dependencies": {
+    "@rive-app/webgl2": "2.57.1",
     "@rive-app/webgl2-threads": "2.57.1",
+    "coi-serviceworker": "0.1.7",
     "playwright": "1.66.0"
   }
 }
