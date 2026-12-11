@@ -5,7 +5,7 @@ Read `docs/RIVE-REALM-PLAN.md` first (what we are making and why), then `docs/RI
 ## 1. Rules for every agent
 
 1. **Stay in your files.** Each stream owns the paths in section 2. To change another stream's file or a contract in section 3, write the request in `docs/handoffs/<from>-to-<to>-<topic>.md` and tell the Lead; do not edit it yourself.
-2. **Lead-only actions:** `rive push`, `rive pull`, `--publish=web`, `--publish=realm`, `--unpublish`, merging to `rive-realm-dawn-chorus`, anything that spends money beyond your stated budget, and all communication with the owner about scope. Local builds and `rive . --publish` (signed, local) are yours.
+2. **Lead-only actions:** `rive push`, `rive pull`, every form of `--publish` (local signed builds included), `--unpublish`, merging to `rive-realm-dawn-chorus`, anything that spends money beyond your stated budget, and all communication with the owner about scope. **Publishes and pushes are metered per Workspace per month, and a local signed build counts as one** (the Free allowance of 50 ran out on Dec 11). Your loop is unmetered: `--verify`, `--screenshot`, `--commands`, `--render-audio`, `--bench`, the live preview. A browser needs a signed build, so browser runs happen on the Lead's gate builds; ask for one with a handoff note saying what it must prove.
 3. **Git:** work in your own worktree on branch `dc/<stream>` cut from `rive-realm-dawn-chorus`. Small commits, no force-push, never commit `build/`, `node_modules/`, `.env*` or audio you have not logged. The Lead merges at the gates in section 5.
 4. **CLI:** everyone uses the same Rive CLI version, set by the Lead in step 0 (target 1.14.1; it is 1.9.2 until the Lead announces the switch). `rive docs`, `rive docs <topic>`, `rive docs --search <text>` and `$(rive samples --path)` are the API truth; read before guessing. Realm facts are in `rive docs publish-realm` (a copy from 1.14.1 is in `/tmp/flowstate-tour/realm-docs.txt`).
 5. **This Mac is slow and shared.** Rive builds and headless captures must run here (the CLI is macOS-only), so keep them short and never loop them. Browsers run only in Daytona sandboxes named `dc-<stream>-<purpose>`; delete your own, leave `mise-remote2` alone. Nothing over 500 MB is downloaded without asking the Lead.
@@ -166,6 +166,7 @@ Source of truth is `music/songs/<id>.song.json`, written by Music:
 
 - **Mission:** find what the owner would find, before the owner has to.
 - **Owns:** `tools/`.
+- **Constraint:** browser runs need a signed build from the Lead; everything else must be provable headless.
 - **First tasks:** (1) a test song and the song compiler to `songs.bin`; (2) the chart reducer and checker (subset rule, hand gates, density rising by level, length against audio) running every song at every level in seconds through the same reader the game uses; (3) browser harness on the threaded runtime with isolation headers (start from `rive/spikes/s2-song-clock/web`) plus bots: perfect, human-like jitter, masher, idle; (4) captures at the three sizes per gate, contact sheets, lane-corridor and contrast probes; (5) a cold-load and memory pass on the published page.
 - **Done when:** the checker and bots run from one command and fail loudly; each class of defect the owner reports gets a check that would have caught it.
 - **Not yours:** fixing what you find in another stream's files — file it.
@@ -186,6 +187,7 @@ Cut order if behind: encore, daily, route 5, unlocks, sprint, virtuoso on routes
 ## 6. Known facts and open risks
 
 - Proven: artboard textures in the 3D scene (S1); synth audio with a drift-free song clock (S2); the hosted pages and the Realm are cross-origin isolated. Evidence in `rive/spikes/`.
+- **Blocked until the owner acts:** the Workspace's monthly CLI allowance is used up (50 of 50, resets Jan 1), so no signed build, web page, push or Realm submission can be made until the plan is upgraded.
 - Not yet proven: audio processors on iOS Safari on the hosted player; whether a processor can read decoded stem audio directly; whether Realm lets scripts use the network (no leaderboard is planned until this is known).
 - A rejected Realm title cannot be updated, only resubmitted, so the first submission must already be presentable.
 - On the free plan the title may have to be remixable; the Lead confirms before submitting.

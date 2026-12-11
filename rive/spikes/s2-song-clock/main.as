@@ -4,79 +4,17 @@
 // two-note bass ostinato alternating per beat; tempo steps to 150 BPM at beat 16.
 import { Layout, Context } from "rive/host";
 import { KeyboardEvent, PointerEvent } from "rive/events";
-import { Audio, AudioHandle, AudioProcessor } from "rive/audio";
+import { Audio, AudioHandle } from "rive/audio";
 import { Snapshot } from "rive/shared";
-import { PropertyNumber } from "rive/data";
+import { PropertyNumber, PropertyString } from "rive/data";
+import { Renderer } from "rive/renderer";
+import { Vector } from "rive/vector";
+import { Path } from "rive/path";
+import { Paint, PaintStyle } from "rive/paint";
+import { Color } from "rive/color";
 
-export class SongState {
-    framesRendered: f64 = 0;
-    sampleRate: f64 = 0;
-    blocks: f64 = 0;
-    maxFrames: f64 = 0;
-}
-
-export class Metronome extends AudioProcessor<Snapshot<SongState>> {
-    state: Snapshot<SongState>? = null;
-    out: SongState = new SongState();
-    rate: f64 = 0;
-    channels: i32 = 2;
-    // Song clock zero = the first frame this processor renders, counted
-    // locally. (`startFrame` is the engine clock, a nonzero offset.)
-    frames: f64 = 0;
-    nextBeat: f64 = 0;   // song frame of next beat
-    beatIndex: i32 = 0;
-    clickFrame: f64 = -1;
-    clickAmp: f32 = 0;
-    clickPhase: f64 = 0;
-    bassPhase: f64 = 0;
-    bassFreq: f64 = 55.0;
-    bassEnv: f64 = 0;
-    blocks: i32 = 0;
-
-    override init(sampleRate: f64, maxFrames: i32, channels: i32, state: Snapshot<SongState>): void {
-        this.state = state;
-        this.rate = sampleRate;
-        this.channels = channels;
-        this.out.sampleRate = sampleRate;
-        this.out.maxFrames = maxFrames;
-    }
-
-    override process(out: StaticArray<f32>, frames: i32, startFrame: f64): void {
-        let rate = this.rate;
-        let ch = this.channels;
-        for (let i = 0; i < frames; i++) {
-            let f = this.frames;
-            if (f >= this.nextBeat) {
-                // Beat index: 0..15 at 120 BPM (0.5 s), then 150 BPM (0.4 s).
-                let b = this.beatIndex;
-                this.clickFrame = f;
-                this.clickAmp = b % 4 == 0 ? 0.8 : 0.5;
-                this.bassFreq = b % 2 == 0 ? 55.0 : 82.407;
-                this.bassEnv = 1.0;
-                this.nextBeat = f + rate * (b >= 15 ? 0.4 : 0.5);
-                this.beatIndex = b + 1;
-            }
-            let age = f - this.clickFrame;
-            let click = 0.0;
-            if (age >= 0 && age < rate * 0.2) {
-                this.clickPhase += 2 * Math.PI * 1000 / rate;
-                click = Math.sin(this.clickPhase) * Math.exp(-age / (rate * 0.02)) * this.clickAmp;
-            }
-            this.bassPhase += 2 * Math.PI * this.bassFreq / rate;
-            this.bassEnv *= Math.exp(-1 / (rate * 0.3));
-            let bass = Math.sin(this.bassPhase) * 0.22 * this.bassEnv;
-            let s = <f32>(click + bass);
-            for (let c = 0; c < ch; c++) {
-                out[i * ch + c] = s;
-            }
-            this.frames = f + 1;
-        }
-        this.blocks++;
-        this.out.framesRendered = this.frames;
-        this.out.blocks = this.blocks;
-        this.state!.publish(this.out);
-    }
-}
+import { SongState, Metronome } from "./metronome";
+export { Metronome } from "./metronome";
 
 export class Clock extends Layout {
     state: Snapshot<SongState> = Snapshot.create<SongState>();
@@ -84,6 +22,17 @@ export class Clock extends Layout {
     player: AudioHandle? = null;
     songTimeFrame: f64 = 0;
     started: bool = false;
+    w: f64 = 0;
+    h: f64 = 0;
+
+    ringPath: Path = new Path();
+    framePath: Path = new Path();
+    dotPath: Path = new Path();
+    basePaint: Paint = new Paint();
+    audioPaint: Paint = new Paint();
+    framePaint: Paint = new Paint();
+    dotPaint: Paint = new Paint();
+    dotDimPaint: Paint = new Paint();
 
     pA: PropertyNumber? = null;
     pF: PropertyNumber? = null;
@@ -99,6 +48,11 @@ export class Clock extends Layout {
     pAR: PropertyNumber? = null;
     pSR: PropertyNumber? = null;
     pArm: PropertyNumber? = null;
+
+    sFrames: PropertyString? = null;
+    sTime: PropertyString? = null;
+    sDiff: PropertyString? = null;
+    sPrompt: PropertyString? = null;
 
     override init(context: Context): bool {
         let vm = context.viewModel();
@@ -117,9 +71,18 @@ export class Clock extends Layout {
             this.pAR = vm.getNumber("audioRate");
             this.pSR = vm.getNumber("sampleRate");
             this.pArm = vm.getNumber("startArm");
+            this.sFrames = vm.getString("lineFrames");
+            this.sTime = vm.getString("lineTime");
+            this.sDiff = vm.getString("lineDiff");
+            this.sPrompt = vm.getString("prompt");
         }
-        let arm = this.pArm == null || this.pArm.value == 0;
-        if (arm) {
+        this.basePaint.style = PaintStyle.stroke;
+        this.audioPaint.style = PaintStyle.stroke;
+        this.framePaint.style = PaintStyle.stroke;
+        this.dotDimPaint.style = PaintStyle.stroke;
+        // No VM (should not happen in this scene) means nothing can arm the
+        // start on a later advance; start now, as before.
+        if (this.pArm == null) {
             this.start();
         }
         return true;
@@ -130,6 +93,100 @@ export class Clock extends Layout {
         this.started = true;
         this.state.publish(this.latest);
         this.player = Audio.start(() => new Metronome(), this.state);
+    }
+
+    override resize(width: f64, height: f64, scale: f64): void {
+        this.w = width;
+        this.h = height;
+    }
+
+    // Closed-form beat start for the frame clock: beats 0-14 every 0.5 s,
+    // beats >= 15 every 0.4 s. Returns the song time of the last beat at t.
+    frameBeatStart(t: f64, index: StaticArray<f64>): f64 {
+        if (t < 7.5) {
+            index[0] = Math.floor(t / 0.5);
+            return index[0] * 0.5;
+        }
+        index[0] = 15 + Math.floor((t - 7.5) / 0.4);
+        return 7.5 + (index[0] - 15) * 0.4;
+    }
+
+    circle(path: Path, cx: f64, cy: f64, r: f64): void {
+        let k = r * 0.5523;
+        path.reset();
+        path.moveTo(Vector.xy(<f32>(cx + r), <f32>cy));
+        path.cubicTo(Vector.xy(<f32>(cx + r), <f32>(cy + k)), Vector.xy(<f32>(cx + k), <f32>(cy + r)), Vector.xy(<f32>cx, <f32>(cy + r)));
+        path.cubicTo(Vector.xy(<f32>(cx - k), <f32>(cy + r)), Vector.xy(<f32>(cx - r), <f32>(cy + k)), Vector.xy(<f32>(cx - r), <f32>cy));
+        path.cubicTo(Vector.xy(<f32>(cx - r), <f32>(cy - k)), Vector.xy(<f32>(cx - k), <f32>(cy - r)), Vector.xy(<f32>cx, <f32>(cy - r)));
+        path.cubicTo(Vector.xy(<f32>(cx + k), <f32>(cy - r)), Vector.xy(<f32>(cx + r), <f32>(cy - k)), Vector.xy(<f32>(cx + r), <f32>cy));
+        path.close();
+    }
+
+    override draw(renderer: Renderer): void {
+        if (this.w <= 0 || this.h <= 0) { return; }
+        let cx = this.w / 2;
+        let cy = this.h * 0.42;
+        let base = Math.min(this.w, this.h);
+        let r1 = base * 0.30;
+        let r2 = r1 * 0.72;
+
+        // Faint base rings so the shape reads before/after flashes.
+        this.basePaint.color = Color.rgba(120, 150, 190, 60);
+        this.basePaint.thickness = <f32>(base * 0.012);
+        this.circle(this.ringPath, cx, cy, r1);
+        renderer.drawPath(this.ringPath, this.basePaint);
+        this.circle(this.framePath, cx, cy, r2);
+        renderer.drawPath(this.framePath, this.basePaint);
+
+        if (this.started) {
+            // Outer ring: audio clock flash, accent beat in a second colour.
+            let rate = this.latest.sampleRate;
+            if (rate > 0 && this.latest.lastBeatFrame >= 0) {
+                let age = (this.latest.framesRendered - this.latest.lastBeatFrame) / rate;
+                let alpha = Math.max(0, 1 - age / 0.15);
+                if (alpha > 0) {
+                    let bi = <i64>this.latest.beatIndex;
+                    if (bi % 4 == 0) {
+                        this.audioPaint.color = Color.rgba(255, 120, 220, <u8>(alpha * 255));
+                    } else {
+                        this.audioPaint.color = Color.rgba(80, 220, 255, <u8>(alpha * 255));
+                    }
+                    this.audioPaint.thickness = <f32>(base * 0.022);
+                    renderer.drawPath(this.ringPath, this.audioPaint);
+                }
+            }
+            // Inner ring: frame clock flash.
+            let idx = new StaticArray<f64>(1);
+            let bs = this.frameBeatStart(this.songTimeFrame, idx);
+            let ageF = this.songTimeFrame - bs;
+            let alphaF = Math.max(0, 1 - ageF / 0.15);
+            if (alphaF > 0) {
+                this.framePaint.color = Color.rgba(255, 200, 90, <u8>(alphaF * 255));
+                this.framePaint.thickness = <f32>(base * 0.018);
+                renderer.drawPath(this.framePath, this.framePaint);
+            }
+        }
+
+        // Row of 4 dots: beat within the bar (audio clock).
+        let spacing = base * 0.09;
+        let dr = base * 0.024;
+        this.dotDimPaint.color = Color.rgba(140, 160, 190, 140);
+        this.dotDimPaint.thickness = <f32>(base * 0.006);
+        let lit = this.started && this.latest.lastBeatFrame >= 0
+            ? <i32>((<i64>this.latest.beatIndex) % 4) : -1;
+        for (let d = 0; d < 4; d++) {
+            this.circle(this.dotPath, cx + (d - 1.5) * spacing, cy, dr);
+            if (d == lit) {
+                if (lit == 0) {
+                    this.dotPaint.color = Color.rgb(255, 120, 220);
+                } else {
+                    this.dotPaint.color = Color.rgb(80, 220, 255);
+                }
+                renderer.drawPath(this.dotPath, this.dotPaint);
+            } else {
+                renderer.drawPath(this.dotPath, this.dotDimPaint);
+            }
+        }
     }
 
     songTimeAudio(): f64 {
@@ -156,11 +213,25 @@ export class Clock extends Layout {
         if (this.pETF != null) { this.pETF.value = Audio.timeFrame(); }
         if (this.pAR != null) { this.pAR.value = Audio.sampleRate(); }
         if (this.pSR != null) { this.pSR.value = Audio.processorSampleRate(); }
+        if (this.sFrames != null) {
+            this.sFrames.value = "audio frames: " + (<i64>this.latest.framesRendered).toString();
+        }
+        if (this.sTime != null) {
+            this.sTime.value = "song time: " + (Math.round(a * 100) / 100).toString()
+                + "  bpm: " + (<i64>this.latest.bpm).toString();
+        }
+        if (this.sDiff != null) {
+            this.sDiff.value = "clock diff: " + (Math.round((a - f) * 10000) / 10).toString() + " ms";
+        }
+        if (this.sPrompt != null) {
+            this.sPrompt.value = this.started ? "" : "tap to start sound";
+        }
         return true;
     }
 
     override keyboardEvent(event: KeyboardEvent): bool {
         if (event.phase != "down") { return false; }
+        this.start();
         // KeyboardEvent carries no timestamp field; the reads below stamp the
         // moment the handler runs, i.e. the frame boundary the event is
         // delivered on.
@@ -171,6 +242,7 @@ export class Clock extends Layout {
     }
 
     override pointerDown(event: PointerEvent): void {
+        this.start();
         if (this.pPS != null) { this.pPS.value = event.timeStamp; }
         if (this.pPA != null) { this.pPA.value = this.songTimeAudio(); }
         if (this.pPF != null) { this.pPF.value = this.songTimeFrame; }

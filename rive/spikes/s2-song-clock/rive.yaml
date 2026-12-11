@@ -4,3 +4,6 @@ scripting: wasm
 logs:
   file: build/rive.log
   problems: build/problems.log
+pages:
+  workspaceId: 1415095
+  name: "dawnchorus-audio-test"

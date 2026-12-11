@@ -5,29 +5,40 @@ const path = require('path');
   const srv = spawn('node', [path.join(__dirname, 'server.cjs')], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 700));
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  const logs = [];
-  page.on('console', m => logs.push(m.type() + ': ' + m.text()));
-  page.on('pageerror', e => logs.push('pageerror: ' + e.message));
-  await page.goto('http://127.0.0.1:8177/');
-  await page.waitForTimeout(2500);
-  // real click to unlock audio, then sample framesRendered over 10 s
-  await page.mouse.click(640, 400);
-  const samples = [];
-  for (let i = 0; i < 20; i++) {
-    await page.waitForTimeout(500);
-    const s = await page.evaluate(() => {
+  const cases = [
+    { name: 'd1', viewport: { width: 1280, height: 800 } },
+    { name: 'd3', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 },
+  ];
+  for (const c of cases) {
+    const page = await browser.newPage({ viewport: c.viewport, deviceScaleFactor: c.deviceScaleFactor || 1 });
+    const logs = [];
+    page.on('console', m => logs.push(m.type() + ': ' + m.text()));
+    page.on('pageerror', e => logs.push('pageerror: ' + e.message));
+    await page.goto('http://127.0.0.1:8177/');
+    await page.waitForTimeout(2500);
+    const before = await page.evaluate(() => {
+      const vm = window.__riveInstance && window.__riveInstance.viewModelInstance;
+      return vm ? vm.number('framesRendered').value : 'no-instance';
+    });
+    await page.screenshot({ path: `s2-${c.name}-before.png` });
+    await page.mouse.click(c.viewport.width / 2, c.viewport.height / 2);
+    await page.waitForTimeout(3000);
+    const mid = await page.evaluate(() => {
       const vm = window.__riveInstance.viewModelInstance;
       const g = n => vm.number(n).value;
       return { fr: g('framesRendered'), a: g('songTimeAudio'), f: g('songTimeFrame'),
-               diff: g('diffMs'), blocks: g('blocks'), maxF: g('maxFrames'),
-               psr: g('sampleRate'), ar: g('audioRate'), presses: g('presses'), pst: g('lastPointerStamp') };
+               diff: g('diffMs'), prompt: window.__riveInstance.viewModelInstance.string ? undefined : undefined };
     });
-    s.t = i * 0.5; samples.push(s);
+    await page.screenshot({ path: `s2-${c.name}-after.png` });
+    await page.waitForTimeout(1500);
+    const late = await page.evaluate(() => {
+      const vm = window.__riveInstance.viewModelInstance;
+      return { fr: vm.number('framesRendered').value, a: vm.number('songTimeAudio').value };
+    });
+    console.log(c.name, 'before.fr:', before, 'mid:', JSON.stringify(mid), 'late:', JSON.stringify(late));
+    console.log(c.name, 'logs:', JSON.stringify(logs.slice(0, 12)));
+    await page.close();
   }
-  await page.screenshot({ path: 's2-web.png' });
-  console.log('samples:', JSON.stringify(samples));
-  console.log('logs:', JSON.stringify(logs.slice(0, 20)));
   await browser.close();
   srv.kill();
 })();
