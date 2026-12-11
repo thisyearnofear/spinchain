@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  phraseLaneMap,
+  phraseLaneMaps,
   laneForPitch,
   buildVirtuoso,
   reduceRhythm,
@@ -18,7 +20,7 @@ const root = join(import.meta.dirname, "..");
 
 function loadTestSong() {
   const song = JSON.parse(
-    readFileSync(join(root, "music", "songs", "dc-test.song.json"), "utf8"),
+    readFileSync(join(root, "tools", "fixtures", "dc-test.song.json"), "utf8"),
   );
   song.charts = { virtuoso: buildVirtuoso(song) };
   song.charts.rhythm = reduceRhythm(song, song.charts.virtuoso);
@@ -29,15 +31,39 @@ function loadTestSong() {
 const song = loadTestSong();
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-test("a pitch always lands on the same lane; diatonic steps move one lane", () => {
-  assert.equal(laneForPitch(69, "A minor"), laneForPitch(69, "A minor"));
-  assert.equal(laneForPitch(57, "A minor"), laneForPitch(69, "A minor"));
-  const a = laneForPitch(69, "A minor");
-  assert.equal(laneForPitch(71, "A minor"), (a + 1) % 4);
-  assert.equal(laneForPitch(72, "A minor"), (a + 2) % 4);
-  assert.equal(laneForPitch(74, "A minor"), (a + 3) % 4);
-  assert.equal(laneForPitch(76, "A minor"), a);
-  assert.equal(laneForPitch(64, "A minor"), a);
+const notesOf = (...pitches) => pitches.map((pitch) => ({ pitch }));
+
+test("phrase lane maps spread pitches over lanes by count", () => {
+  assert.equal(laneForPitch(69, phraseLaneMap(notesOf(69))), 1);
+  const two = phraseLaneMap(notesOf(69, 72));
+  assert.deepEqual([laneForPitch(69, two), laneForPitch(72, two)], [1, 2]);
+  const three = phraseLaneMap(notesOf(60, 62, 67)); // big upper gap
+  assert.deepEqual([...three.values()].sort(), [0, 1, 3]);
+  const split = phraseLaneMap(notesOf(60, 69, 71)); // big lower gap
+  assert.deepEqual([...split.values()].sort(), [0, 2, 3]);
+  const four = phraseLaneMap(notesOf(60, 62, 64, 67));
+  assert.deepEqual([...four.values()], [0, 1, 2, 3]);
+  const wide = phraseLaneMap(notesOf(48, 55, 60, 64, 72));
+  for (const pitch of [48, 55, 60, 64, 72]) {
+    const lane = laneForPitch(pitch, wide);
+    assert.ok(lane >= 0 && lane <= 3);
+  }
+  assert.equal(laneForPitch(48, wide), 0);
+  assert.equal(laneForPitch(72, wide), 3);
+});
+
+test("a pitch always lands on the same lane within its phrase", () => {
+  const byTick = new Map(song.charts.virtuoso.notes.map((entry) => [entry.t, entry]));
+  const seen = new Map();
+  for (const note of song.lead) {
+    const entry = byTick.get(note.t);
+    const group = song.lead.filter((other) => other.t === note.t);
+    const rank = [...group].sort((a, b) => a.pitch - b.pitch).indexOf(note);
+    const lane = entriesLanes(entry)[rank];
+    const key = `${note.phrase}:${note.pitch}`;
+    if (seen.has(key)) assert.equal(seen.get(key), lane, `phrase ${note.phrase} pitch ${note.pitch}`);
+    seen.set(key, lane);
+  }
 });
 
 test("a repeated phrase lands on the same lanes and chords get distinct lanes", () => {
@@ -49,8 +75,9 @@ test("a repeated phrase lands on the same lanes and chords get distinct lanes", 
     assert.deepEqual(entriesLanes(repeat), entriesLanes(entry));
   }
   const chord = song.charts.virtuoso.notes.find((entry) => entry.t === 576);
-  assert.deepEqual(chord.chord, [0, 2]);
+  assert.equal(chord.chord.length, 2);
   assert.equal(new Set(chord.chord).size, 2);
+  for (const lane of chord.chord) assert.ok(lane >= 0 && lane <= 3);
 });
 
 test("holds keep their length through the reduction", () => {

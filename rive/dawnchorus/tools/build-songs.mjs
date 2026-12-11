@@ -19,15 +19,40 @@ import {
 import { encodeSongpack, decodeSongpack, LEVEL_ORDER } from "./songpack.mjs";
 
 const root = join(import.meta.dirname, "..");
-const songsDir = join(root, "music", "songs");
+const songsDir = process.argv[2]
+  ? join(process.cwd(), process.argv[2])
+  : join(root, "music", "songs");
 const blobPath = join(root, "music", "songs.bin");
 const chartsDir = join(root, "build", "tools", "charts");
+
+// The engine reads the stem list positionally: index 0 is the always-on sky
+// pad, index 1 is the lead, and index 2 + i is musician i's stem (the
+// musicians array's own order). The score may list stems in any order; this
+// reorders them into that contract and drops nothing.
+function orderStems(song) {
+  if (song.stems.length === 0) return;
+  const musicianStemNames = song.musicians.map((musician) => musician.stem);
+  const lead = song.stems.find((stem) => /lead/i.test(stem.name));
+  const sky = song.stems.find(
+    (stem) => stem !== lead && !musicianStemNames.includes(stem.name),
+  );
+  const ordered = [];
+  for (const stem of [sky, lead]) if (stem) ordered.push(stem);
+  for (const name of musicianStemNames) {
+    const stem = song.stems.find((entry) => entry.name === name);
+    if (!stem) throw new Error(`${song.id}: musician stem "${name}" is not in stems`);
+    ordered.push(stem);
+  }
+  for (const stem of song.stems) if (!ordered.includes(stem)) ordered.push(stem);
+  song.stems = ordered;
+}
 
 function loadSong(path) {
   const song = JSON.parse(readFileSync(path, "utf8"));
   song.sections ??= [];
   song.musicians ??= [];
   song.stems ??= [];
+  orderStems(song);
   song.charts = {
     virtuoso: buildVirtuoso(song),
   };

@@ -42,35 +42,72 @@ export function songSeconds(song) {
   return (song.bars * song.beatsPerBar * 60) / song.bpm;
 }
 
-// Scale degree index (0 = tonic) modulo the four lanes. A diatonic step moves
-// one lane, a repeated pitch lands on the same lane, so a repeated phrase lands
-// on the same lanes.
-export function laneForPitch(pitch, key) {
-  const { tonicPc, mode } = parseKey(key);
-  const scale = SCALES[mode].map((iv) => (iv + tonicPc) % 12);
-  const pc = ((pitch % 12) + 12) % 12;
-  let degree = scale.indexOf(pc);
-  if (degree < 0) {
-    let best = 0;
-    let bestDistance = 99;
-    for (let i = 0; i < scale.length; i++) {
-      let delta = ((pc - scale[i] + 6) % 12) - 6;
-      if (Math.abs(delta) < bestDistance) {
-        best = i;
-        bestDistance = Math.abs(delta);
-      }
+// Phrase-relative lane mapping (contract 3.2). Within each phrase the distinct
+// pitches, sorted ascending, are spread over the four lanes:
+// - 1 pitch  -> lane 1
+// - 2 pitches -> lanes {1, 2}
+// - 3 pitches -> three of {0,1,2,3}, the empty lane sitting where the larger
+//   melodic interval is (equal splits leave lane 2 free)
+// - 4 pitches -> lanes {0, 1, 2, 3} in pitch order
+// - more -> rank over the range: floor((pitch - lowest) / (highest - lowest + 1) * 4)
+// A pitch always lands on the same lane inside its phrase, so a repeated
+// phrase lands on the same lanes.
+export function phraseLaneMap(notes) {
+  const pitches = [...new Set(notes.map((note) => note.pitch))].sort((a, b) => a - b);
+  const map = new Map();
+  const count = pitches.length;
+  if (count === 0) return map;
+  if (count === 1) {
+    map.set(pitches[0], 1);
+  } else if (count === 2) {
+    map.set(pitches[0], 1);
+    map.set(pitches[1], 2);
+  } else if (count === 3) {
+    const lowerGap = pitches[1] - pitches[0];
+    const upperGap = pitches[2] - pitches[1];
+    const lanes = lowerGap > upperGap ? [0, 2, 3] : [0, 1, 3];
+    pitches.forEach((pitch, i) => map.set(pitch, lanes[i]));
+  } else if (count === 4) {
+    pitches.forEach((pitch, i) => map.set(pitch, i));
+  } else {
+    const lowest = pitches[0];
+    const span = pitches[count - 1] - lowest + 1;
+    for (const pitch of pitches) {
+      map.set(pitch, Math.min(3, Math.floor(((pitch - lowest) / span) * 4)));
     }
-    degree = best;
   }
-  return degree % 4;
+  return map;
 }
 
-function lanesForChord(pitches, key) {
+// Per-phrase pitch->lane maps for a whole song: Map<phrase, Map<pitch, lane>>.
+export function phraseLaneMaps(song) {
+  const byPhrase = new Map();
+  for (const note of song.lead) {
+    if (!byPhrase.has(note.phrase)) byPhrase.set(note.phrase, []);
+    byPhrase.get(note.phrase).push(note);
+  }
+  const maps = new Map();
+  for (const [phrase, notes] of byPhrase) maps.set(phrase, phraseLaneMap(notes));
+  return maps;
+}
+
+// Lane for one pitch given its phrase's map. Only reachable when a phrase map
+// exists for the note's phrase, so a miss is a build bug, not a fallback.
+export function laneForPitch(pitch, phraseMap) {
+  const lane = phraseMap.get(pitch);
+  if (lane === undefined) throw new Error(`pitch ${pitch} is not in its phrase map`);
+  return lane;
+}
+
+// Lanes for the sorted pitches of a chord at one tick. Map collisions (only
+// possible in phrases with >4 pitches) are nudged to the nearest free lane so
+// a chord always keeps distinct lanes.
+function lanesForChord(pitches, phraseMap) {
   const sorted = [...pitches].sort((a, b) => a - b);
   const used = new Set();
   const lanes = [];
   for (const pitch of sorted) {
-    let lane = laneForPitch(pitch, key);
+    let lane = laneForPitch(pitch, phraseMap);
     if (used.has(lane)) {
       for (const offset of [1, -1, 2, -2, 3, -3]) {
         const candidate = lane + offset;
@@ -140,9 +177,10 @@ class GateState {
 }
 
 export function buildVirtuoso(song) {
+  const laneMaps = phraseLaneMaps(song);
   const notes = [];
   for (const [t, group] of groupByTick(song.lead)) {
-    const lanes = [...new Set(lanesForChord(group.map((note) => note.pitch), song.key))];
+    const lanes = [...new Set(lanesForChord(group.map((note) => note.pitch), laneMaps.get(group[0].phrase)))];
     lanes.sort((a, b) => a - b);
     const len = Math.max(...group.map((note) => note.len));
     const entry = { t, lane: lanes[0], len };
@@ -284,6 +322,20 @@ export function checkSong(song, charts) {
         errors.push(`${name} @${entry.t}: hand gate (lane ${level.laneMinMs} ms / any ${ANY_MIN_MS} ms / ${level.windowMax} per second)`);
       gate.commit(entry.t, lanes);
     }
+
+    const laneUse = new Array(chart.lanes).fill(0);
+    let laneNotes = 0;
+    for (const entry of chart.notes) {
+      for (const lane of entriesLanes(entry)) {
+        laneUse[lane] += 1;
+        laneNotes += 1;
+      }
+    }
+    for (let lane = 0; lane < chart.lanes; lane++) {
+      const share = laneNotes === 0 ? 0 : laneUse[lane] / laneNotes;
+      if (share < 0.08)
+        errors.push(`${name}: lane ${lane} is only ${(share * 100).toFixed(1)}% of notes (minimum 8%)`);
+    }
   }
 
   const sideOf = (lane, lanes) => (lanes === 2 ? lane : lane < 2 ? 0 : 1);
@@ -317,6 +369,25 @@ export function checkSong(song, charts) {
     virtuoso.notes.some((entry) => entry.t === note.t),
   );
   if (!faithful) errors.push("virtuoso is missing a lead tick");
+
+  // Within a phrase, pitch -> lane must be a function: the same pitch never
+  // plays on two lanes. Reconstruct each note's lane from the virtuoso entry
+  // at its tick (sorted pitches pair with sorted chord lanes).
+  const virtByTick = new Map(virtuoso.notes.map((entry) => [entry.t, entry]));
+  const laneByPhrasePitch = new Map();
+  for (const note of song.lead || []) {
+    const entry = virtByTick.get(note.t);
+    if (!entry) continue;
+    const group = (song.lead || []).filter((other) => other.t === note.t);
+    const rank = [...group].sort((a, b) => a.pitch - b.pitch).indexOf(note);
+    const lane = entriesLanes(entry)[rank];
+    const key = `${note.phrase}:${note.pitch}`;
+    if (laneByPhrasePitch.has(key) && laneByPhrasePitch.get(key) !== lane) {
+      errors.push(`phrase ${note.phrase}: pitch ${note.pitch} plays on lanes ${laneByPhrasePitch.get(key)} and ${lane}`);
+    } else {
+      laneByPhrasePitch.set(key, lane);
+    }
+  }
 
   return errors;
 }

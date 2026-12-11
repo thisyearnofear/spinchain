@@ -1,0 +1,1137 @@
+{
+ "id": "r1-first-light",
+ "title": "First Light",
+ "bpm": 112,
+ "beatsPerBar": 4,
+ "key": "A minor",
+ "bars": 36,
+ "sections": [
+  {
+   "name": "stillness",
+   "startBar": 0,
+   "bars": 4,
+   "terrain": "flat",
+   "gate": false
+  },
+  {
+   "name": "the whale stirs",
+   "startBar": 4,
+   "bars": 8,
+   "terrain": "flat",
+   "gate": true
+  },
+  {
+   "name": "the flock wakes",
+   "startBar": 12,
+   "bars": 8,
+   "terrain": "hills",
+   "gate": true
+  },
+  {
+   "name": "climb",
+   "startBar": 20,
+   "bars": 4,
+   "terrain": "climb",
+   "gate": true
+  },
+  {
+   "name": "dawn chorus",
+   "startBar": 24,
+   "bars": 8,
+   "terrain": "ridge",
+   "gate": true
+  },
+  {
+   "name": "arrival",
+   "startBar": 32,
+   "bars": 4,
+   "terrain": "descent",
+   "gate": false
+  }
+ ],
+ "lead": [
+  {
+   "t": 0,
+   "len": 11,
+   "pitch": 69,
+   "phrase": 1,
+   "accent": true
+  },
+  {
+   "t": 24,
+   "len": 11,
+   "pitch": 76,
+   "phrase": 1,
+   "accent": false
+  },
+  {
+   "t": 48,
+   "len": 11,
+   "pitch": 72,
+   "phrase": 1,
+   "accent": true
+  },
+  {
+   "t": 72,
+   "len": 11,
+   "pitch": 74,
+   "phrase": 1,
+   "accent": false
+  },
+  {
+   "t": 96,
+   "len": 11,
+   "pitch": 76,
+   "phrase": 2,
+   "accent": true
+  },
+  {
+   "t": 120,
+   "len": 11,
+   "pitch": 69,
+   "phrase": 2,
+   "accent": false
+  },
+  {
+   "t": 144,
+   "len": 23,
+   "pitch": 72,
+   "phrase": 2,
+   "accent": true
+  },
+  {
+   "t": 192,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 3,
+   "accent": true
+  },
+  {
+   "t": 204,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 3,
+   "accent": false
+  },
+  {
+   "t": 216,
+   "len": 11,
+   "pitch": 76,
+   "phrase": 3,
+   "accent": false
+  },
+  {
+   "t": 240,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 3,
+   "accent": true
+  },
+  {
+   "t": 252,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 3,
+   "accent": false
+  },
+  {
+   "t": 264,
+   "len": 11,
+   "pitch": 69,
+   "phrase": 3,
+   "accent": false
+  },
+  {
+   "t": 288,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 4,
+   "accent": true
+  },
+  {
+   "t": 300,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 4,
+   "accent": false
+  },
+  {
+   "t": 312,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 4,
+   "accent": false
+  },
+  {
+   "t": 324,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 4,
+   "accent": false
+  },
+  {
+   "t": 336,
+   "len": 23,
+   "pitch": 76,
+   "phrase": 4,
+   "accent": true
+  },
+  {
+   "t": 384,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 5,
+   "accent": true
+  },
+  {
+   "t": 396,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 402,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 414,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 420,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 432,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 5,
+   "accent": true
+  },
+  {
+   "t": 444,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 450,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 462,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 5,
+   "accent": false
+  },
+  {
+   "t": 480,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 6,
+   "accent": true
+  },
+  {
+   "t": 492,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 498,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 510,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 516,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 528,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 6,
+   "accent": true
+  },
+  {
+   "t": 540,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 546,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 552,
+   "len": 11,
+   "pitch": 74,
+   "phrase": 6,
+   "accent": false
+  },
+  {
+   "t": 576,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 7,
+   "accent": true
+  },
+  {
+   "t": 588,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 594,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 606,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 612,
+   "len": 5,
+   "pitch": 67,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 624,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 7,
+   "accent": true
+  },
+  {
+   "t": 636,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 642,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 654,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 7,
+   "accent": false
+  },
+  {
+   "t": 672,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 8,
+   "accent": true
+  },
+  {
+   "t": 684,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 8,
+   "accent": false
+  },
+  {
+   "t": 690,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 8,
+   "accent": false
+  },
+  {
+   "t": 702,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 8,
+   "accent": false
+  },
+  {
+   "t": 708,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 8,
+   "accent": false
+  },
+  {
+   "t": 720,
+   "len": 23,
+   "pitch": 76,
+   "phrase": 8,
+   "accent": true
+  },
+  {
+   "t": 756,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 8,
+   "accent": false
+  },
+  {
+   "t": 762,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 8,
+   "accent": false
+  },
+  {
+   "t": 768,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 9,
+   "accent": true
+  },
+  {
+   "t": 774,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 780,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 786,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 798,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 804,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 810,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 816,
+   "len": 5,
+   "pitch": 67,
+   "phrase": 9,
+   "accent": true
+  },
+  {
+   "t": 822,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 828,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 840,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 852,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 9,
+   "accent": false
+  },
+  {
+   "t": 864,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 10,
+   "accent": true
+  },
+  {
+   "t": 870,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 876,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 882,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 894,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 900,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 906,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 912,
+   "len": 11,
+   "pitch": 72,
+   "phrase": 10,
+   "accent": true
+  },
+  {
+   "t": 930,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 936,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 948,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 10,
+   "accent": false
+  },
+  {
+   "t": 960,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 11,
+   "accent": true
+  },
+  {
+   "t": 966,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 972,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 978,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 990,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 996,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1002,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1008,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 11,
+   "accent": true
+  },
+  {
+   "t": 1014,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1020,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1026,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1038,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1044,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1050,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 11,
+   "accent": false
+  },
+  {
+   "t": 1056,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 12,
+   "accent": true
+  },
+  {
+   "t": 1062,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1068,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1074,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1080,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1086,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1092,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1098,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1104,
+   "len": 23,
+   "pitch": 76,
+   "phrase": 12,
+   "accent": true
+  },
+  {
+   "t": 1128,
+   "len": 11,
+   "pitch": 79,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1140,
+   "len": 11,
+   "pitch": 81,
+   "phrase": 12,
+   "accent": false
+  },
+  {
+   "t": 1152,
+   "len": 5,
+   "pitch": 81,
+   "phrase": 13,
+   "accent": true
+  },
+  {
+   "t": 1164,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1170,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1182,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1188,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1194,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1200,
+   "len": 17,
+   "pitch": 81,
+   "phrase": 13,
+   "accent": true
+  },
+  {
+   "t": 1224,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1230,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1236,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1242,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 13,
+   "accent": false
+  },
+  {
+   "t": 1248,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 14,
+   "accent": true
+  },
+  {
+   "t": 1260,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1266,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1278,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1284,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1290,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1296,
+   "len": 17,
+   "pitch": 74,
+   "phrase": 14,
+   "accent": true
+  },
+  {
+   "t": 1320,
+   "len": 11,
+   "pitch": 76,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1332,
+   "len": 11,
+   "pitch": 79,
+   "phrase": 14,
+   "accent": false
+  },
+  {
+   "t": 1344,
+   "len": 5,
+   "pitch": 81,
+   "phrase": 15,
+   "accent": true
+  },
+  {
+   "t": 1356,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1362,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1374,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1380,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1386,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1392,
+   "len": 17,
+   "pitch": 81,
+   "phrase": 15,
+   "accent": true
+  },
+  {
+   "t": 1416,
+   "len": 5,
+   "pitch": 84,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1422,
+   "len": 5,
+   "pitch": 81,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1428,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1434,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 15,
+   "accent": false
+  },
+  {
+   "t": 1440,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 16,
+   "accent": true
+  },
+  {
+   "t": 1446,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1452,
+   "len": 5,
+   "pitch": 79,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1458,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1464,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1470,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1476,
+   "len": 5,
+   "pitch": 69,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1482,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 16,
+   "accent": false
+  },
+  {
+   "t": 1488,
+   "len": 23,
+   "pitch": 69,
+   "phrase": 16,
+   "accent": true
+  },
+  {
+   "t": 1536,
+   "len": 11,
+   "pitch": 76,
+   "phrase": 17,
+   "accent": true
+  },
+  {
+   "t": 1560,
+   "len": 11,
+   "pitch": 72,
+   "phrase": 17,
+   "accent": false
+  },
+  {
+   "t": 1584,
+   "len": 11,
+   "pitch": 74,
+   "phrase": 17,
+   "accent": true
+  },
+  {
+   "t": 1608,
+   "len": 11,
+   "pitch": 69,
+   "phrase": 17,
+   "accent": false
+  },
+  {
+   "t": 1632,
+   "len": 5,
+   "pitch": 72,
+   "phrase": 18,
+   "accent": true
+  },
+  {
+   "t": 1644,
+   "len": 5,
+   "pitch": 74,
+   "phrase": 18,
+   "accent": false
+  },
+  {
+   "t": 1656,
+   "len": 23,
+   "pitch": 76,
+   "phrase": 18,
+   "accent": false
+  },
+  {
+   "t": 1680,
+   "len": 47,
+   "pitch": 69,
+   "phrase": 18,
+   "accent": true
+  }
+ ],
+ "musicians": [
+  {
+   "id": "flock",
+   "role": "perc",
+   "stem": "r1_drums",
+   "wakeAtPhrase": 4
+  },
+  {
+   "id": "whale",
+   "role": "bass",
+   "stem": "r1_bass",
+   "wakeAtPhrase": 9
+  }
+ ],
+ "stems": [
+  {
+   "name": "r1_sky",
+   "file": "audio/r1_sky.mp3",
+   "bars": 36,
+   "loop": false
+  },
+  {
+   "name": "r1_drums",
+   "file": "audio/r1_drums.mp3",
+   "bars": 36,
+   "loop": false
+  },
+  {
+   "name": "r1_bass",
+   "file": "audio/r1_bass.mp3",
+   "bars": 36,
+   "loop": false
+  },
+  {
+   "name": "r1_lead",
+   "file": "audio/r1_lead.mp3",
+   "bars": 36,
+   "loop": false
+  }
+ ]
+}

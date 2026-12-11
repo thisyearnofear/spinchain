@@ -16,6 +16,10 @@ by hand in the Rive Editor.
 | `world3d.as` board, `ui.as` HUD | Vector drawing in script (paths, text via Inter) |
 | `world/sky3d.as`, `world/cloudway.wgsl`, `world/mesh.wgsl`, `world/worldpost.wgsl` | 3D sky/cloud world behind the board, ported from `rive/flowstate` (env/mesh/post pipeline; rider, road, gates, wisps, orbit camera removed) |
 | `music/mix/dc-test.mp3` | Generated from the Tools chart by `tools/render-mix.mjs` (pure-Node synthesis: clicks, kick, shaker, bass, pad, lead from the score) |
+| `music/audio/r1_sky.mp3`, `r1_drums.mp3`, `r1_bass.mp3` | Eleven Music `music_v2_5` generation, stem-separated; see `music/GENERATIONS.md` |
+| `music/audio/r1_lead.mp3` | Synthesised by `tools/render-mix.mjs` from `music/scores/r1-first-light.score.mjs` (wood-block count-in + plucked-bell lead) |
+| `music/mix/r1-first-light.mp3` | `tools/render-mix.mjs`: lead 1.0 + sky 0.9 + drums 1.0 + bass 1.0, peak-capped −1 dBFS |
+| `music/songs/r1-first-light.song.json` | Compiled by `tools/compose.mjs` from the score (`music/scores/r1-first-light.score.mjs`) |
 | `music/songs.bin` | Compiled by `tools/songpack.mjs` from `music/songs/*.song.json` and the Tools charts |
 | `tools/web/` browser harness | Copied from `rive/spikes/s2-song-clock/web/` and adapted |
 | `site/` production staging | Assembled by copying the preview build, vendored runtime and page from `tools/web/` |

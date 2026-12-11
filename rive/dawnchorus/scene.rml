@@ -102,6 +102,7 @@
         <ViewModelPropertyNumber name="countInSeconds" id="0:156"/>
         <ViewModelPropertyNumber name="progress" id="0:157"/>
         <ViewModelPropertyNumber name="dawn" id="0:158"/>
+        <ViewModelPropertyNumber name="stalls" id="0:159"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
             <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
@@ -143,11 +144,16 @@
             <ViewModelInstanceNumber propertyValue="4" viewModelPropertyId="0:156" id="0:196"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:157" id="0:197"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:158" id="0:198"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:159" id="0:199"/>
         </ViewModelInstance>
     </ViewModel>
 
     <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
-    <AudioAsset file="music/mix/dc-test.mp3" name="mix" id="0:811"/>
+    <AudioAsset file="music/mix/r1-first-light.mp3" name="mix" id="0:811"/>
+    <AudioAsset file="music/audio/r1_sky.mp3" name="r1_sky" id="0:812"/>
+    <AudioAsset file="music/audio/r1_lead.mp3" name="r1_lead" id="0:813"/>
+    <AudioAsset file="music/audio/r1_drums.mp3" name="r1_drums" id="0:814"/>
+    <AudioAsset file="music/audio/r1_bass.mp3" name="r1_bass" id="0:815"/>
     <FontAsset file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
     <BlobAsset file="world/cloud-tower.cwm" name="cloud-tower" id="0:3011"/>
     <BlobAsset file="world/cloud-sea.cwm" name="cloud-sea" id="0:3012"/>
