@@ -33,6 +33,11 @@
             <ScriptedLayout scriptAssetId="0:802" name="World" id="0:52"/>
         </LayoutComponent>
 
+        <LayoutComponent width="390" height="844" styleId="0:3001" name="Sky" id="0:3000">
+            <LayoutComponentStyle positionLeft="0" positionRight="0" positionTop="0" positionBottom="0" positionLeftUnitsValue="1" positionRightUnitsValue="1" positionTopUnitsValue="1" positionBottomUnitsValue="1" positionTypeValue="2" layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="3" heightUnitsValue="3" name="Sky Style" id="0:3001"/>
+            <ScriptedLayout scriptAssetId="0:804" name="Sky" id="0:3002"/>
+        </LayoutComponent>
+
         <StateMachine name="Main" id="0:7">
             <StateMachineLayer name="Live" id="0:8">
                 <AnyState x="200" y="-120"/>
@@ -95,6 +100,8 @@
         <ViewModelPropertyNumber name="medals" id="0:154"/>
         <ViewModelPropertyNumber name="autopilot" id="0:155"/>
         <ViewModelPropertyNumber name="countInSeconds" id="0:156"/>
+        <ViewModelPropertyNumber name="progress" id="0:157"/>
+        <ViewModelPropertyNumber name="dawn" id="0:158"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
             <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
@@ -134,15 +141,26 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:154" id="0:194"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:155" id="0:195"/>
             <ViewModelInstanceNumber propertyValue="4" viewModelPropertyId="0:156" id="0:196"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:157" id="0:197"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:158" id="0:198"/>
         </ViewModelInstance>
     </ViewModel>
 
     <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
     <AudioAsset file="music/mix/dc-test.mp3" name="mix" id="0:811"/>
     <FontAsset file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
+    <BlobAsset file="world/cloud-tower.cwm" name="cloud-tower" id="0:3011"/>
+    <BlobAsset file="world/cloud-sea.cwm" name="cloud-sea" id="0:3012"/>
+    <BlobAsset file="world/cloud-island.cwm" name="cloud-island" id="0:3013"/>
+    <BlobAsset file="world/wisp.cwm" name="wisp" id="0:3014"/>
+    <BlobAsset file="world/citadel.cwm" name="citadel" id="0:3015"/>
+    <ShaderAsset file="world/cloudway.wgsl" name="cloudway" id="0:3020"/>
+    <ShaderAsset file="world/mesh.wgsl" name="mesh" id="0:3021"/>
+    <ShaderAsset file="world/worldpost.wgsl" name="worldpost" id="0:3022"/>
 
     <ScriptAsset file="core/game.as" compilationOrder="1" scriptProtocolValue="layout" name="game" id="0:800"/>
     <ScriptAsset file="music/sound.as" compilationOrder="2" scriptProtocolValue="layout" name="sound" id="0:801"/>
     <ScriptAsset file="world/world3d.as" compilationOrder="3" scriptProtocolValue="layout" name="world3d" id="0:802"/>
     <ScriptAsset file="ui/ui.as" compilationOrder="4" scriptProtocolValue="layout" name="ui" id="0:803"/>
+    <ScriptAsset file="world/sky3d.as" compilationOrder="5" scriptProtocolValue="layout" name="sky3d" id="0:804"/>
 </Rive>

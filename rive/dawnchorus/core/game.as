@@ -101,6 +101,8 @@ export class GameCore extends Layout {
     pStarted: PropertyBoolean? = null;
     pFinished: PropertyBoolean? = null;
     pResult: PropertyString? = null;
+    pProgress: PropertyNumber? = null;
+    pDawn: PropertyNumber? = null;
 
     override init(context: Context): bool {
         this.ctx = context;
@@ -130,6 +132,8 @@ export class GameCore extends Layout {
             this.pStarted = vm.getBoolean("started");
             this.pFinished = vm.getBoolean("finished");
             this.pResult = vm.getString("resultLine");
+            this.pProgress = vm.getNumber("progress");
+            this.pDawn = vm.getNumber("dawn");
         }
 
         if (!this.pack.load(context)) {
@@ -517,6 +521,19 @@ export class GameCore extends Layout {
         }
         if (this.pResult != null) {
             this.pResult!.value = this.resultLine;
+        }
+        // Sky drivers: progress is the ride's fraction of the song during a
+        // ride, 0 otherwise; dawn follows progress, scaled by how clean the
+        // run is, so a perfect ride reaches full sunrise at the finish.
+        let progress = 0.0;
+        if (this.audioStarted && !this.finished && this.song != null) {
+            progress = Math.max(0, Math.min(1, this.clockSeconds() / this.song!.seconds()));
+        }
+        if (this.pProgress != null) {
+            this.pProgress!.value = progress;
+        }
+        if (this.pDawn != null) {
+            this.pDawn!.value = Math.max(0, Math.min(1, progress * 1.15)) * (0.35 + 0.65 * this.accuracy());
         }
     }
 

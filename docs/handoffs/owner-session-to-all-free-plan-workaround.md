@@ -22,13 +22,27 @@ node rive/tools/riv-grab.mjs --port 9641 --out rive/dawnchorus/build/<stream>/de
 - A browser harness with the threaded runtime and the isolation headers is in `rive/spikes/s2-song-clock/web/` (`server.cjs`, `index.html`, `drive.cjs`); copy it. Browsers still run only in Daytona.
 - To put a build in front of the owner's phone: run that harness in a Daytona sandbox and expose its port with `daytona sandbox port expose <id> <port> --public`. The proxy keeps the isolation headers. Set the sandbox's lifetime explicitly; the default deletes it five minutes after the last command.
 
-## 2. The Realm submission does not use the allowance
+## 2. The Realm submission DOES use the allowance (corrected Dec 11, 16:45)
 
-`rive . --publish=realm --check` on a test project printed "baking release scripts, as a publish ships them, unmetered", built the release file and asked the Realm, with the allowance exhausted. So the submission path is open on the Free plan. Still Lead-only.
+An earlier version of this note said the submission was unmetered. That was wrong. Only the dry run is:
+`rive . --publish=realm --check` builds an **unsigned** file ("Its build isn't signed, so it doesn't count
+as a publish") and asks the Realm. A real `--publish=realm` signs the build, and `rive docs publish-realm`
+says of it: "it counts as a publish". With 50 of 50 used, the CLI will refuse it until Jan 1, which is
+after the deadline. The owner has to choose a route; see `docs/RIVE-REALM-DECISIONS.md`.
 
-What the Realm answered: **"Please confirm your email address."** The owner has to confirm the account's email before any title can be submitted. Nothing was submitted.
+What the dry run did show: the Realm answers **"Please confirm your email address."** The owner has to
+confirm the account's email before any title can be submitted. Nothing was submitted.
 
-Other facts from the editor's Realm panel: 100 MB file limit; title up to 100 characters; description up to 500; remixes cannot be turned off on the Free plan, so the published file can be remixed by others.
+Other facts from the editor's Realm panel: 100 MB file limit; title up to 100 characters; description up
+to 500; remixes cannot be turned off on the Free plan, so the published file can be remixed by others.
+
+## 2b. Shaders do not run from the unsigned build in a browser
+
+The web runtime runs unsigned scripts and blobs but refuses unsigned shader assets
+("Shader 'cloudway' is unavailable: its signature did not verify"). So in any browser test of a served
+build, GPU-canvas work (the 3D sky) does not draw and the game shows its fallback: the gradient sky and
+the vector board. The game must stay fully playable and presentable on that fallback, and GPU work has to
+be judged headless (`--screenshot`, `--commands`, `--bench`) until a signed build exists.
 
 ## 3. What is still unavailable
 

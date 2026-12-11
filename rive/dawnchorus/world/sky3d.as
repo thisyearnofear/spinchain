@@ -1,0 +1,1141 @@
+// Dawn Chorus sky: the Flowstate cloud kingdom ported to sit behind the 2D
+// rhythm board. Centred camera (no yaw orbit, no road bend), horizon at
+// 0.40h, corridor kept clear under the road trapezoid. Draws nothing when
+// no GPU canvas is available so the artboard gradient remains the fallback.
+
+import { Layout, Context } from "rive/host";
+import { Renderer } from "rive/renderer";
+import { Mat2D } from "rive/mat2d";
+import { BlendMode } from "rive/paint";
+import { ImageSampler, ImageWrap, ImageFilter } from "rive/image";
+import { clock } from "rive/os";
+import {
+    GPUCanvas, GPUPipeline, GPUPipelineDesc, GPUColorTargetDesc, GPUPassDesc,
+    GPUColorAttachment, GPUBindGroup, GPUBindGroupUBO, GPUBindGroupTexture,
+    GPUBindGroupSampler, GPUBuffer, GPUTexture, GPUTextureDesc, GPUTextureView,
+    GPUDepthStencilDesc, GPUVertexAttribute, GPUVertexBufferLayout,
+    GPUShaderModule, GPURenderPass, GPUSampler,
+} from "rive/gpu";
+import {
+    BufferUsage, CompareFunction, Filter, IndexFormat, LoadOp, StoreOp, TextureFormat,
+    TextureType, VertexFormat, VertexStepMode, WrapMode,
+} from "rive/gpu_enums";
+import { Buffer } from "rive/buffer";
+import { PropertyNumber, PropertyBoolean } from "rive/data";
+
+// Shared camera pitch, mirrored as `PITCH` in cloudway.wgsl and mesh.wgsl:
+// a -0.20 offset puts the horizon line at screen height 0.40 everywhere.
+const PITCH: f64 = -0.20;
+const IDLE_SPEED: f64 = 2.0;
+const RIDE_SPEED: f64 = 9.0;
+
+function clamp01(v: f64): f64 {
+    return Math.max(0, Math.min(1, v));
+}
+
+function positiveFract(v: f64): f64 {
+    return v - Math.floor(v);
+}
+
+function seeded01(index: f64): f64 {
+    let n = Math.sin(index * 127.1 + 311.7) * 43758.5453;
+    return n - Math.floor(n);
+}
+
+// Frame-rate quality controller from the gpu-performance docs. Level 0 is
+// full quality; the caller defines what each level means.
+const kSlowFps: f64 = 45;
+const kFastFps: f64 = 56;
+const kMaxGap: f64 = 0.25;
+const kGain: f64 = 1.12;
+const kUpAfter: i32 = 4;
+const kTrySteps: i32 = 2;
+const kScript: f64 = 0.5;
+
+class Quality {
+    level: i32 = 0;
+    private levels: i32;
+    private frames: i32 = 0;
+    private time: f64 = 0;
+    private script: f64 = 0;
+    private hold: i32 = 2;
+    private fast: i32 = 0;
+    private need: i32 = kUpAfter;
+    private sinceUp: i32 = 100;
+    private before: f64 = 0;
+    private tried: i32 = 0;
+    private gaps: i32 = 0;
+    private stuck: f64 = 0;
+
+    constructor(levels: i32) {
+        this.levels = levels;
+    }
+
+    restart(): void {
+        this.frames = 0;
+        this.time = 0;
+        this.script = 0;
+        if (this.hold < 1) {
+            this.hold = 1;
+        }
+    }
+
+    tick(seconds: f64, scriptSeconds: f64): bool {
+        if (seconds <= 0) {
+            return false;
+        }
+        if (seconds <= kMaxGap) {
+            this.gaps = 0;
+        } else if (++this.gaps < 3) {
+            return false;
+        }
+        this.frames++;
+        this.time += seconds;
+        this.script += scriptSeconds;
+        if (this.time < 1) {
+            return false;
+        }
+        let fps = <f64>this.frames / this.time;
+        let busy = this.script >= this.time * kScript;
+        this.frames = 0;
+        this.time = 0;
+        this.script = 0;
+        this.sinceUp++;
+        if (this.hold > 0) {
+            this.hold--;
+            return false;
+        }
+        if (fps >= kFastFps) {
+            this.stuck = 0;
+        }
+        if (this.tried > 0) {
+            if (fps < this.before * kGain) {
+                this.hold = 1;
+                if (this.tried < kTrySteps && this.level < this.levels - 1) {
+                    this.level++;
+                    this.tried++;
+                    return true;
+                }
+                this.level -= this.tried;
+                this.tried = 0;
+                this.stuck = fps;
+                return true;
+            }
+            this.tried = 0;
+        }
+        if (fps < kSlowFps && !busy && this.level < this.levels - 1
+            && !(this.stuck > 0 && fps > this.stuck * 0.85)) {
+            this.level++;
+            this.before = fps;
+            this.tried = 1;
+            this.fast = 0;
+            this.hold = 1;
+            if (this.sinceUp <= 3) {
+                this.need = this.need >= 32 ? 64 : this.need * 2;
+            }
+            return true;
+        }
+        this.fast = fps >= kFastFps ? this.fast + 1 : 0;
+        if (this.fast >= this.need && this.level > 0) {
+            this.level--;
+            this.fast = 0;
+            this.hold = 2;
+            this.sinceUp = 0;
+            this.need = kUpAfter;
+            return true;
+        }
+        return false;
+    }
+}
+
+class CloudInstance {
+    kind: i32 = 0;
+    zBase: f64 = 0;
+    lateral: f64 = 0;
+    y: f64 = 0;
+    sx: f64 = 5;
+    sy: f64 = 2;
+    sz: f64 = 5;
+    rate: f64 = 1;
+    phase: f64 = 0;
+    period: f64 = 8;
+}
+
+function copyRange(source: ArrayBuffer, offset: f64, count: f64): ArrayBuffer {
+    let out = Buffer.create(count);
+    Buffer.copy(out, 0, source, offset, count);
+    return out;
+}
+
+class MeshModel {
+    name: string = "";
+    vertexCount: i32 = 0;
+    indexCount: u32 = 0;
+    frameCount: i32 = 1;
+    fps: f32 = 1;
+    frameOffset: f64 = 0;
+    blob: ArrayBuffer? = null;
+    frameBuffers: Array<GPUBuffer> = [];
+    normalBuffer: GPUBuffer? = null;
+    colorBuffer: GPUBuffer? = null;
+    indexBuffer: GPUBuffer? = null;
+    ubo: GPUBuffer? = null;
+    bindGroup: GPUBindGroup? = null;
+    uniformBytes: ArrayBuffer = new ArrayBuffer(112);
+    uniforms: Float32Array = new Float32Array(0);
+    ambient: f32 = 0.34;
+    rim: f32 = 0.16;
+    fog: f32 = 0.35;
+    mode: f32 = 0;
+    colorR: f32 = 1;
+    colorG: f32 = 1;
+    colorB: f32 = 1;
+    colorA: f32 = 1;
+    focalScale: f32 = 1;
+
+    load(context: Context, blobName: string): bool {
+        this.name = blobName;
+        let asset = context.blob(blobName);
+        if (asset == null || asset.byteLength < 48) {
+            context.log("missing mesh pack " + blobName);
+            return false;
+        }
+        // 1.14.1: BlobAsset no longer converts implicitly to ArrayBuffer.
+        let bytes = asset!.toArrayBuffer();
+        if (Buffer.readu32(bytes, 0) != 0x324d5743) { // CWM2 little-endian
+            context.log("bad mesh pack magic " + blobName);
+            return false;
+        }
+        this.blob = bytes;
+        this.vertexCount = <i32>Buffer.readu32(bytes, 4);
+        this.indexCount = <u32>Buffer.readu32(bytes, 8);
+        this.frameCount = <i32>Buffer.readu32(bytes, 12);
+        this.fps = <f32>Buffer.readf32(bytes, 16);
+        this.frameOffset = 48 + <f64>this.indexCount * 4 + <f64>this.vertexCount * 12;
+        this.uniforms = Float32Array.wrap(this.uniformBytes);
+        context.log("loaded " + blobName + ": " + this.vertexCount.toString() + " verts, " + (<i32>this.indexCount / 3).toString() + " tris");
+        return true;
+    }
+
+    prepareStatic(meshPipeline: GPUPipeline): void {
+        let bytes = this.blob;
+        if (bytes == null) {
+            return;
+        }
+        let ic = <f64>this.indexCount;
+        let vc = <f64>this.vertexCount;
+        let indexBytes = copyRange(bytes, 48, ic * 4);
+        this.indexBuffer = new GPUBuffer(BufferUsage.index, <u32>(ic * 4), indexBytes, true);
+        let normalBytes = copyRange(bytes, 48 + ic * 4, vc * 12);
+        this.normalBuffer = new GPUBuffer(BufferUsage.vertex, <u32>(vc * 12), normalBytes, true);
+        let colorOffset = this.frameOffset + <f64>this.frameCount * vc * 12;
+        let colorBytes = normalBytes;
+        if (<f64>bytes.byteLength >= colorOffset + vc * 12) {
+            colorBytes = copyRange(bytes, colorOffset, vc * 12);
+        }
+        this.colorBuffer = new GPUBuffer(BufferUsage.vertex, <u32>(vc * 12), colorBytes, true);
+        this.ubo = new GPUBuffer(BufferUsage.uniform, 112);
+        this.bindGroup = new GPUBindGroup(meshPipeline.getBindGroupLayout(0), [new GPUBindGroupUBO(0, this.ubo!)]);
+    }
+
+    uploadNextFrame(): bool {
+        if (this.frameBuffers.length >= this.frameCount) {
+            return true;
+        }
+        let bytes = this.blob;
+        if (bytes == null) {
+            return false;
+        }
+        let frame = this.frameBuffers.length;
+        let size = <f64>this.vertexCount * 12;
+        let frameBytes = copyRange(bytes, this.frameOffset + <f64>frame * size, size);
+        this.frameBuffers.push(new GPUBuffer(BufferUsage.vertex, <u32>size, frameBytes, true));
+        return this.frameBuffers.length >= this.frameCount;
+    }
+
+    framesComplete(): bool {
+        return this.frameBuffers.length >= this.frameCount;
+    }
+
+    hasRenderableFrames(): bool {
+        return this.frameBuffers.length >= 1;
+    }
+
+    writeUniforms(
+        width: f64,
+        height: f64,
+        time: f64,
+        ambient: f32,
+        rim: f32,
+        fog: f32,
+        dawn: f32,
+        mode: f32,
+        travel: f32,
+    ): void {
+        let u = this.uniforms;
+        u[0] = <f32>width;
+        u[1] = <f32>height;
+        u[2] = <f32>time;
+        u[3] = 0;
+        u[4] = 0;
+        u[5] = 0;
+        u[6] = 0;
+        u[7] = 1;
+        u[8] = 1;
+        u[9] = 1;
+        u[10] = 0;
+        u[11] = mode;
+        // Centred camera: the world moves, the camera stays at the origin.
+        u[12] = 0;
+        u[13] = 0;
+        u[14] = 0;
+        u[15] = <f32>(1.28 * <f64>this.focalScale);
+        u[16] = this.colorR;
+        u[17] = this.colorG;
+        u[18] = this.colorB;
+        u[19] = this.colorA;
+        u[20] = ambient;
+        u[21] = rim;
+        u[22] = fog;
+        u[23] = dawn;
+        u[24] = travel;
+        u[25] = 1;
+        u[26] = 1;
+        u[27] = 0;
+        let ubo = this.ubo;
+        if (ubo != null) {
+            ubo.update(0, this.uniformBytes, 112, 0);
+        }
+    }
+}
+
+export class Sky extends Layout {
+    context: Context? = null;
+    width: f64 = 390;
+    height: f64 = 844;
+    scale: f64 = 1;
+    focalScale: f64 = 1;
+    gpu: GPUCanvas? = null;
+    envShader: GPUShaderModule? = null;
+    meshShader: GPUShaderModule? = null;
+    envPipeline: GPUPipeline? = null;
+    meshPipeline: GPUPipeline? = null;
+    postShader: GPUShaderModule? = null;
+    brightPipeline: GPUPipeline? = null;
+    blurPipeline: GPUPipeline? = null;
+    postPipeline: GPUPipeline? = null;
+    postSampler: GPUSampler? = null;
+    envBindGroup: GPUBindGroup? = null;
+    envUbo: GPUBuffer? = null;
+    depthTex: GPUTexture? = null;
+    depthView: GPUTextureView? = null;
+    sceneTex: GPUTexture? = null;
+    sceneView: GPUTextureView? = null;
+    bloomATex: GPUTexture? = null;
+    bloomAView: GPUTextureView? = null;
+    bloomBTex: GPUTexture? = null;
+    bloomBView: GPUTextureView? = null;
+    brightBindGroup: GPUBindGroup? = null;
+    blurBindGroup: GPUBindGroup? = null;
+    postBindGroup: GPUBindGroup? = null;
+    scenePassDesc: GPUPassDesc = new GPUPassDesc();
+    bloomAPassDesc: GPUPassDesc = new GPUPassDesc();
+    bloomBPassDesc: GPUPassDesc = new GPUPassDesc();
+    finalPassDesc: GPUPassDesc = new GPUPassDesc();
+    scratch: ArrayBuffer = new ArrayBuffer(48);
+    sf: Float32Array = new Float32Array(0);
+    sampler: ImageSampler = ImageSampler(ImageWrap.clamp, ImageWrap.clamp, ImageFilter.bilinear);
+    cloudTower: MeshModel = new MeshModel();
+    cloudSea: MeshModel = new MeshModel();
+    cloudIsland: MeshModel = new MeshModel();
+    wisp: MeshModel = new MeshModel();
+    citadel: MeshModel = new MeshModel();
+    clouds: Array<CloudInstance> = [];
+    citadelInstanceCount: u32 = 0;
+    moteInstanceCount: u32 = 0;
+    cloudInstanceBytes: ArrayBuffer? = null;
+    cloudInstanceFloats: Float32Array? = null;
+    cloudInstanceBuffer: GPUBuffer? = null;
+    meshesReady: bool = false;
+    bootStage: i32 = 0;
+    time: f64 = 0;
+    travel: f64 = 0;
+    speed: f64 = IDLE_SPEED;
+    dawn: f64 = 0;
+    progress: f64 = 0;
+    beatPhase: f64 = 0;
+    riding: bool = false;
+    ready: bool = false;
+    booted: bool = false;
+    bloomOn: bool = true;
+    clearBloom: bool = false;
+    scriptSeconds: f64 = 0;
+    quality: Quality = new Quality(3);
+    progressProp: PropertyNumber? = null;
+    dawnProp: PropertyNumber? = null;
+    beatProp: PropertyNumber? = null;
+    startedProp: PropertyBoolean? = null;
+
+    override init(context: Context): bool {
+        if (this.booted) {
+            return true;
+        }
+        this.booted = true;
+        this.context = context;
+        this.sf = Float32Array.wrap(this.scratch);
+        this.gpu = context.gpuCanvas(0, 0);
+
+        this.cloudTower.colorR = 0.82;
+        this.cloudTower.colorG = 0.87;
+        this.cloudTower.colorB = 1.0;
+        this.cloudSea.colorR = 0.76;
+        this.cloudSea.colorG = 0.83;
+        this.cloudSea.colorB = 0.98;
+        this.cloudIsland.colorR = 0.84;
+        this.cloudIsland.colorG = 0.89;
+        this.cloudIsland.colorB = 1.0;
+        this.wisp.mode = 4;
+        this.wisp.colorR = 1.0;
+        this.wisp.colorG = 0.68;
+        this.wisp.colorB = 0.20;
+        this.wisp.ambient = 0.48;
+        this.wisp.rim = 0.34;
+        this.wisp.fog = 0.20;
+        this.citadel.mode = 6;
+        this.citadel.ambient = 0.30;
+        this.citadel.rim = 0.20;
+        this.citadel.fog = 0.48;
+        this.makeCloudLayout();
+        let vm = context.viewModel();
+        if (vm != null) {
+            this.progressProp = vm.getNumber("progress");
+            this.dawnProp = vm.getNumber("dawn");
+            this.beatProp = vm.getNumber("beatPhase");
+            this.startedProp = vm.getBoolean("started");
+        }
+        context.log("sky3d: booting");
+        return true;
+    }
+
+    makeCloudLayout(): void {
+        // Connected cauliflower metaballs instanced like Flowstate's cloud
+        // ride: a low sea, stacked towers and floating islands. The corridor
+        // clamp keeps every copy outside the road trapezoid.
+        for (let i = 0; i < 14; i++) {
+            let fi = <f64>i;
+            let h1 = seeded01(100 + fi * 7);
+            let h2 = seeded01(200 + fi * 11);
+            let c = new CloudInstance();
+            c.kind = 1;
+            c.zBase = fi / 14.0;
+            c.lateral = (i % 2 == 0 ? -1 : 1) * (8.0 + h1 * 18.0);
+            c.y = -2.90 - h2 * 1.20;
+            c.sx = 5.5 + h1 * 6.0;
+            c.sy = 1.55 + h2 * 1.55;
+            c.sz = 4.0 + seeded01(300 + i) * 4.5;
+            c.rate = 0.96;
+            c.phase = seeded01(400 + i) * Math.PI * 2;
+            c.period = 7 + seeded01(500 + i) * 5;
+            this.clouds.push(c);
+        }
+        for (let t = 0; t < 4; t++) {
+            let ft = <f64>t;
+            let side = t % 2 == 0 ? -1 : 1;
+            let h = seeded01(700 + t * 13);
+            let baseLat = side * (10.5 + h * 7.0);
+            for (let level = 0; level < 3; level++) {
+                let fl = <f64>level;
+                let c = new CloudInstance();
+                c.kind = 0;
+                c.zBase = positiveFract(0.16 + ft * 0.19);
+                c.lateral = baseLat + side * fl * 1.7;
+                c.y = -0.95 + fl * 2.45;
+                c.sx = 4.4 + h * 2.4 + fl * 0.8;
+                c.sy = 3.7 + h * 1.5;
+                c.sz = 4.3 + h * 2.2;
+                c.rate = 0.90;
+                c.phase = seeded01(760 + t * 5 + level) * Math.PI * 2;
+                c.period = 8 + seeded01(790 + t * 5 + level) * 5;
+                this.clouds.push(c);
+            }
+        }
+        for (let i = 0; i < 4; i++) {
+            let fi = <f64>i;
+            let h = seeded01(900 + i * 17);
+            let c = new CloudInstance();
+            c.kind = 2;
+            c.zBase = positiveFract(0.58 + fi * 0.11);
+            c.lateral = (i % 2 == 0 ? -1 : 1) * (19.0 + h * 14.0);
+            c.y = -1.75 - h * 0.9;
+            c.sx = 7.0 + h * 5.0;
+            c.sy = 4.2 + h * 1.8;
+            c.sz = 5.0 + h * 4.0;
+            c.rate = 0.93;
+            c.phase = h * Math.PI * 2;
+            c.period = 9 + h * 4;
+            this.clouds.push(c);
+        }
+    }
+
+    override resize(width: f64, height: f64, scale: f64): void {
+        this.width = width > 0 ? width : 390;
+        this.height = height > 0 ? height : 844;
+        this.scale = scale;
+        // A wider lens in portrait keeps the cloud sea in frame; mirrors the
+        // board's own portrait treatment.
+        let aspect = this.height > 0 ? this.width / this.height : 1.6;
+        this.focalScale = aspect >= 1 ? 1.0 : 0.72 + 0.28 * clamp01((aspect - 0.45) / 0.55);
+        let fs = <f32>this.focalScale;
+        this.wisp.focalScale = fs;
+        this.citadel.focalScale = fs;
+        this.cloudTower.focalScale = fs;
+        this.cloudSea.focalScale = fs;
+        this.cloudIsland.focalScale = fs;
+        this.quality.restart();
+    }
+
+    makeEnvPipeline(): void {
+        let shader = this.envShader;
+        if (shader == null) {
+            return;
+        }
+        let color = new GPUColorTargetDesc();
+        color.format = TextureFormat.rgba8unorm;
+        let depth = new GPUDepthStencilDesc();
+        depth.format = TextureFormat.depth32float;
+        depth.compare = CompareFunction.always;
+        depth.write = false;
+        let desc = new GPUPipelineDesc();
+        desc.vertexModule = shader;
+        desc.fragmentModule = shader;
+        desc.colorTargets = [color];
+        desc.depthStencil = depth;
+        this.envPipeline = new GPUPipeline(desc);
+        this.envUbo = new GPUBuffer(BufferUsage.uniform, 48);
+        this.envBindGroup = new GPUBindGroup(this.envPipeline!.getBindGroupLayout(0), [new GPUBindGroupUBO(0, this.envUbo!)]);
+    }
+
+    makeMeshPipeline(): void {
+        let shader = this.meshShader;
+        if (shader == null) {
+            return;
+        }
+        let color = new GPUColorTargetDesc();
+        color.format = TextureFormat.rgba8unorm;
+
+        let posA = new GPUVertexBufferLayout();
+        posA.stride = 12;
+        posA.attributes = [new GPUVertexAttribute(VertexFormat.float3, 0, 0)];
+        let posB = new GPUVertexBufferLayout();
+        posB.stride = 12;
+        posB.attributes = [new GPUVertexAttribute(VertexFormat.float3, 1, 0)];
+        let normals = new GPUVertexBufferLayout();
+        normals.stride = 12;
+        normals.attributes = [new GPUVertexAttribute(VertexFormat.float3, 2, 0)];
+        let colors = new GPUVertexBufferLayout();
+        colors.stride = 12;
+        colors.attributes = [new GPUVertexAttribute(VertexFormat.float3, 3, 0)];
+        let instances = new GPUVertexBufferLayout();
+        instances.stride = 32;
+        instances.stepMode = VertexStepMode.instance;
+        instances.attributes = [
+            new GPUVertexAttribute(VertexFormat.float4, 4, 0),
+            new GPUVertexAttribute(VertexFormat.float4, 5, 16),
+        ];
+
+        let depth = new GPUDepthStencilDesc();
+        depth.format = TextureFormat.depth32float;
+        depth.compare = CompareFunction.lessEqual;
+        depth.write = true;
+        let desc = new GPUPipelineDesc();
+        desc.vertexModule = shader;
+        desc.fragmentModule = shader;
+        desc.colorTargets = [color];
+        desc.vertexBuffers = [posA, posB, normals, colors, instances];
+        desc.depthStencil = depth;
+        desc.indexFormat = IndexFormat.uint32;
+        this.meshPipeline = new GPUPipeline(desc);
+        // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
+        // citadels (six parallax landmarks plus the destination).
+        let byteCount = <u32>((this.clouds.length + 43) * 32);
+        this.cloudInstanceBytes = Buffer.create(byteCount);
+        this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
+        this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
+    }
+
+    makePostPipelines(): void {
+        let shader = this.postShader;
+        if (shader == null) {
+            return;
+        }
+        let color = new GPUColorTargetDesc();
+        color.format = TextureFormat.rgba8unorm;
+
+        let brightDesc = new GPUPipelineDesc();
+        brightDesc.vertexModule = shader;
+        brightDesc.fragmentModule = shader;
+        brightDesc.fragmentEntryPoint = "bright_h";
+        brightDesc.colorTargets = [color];
+        this.brightPipeline = new GPUPipeline(brightDesc);
+
+        let blurDesc = new GPUPipelineDesc();
+        blurDesc.vertexModule = shader;
+        blurDesc.fragmentModule = shader;
+        blurDesc.fragmentEntryPoint = "blur_v";
+        blurDesc.colorTargets = [color];
+        this.blurPipeline = new GPUPipeline(blurDesc);
+
+        let postDesc = new GPUPipelineDesc();
+        postDesc.vertexModule = shader;
+        postDesc.fragmentModule = shader;
+        postDesc.fragmentEntryPoint = "composite";
+        postDesc.colorTargets = [color];
+        this.postPipeline = new GPUPipeline(postDesc);
+        this.postSampler = new GPUSampler(Filter.linear, Filter.linear, Filter.linear, WrapMode.clampToEdge, WrapMode.clampToEdge);
+    }
+
+    makePassDesc(): void {
+        let sceneAttachment = new GPUColorAttachment();
+        sceneAttachment.loadOp = LoadOp.clear;
+        sceneAttachment.storeOp = StoreOp.store;
+        sceneAttachment.clearR = 0.01;
+        sceneAttachment.clearG = 0.02;
+        sceneAttachment.clearB = 0.07;
+        sceneAttachment.clearA = 1;
+        this.scenePassDesc.color = [sceneAttachment];
+        this.scenePassDesc.depthLoadOp = LoadOp.clear;
+        this.scenePassDesc.depthStoreOp = StoreOp.discard;
+        this.scenePassDesc.depthClearValue = 1;
+        this.scenePassDesc.label = "sky scene";
+
+        let bloomAAttachment = new GPUColorAttachment();
+        bloomAAttachment.loadOp = LoadOp.clear;
+        bloomAAttachment.storeOp = StoreOp.store;
+        bloomAAttachment.clearA = 1;
+        this.bloomAPassDesc.color = [bloomAAttachment];
+        this.bloomAPassDesc.label = "sky bloom horizontal";
+
+        let bloomBAttachment = new GPUColorAttachment();
+        bloomBAttachment.loadOp = LoadOp.clear;
+        bloomBAttachment.storeOp = StoreOp.store;
+        bloomBAttachment.clearA = 1;
+        this.bloomBPassDesc.color = [bloomBAttachment];
+        this.bloomBPassDesc.label = "sky bloom vertical";
+
+        let finalAttachment = new GPUColorAttachment();
+        finalAttachment.loadOp = LoadOp.clear;
+        finalAttachment.storeOp = StoreOp.store;
+        finalAttachment.clearA = 1;
+        this.finalPassDesc.color = [finalAttachment];
+        this.finalPassDesc.label = "sky post composite";
+    }
+
+    boot(): void {
+        let c = this.context;
+        if (c == null) {
+            return;
+        }
+        if (this.bootStage == 0) {
+            this.envShader = c.shader("cloudway");
+        } else if (this.bootStage == 1) {
+            this.meshShader = c.shader("mesh");
+            this.postShader = c.shader("worldpost");
+        } else if (this.bootStage == 2) {
+            this.makeEnvPipeline();
+        } else if (this.bootStage == 3) {
+            this.makeMeshPipeline();
+            this.makePostPipelines();
+        } else if (this.bootStage == 4) {
+            this.makePassDesc();
+            this.cloudTower.load(c, "cloud-tower");
+        } else if (this.bootStage == 5) {
+            this.cloudSea.load(c, "cloud-sea");
+        } else if (this.bootStage == 6) {
+            this.cloudIsland.load(c, "cloud-island");
+            this.wisp.load(c, "wisp");
+            this.citadel.load(c, "citadel");
+        } else if (this.bootStage == 7) {
+            let p = this.meshPipeline;
+            if (p != null) {
+                this.cloudTower.prepareStatic(p);
+                this.cloudSea.prepareStatic(p);
+                this.cloudIsland.prepareStatic(p);
+                this.wisp.prepareStatic(p);
+                this.citadel.prepareStatic(p);
+            }
+            this.ready = true;
+            c.log("sky3d: pipelines ready");
+        } else {
+            let pending = false;
+            if (!this.cloudTower.framesComplete()) {
+                this.cloudTower.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.cloudSea.framesComplete()) {
+                this.cloudSea.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.cloudIsland.framesComplete()) {
+                this.cloudIsland.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.wisp.framesComplete()) {
+                this.wisp.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.citadel.framesComplete()) {
+                this.citadel.uploadNextFrame();
+                pending = true;
+            }
+            if (!pending && !this.meshesReady) {
+                this.meshesReady = true;
+                c.log("sky3d: mesh frames uploaded");
+            }
+        }
+        this.bootStage += 1;
+    }
+
+    override advance(seconds: f64): bool {
+        let t0 = clock();
+        this.time += seconds;
+        if (!this.meshesReady) {
+            this.boot();
+        }
+        // Drivers come from the shared view model: the game writes progress
+        // and the dawn target; the sky eases dawn and travel speed.
+        let pp = this.progressProp;
+        if (pp != null) {
+            this.progress = clamp01(pp.value);
+        }
+        let dp = this.dawnProp;
+        let dawnTarget = 0.0;
+        if (dp != null) {
+            dawnTarget = clamp01(dp.value);
+        }
+        this.dawn += (dawnTarget - this.dawn) * (1 - Math.exp(-2.5 * seconds));
+        let bp = this.beatProp;
+        if (bp != null) {
+            this.beatPhase = bp.value;
+        }
+        let sp = this.startedProp;
+        if (sp != null) {
+            this.riding = sp.value;
+        }
+        let speedTarget = this.riding ? RIDE_SPEED : IDLE_SPEED;
+        // About a second to swing between the drift and the ride.
+        this.speed += (speedTarget - this.speed) * Math.min(1, seconds * 4.0);
+        this.travel += this.speed * seconds;
+        if (this.quality.tick(seconds, this.scriptSeconds)) {
+            this.applyQuality();
+        }
+        this.scriptSeconds = clock() - t0;
+        return true;
+    }
+
+    applyQuality(): void {
+        let wasOn = this.bloomOn;
+        this.bloomOn = this.quality.level < 2;
+        if (wasOn && !this.bloomOn) {
+            this.clearBloom = true;
+        }
+    }
+
+    // The road trapezoid in screen space, matching the board's own constants
+    // (worst-case 4-lane width). Returns the half-width in clip units at
+    // screen-height fraction s, or 0 above the horizon.
+    roadHalfClip(s: f64): f64 {
+        if (s <= 0.40) {
+            return 0;
+        }
+        let halfFrac = 0.118 + (0.448 - 0.118) * clamp01((s - 0.40) / 0.40);
+        if (s > 0.80) {
+            halfFrac = 0.448 + (0.5286 - 0.448) * clamp01((s - 0.80) / 0.20);
+        }
+        return halfFrac * 2;
+    }
+
+    // Clamp a world-space lateral so the instance's projected footprint never
+    // enters the road corridor between the horizon and the bottom.
+    corridorClamp(x: f64, y: f64, z: f64, halfWorld: f64): f64 {
+        if (z <= 0.3) {
+            return x;
+        }
+        let aspect = this.height > 0 ? this.width / this.height : 1;
+        let focal = 1.28 * this.focalScale;
+        let clipX = (x / z) * focal / aspect;
+        let clipY = (y / z) * focal - PITCH;
+        let s = (1.0 - clipY) * 0.5;
+        let roadHalf = this.roadHalfClip(s);
+        if (roadHalf <= 0) {
+            return x;
+        }
+        let objHalf = Math.abs((halfWorld / z) * focal / aspect);
+        let need = roadHalf + objHalf + 0.02;
+        if (Math.abs(clipX) >= need) {
+            return x;
+        }
+        let side = x >= 0 ? 1.0 : -1.0;
+        return side * need * z * aspect / focal;
+    }
+
+    writeEnvironmentUniforms(): void {
+        let sf = this.sf;
+        sf[0] = <f32>this.time;
+        sf[1] = <f32>this.travel;
+        sf[2] = 0;
+        sf[3] = <f32>this.dawn;
+        sf[4] = <f32>this.width;
+        sf[5] = <f32>this.height;
+        sf[6] = <f32>(this.height > 0 ? this.width / this.height : 1);
+        sf[7] = <f32>this.focalScale;
+        sf[8] = <f32>this.beatPhase;
+        sf[9] = 0;
+        sf[10] = 0;
+        sf[11] = 0;
+        let envUbo = this.envUbo;
+        if (envUbo != null) {
+            envUbo.update(0, this.scratch, 48, 0);
+        }
+    }
+
+    ensureDepth(w: u32, h: u32): void {
+        let existing = this.depthTex;
+        if (existing != null && existing.width == w && existing.height == h) {
+            return;
+        }
+        let desc = new GPUTextureDesc();
+        desc.width = w;
+        desc.height = h;
+        desc.format = TextureFormat.depth32float;
+        desc.textureType = TextureType.texture2D;
+        desc.renderTarget = true;
+        this.depthTex = new GPUTexture(desc);
+        this.depthView = this.depthTex!.view();
+    }
+
+    ensurePostTargets(w: u32, h: u32): void {
+        let existing = this.sceneTex;
+        if (existing != null && existing.width == w && existing.height == h && this.brightBindGroup != null && this.blurBindGroup != null && this.postBindGroup != null) {
+            return;
+        }
+        let envUbo = this.envUbo;
+        let brightPipeline = this.brightPipeline;
+        let blurPipeline = this.blurPipeline;
+        let postPipeline = this.postPipeline;
+        let sampler = this.postSampler;
+        if (envUbo == null || brightPipeline == null || blurPipeline == null || postPipeline == null || sampler == null) {
+            return;
+        }
+
+        let oldSceneView = this.sceneView;
+        let oldScene = this.sceneTex;
+        let oldAView = this.bloomAView;
+        let oldA = this.bloomATex;
+        let oldBView = this.bloomBView;
+        let oldB = this.bloomBTex;
+        if (oldSceneView != null) { oldSceneView.release(); }
+        if (oldScene != null) { oldScene.release(); }
+        if (oldAView != null) { oldAView.release(); }
+        if (oldA != null) { oldA.release(); }
+        if (oldBView != null) { oldBView.release(); }
+        if (oldB != null) { oldB.release(); }
+
+        let sceneDesc = new GPUTextureDesc();
+        sceneDesc.width = w;
+        sceneDesc.height = h;
+        sceneDesc.format = TextureFormat.rgba8unorm;
+        sceneDesc.textureType = TextureType.texture2D;
+        sceneDesc.renderTarget = true;
+        this.sceneTex = new GPUTexture(sceneDesc);
+        this.sceneView = this.sceneTex!.view();
+
+        let bw = <u32>Math.max(1, Math.floor(<f64>w * 0.5));
+        let bh = <u32>Math.max(1, Math.floor(<f64>h * 0.5));
+        let bloomDesc = new GPUTextureDesc();
+        bloomDesc.width = bw;
+        bloomDesc.height = bh;
+        bloomDesc.format = TextureFormat.rgba8unorm;
+        bloomDesc.textureType = TextureType.texture2D;
+        bloomDesc.renderTarget = true;
+        this.bloomATex = new GPUTexture(bloomDesc);
+        this.bloomAView = this.bloomATex!.view();
+        this.bloomBTex = new GPUTexture(bloomDesc);
+        this.bloomBView = this.bloomBTex!.view();
+
+        this.scenePassDesc.color[0].view = this.sceneView;
+        this.scenePassDesc.depthView = this.depthView;
+        this.bloomAPassDesc.color[0].view = this.bloomAView;
+        this.bloomBPassDesc.color[0].view = this.bloomBView;
+
+        this.brightBindGroup = new GPUBindGroup(
+            brightPipeline.getBindGroupLayout(0),
+            [new GPUBindGroupUBO(0, envUbo)],
+            [new GPUBindGroupTexture(1, this.sceneView!)],
+            [new GPUBindGroupSampler(2, sampler)],
+        );
+        this.blurBindGroup = new GPUBindGroup(
+            blurPipeline.getBindGroupLayout(0),
+            [new GPUBindGroupUBO(0, envUbo)],
+            [new GPUBindGroupTexture(1, this.bloomAView!)],
+            [new GPUBindGroupSampler(2, sampler)],
+        );
+        this.postBindGroup = new GPUBindGroup(
+            postPipeline.getBindGroupLayout(0),
+            [new GPUBindGroupUBO(0, envUbo)],
+            [new GPUBindGroupTexture(1, this.sceneView!), new GPUBindGroupTexture(3, this.bloomBView!)],
+            [new GPUBindGroupSampler(2, sampler)],
+        );
+    }
+
+    writeCloudInstances(): void {
+        let data = this.cloudInstanceFloats;
+        let bytes = this.cloudInstanceBytes;
+        let buffer = this.cloudInstanceBuffer;
+        if (data == null || bytes == null || buffer == null) {
+            return;
+        }
+        let span = 210.0;
+        let dropFarSea = this.quality.level >= 1;
+        for (let i = 0; i < this.clouds.length; i++) {
+            let c = this.clouds[i];
+            let u = positiveFract(c.zBase - (this.travel * c.rate) / span);
+            let z = 8.0 + u * span;
+            // Camera-relative lateral space is world space here: no yaw orbit
+            // and no road bend.
+            let x = c.lateral;
+            let breathe = 1.0 + Math.sin((this.time / c.period) * Math.PI * 2 + c.phase) * 0.018;
+            let bob = Math.sin((this.time / (c.period * 1.7)) * Math.PI * 2 + c.phase) * 0.08;
+            let y = c.y + bob;
+            // Quality step 1: drop the sea's far layer before anything else.
+            let hidden = dropFarSea && c.kind == 1 && z > 140.0;
+            x = this.corridorClamp(x, y, z, c.sx * 0.8);
+            let o = i * 8;
+            data[o] = <f32>x;
+            data[o + 1] = <f32>y;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>(hidden ? 0.0001 : c.sx);
+            data[o + 4] = <f32>(hidden ? 0.0001 : c.sy * breathe);
+            data[o + 5] = <f32>c.sz;
+            data[o + 6] = 0;
+            data[o + 7] = 0;
+        }
+        buffer.update(0, bytes, <u32>(this.clouds.length * 32), 0);
+    }
+
+    writeObjectInstances(): void {
+        let data = this.cloudInstanceFloats;
+        let bytes = this.cloudInstanceBytes;
+        let buffer = this.cloudInstanceBuffer;
+        if (data == null || bytes == null || buffer == null) {
+            return;
+        }
+        let base = this.clouds.length;
+
+        // Windborne seed motes: depth-tested instances drifting through a
+        // bounded corridor, kept out of the road trapezoid like the clouds.
+        this.moteInstanceCount = 0;
+        let moteBase = base;
+        for (let si = 0; si < 36; si++) {
+            let fs = <f64>si;
+            let h1 = seeded01(2300 + fs * 11);
+            let h2 = seeded01(2400 + fs * 17);
+            let h3 = seeded01(2500 + fs * 23);
+            let corridorSeed = 34.0;
+            let wrapped = positiveFract((h1 * corridorSeed + this.travel * (0.72 + h2 * 0.28) + this.time * (0.10 + h3 * 0.16)) / corridorSeed);
+            let z = 0.85 + wrapped * corridorSeed;
+            let nearFade = clamp01((z - 0.85) / 1.8);
+            let farFade = clamp01((34.8 - z) / 8.0);
+            let fade = Math.min(nearFade, farFade);
+            let phase = h1 * Math.PI * 2;
+            let scale = (0.026 + h2 * 0.031) * fade * 0.9;
+            if (scale <= 0.001) {
+                continue;
+            }
+            let x = this.corridorClamp((h2 - 0.5) * 7.2 + Math.sin(this.time * 0.9 + phase) * 0.22, -0.72 + h3 * 3.15, z, scale);
+            let y = -0.72 + h3 * 3.15 + Math.sin(this.time * (1.1 + h2) + phase) * 0.12;
+            let slotIndex = moteBase + <i32>this.moteInstanceCount;
+            let o = slotIndex * 8;
+            data[o] = <f32>x;
+            data[o + 1] = <f32>y;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>scale;
+            data[o + 4] = <f32>(scale * 1.25);
+            data[o + 5] = <f32>(scale * 0.78);
+            data[o + 6] = <f32>(phase + h2 * 3.0);
+            data[o + 7] = 3;
+            this.moteInstanceCount += 1;
+        }
+
+        // Six parallax citadels loop far to the sides; they are landmarks,
+        // not obstacles, and stay out of the road corridor.
+        this.citadelInstanceCount = 0;
+        let citadelBase = base + 36;
+        let citadelSpan = 220.0;
+        for (let ci = 0; ci < 6; ci++) {
+            let seed = seeded01(1700 + <f64>ci * 23);
+            let seed2 = seeded01(1810 + <f64>ci * 29);
+            let wrapped = positiveFract((<f64>ci * 43.0 - this.travel * 0.34) / citadelSpan);
+            let z = 46.0 + wrapped * citadelSpan;
+            let side = ci % 2 == 0 ? -1.0 : 1.0;
+            let slotIndex = citadelBase + <i32>this.citadelInstanceCount;
+            let o = slotIndex * 8;
+            let scale = 2.55 + seed * 1.75;
+            let y = -1.35 + seed * 1.1;
+            let x = this.corridorClamp(side * (11.5 + seed2 * 9.0), y, z, scale * 1.1);
+            data[o] = <f32>x;
+            data[o + 1] = <f32>y;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>(scale * (0.88 + seed2 * 0.24));
+            data[o + 4] = <f32>scale;
+            data[o + 5] = <f32>scale;
+            data[o + 6] = 0;
+            data[o + 7] = 0;
+            this.citadelInstanceCount += 1;
+        }
+
+        // The destination citadel: dead ahead on the horizon at the far end
+        // of the road. It approaches from z 150 toward z 32 as the ride's
+        // progress rises.
+        let destZ = 150.0 - this.progress * (150.0 - 32.0);
+        if (destZ > 30.0) {
+            let slotIndex = citadelBase + <i32>this.citadelInstanceCount;
+            let o = slotIndex * 8;
+            let approach = clamp01(1.0 - destZ / 150.0);
+            let scale = 1.55 + approach * 1.05;
+            data[o] = 0;
+            data[o + 1] = <f32>(-1.62 + approach * 0.16);
+            data[o + 2] = <f32>destZ;
+            data[o + 3] = <f32>scale;
+            data[o + 4] = <f32>scale;
+            data[o + 5] = <f32>scale;
+            data[o + 6] = 0;
+            data[o + 7] = 0;
+            this.citadelInstanceCount += 1;
+        }
+        buffer.update(<u32>(base * 32), bytes, 43 * 32, <u32>(base * 32));
+    }
+
+    drawCloudKind(pass: GPURenderPass, mesh: MeshModel, instanceOffset: u32, instanceCount: u32): void {
+        if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
+            return;
+        }
+        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel);
+        pass.setBindGroup(0, mesh.bindGroup!);
+        pass.setVertexBuffer(0, mesh.frameBuffers[0]);
+        pass.setVertexBuffer(1, mesh.frameBuffers[0]);
+        pass.setVertexBuffer(2, mesh.normalBuffer!);
+        pass.setVertexBuffer(3, mesh.colorBuffer!);
+        pass.setVertexBuffer(4, this.cloudInstanceBuffer!, instanceOffset);
+        pass.setIndexBuffer(mesh.indexBuffer!, <u32>IndexFormat.uint32);
+        pass.drawIndexed(mesh.indexCount, instanceCount);
+    }
+
+    drawObjectKind(pass: GPURenderPass, mesh: MeshModel, instanceOffset: u32, instanceCount: u32): void {
+        if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
+            return;
+        }
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel);
+        pass.setBindGroup(0, mesh.bindGroup!);
+        pass.setVertexBuffer(0, mesh.frameBuffers[0]);
+        pass.setVertexBuffer(1, mesh.frameBuffers[0]);
+        pass.setVertexBuffer(2, mesh.normalBuffer!);
+        pass.setVertexBuffer(3, mesh.colorBuffer!);
+        pass.setVertexBuffer(4, this.cloudInstanceBuffer!, instanceOffset);
+        pass.setIndexBuffer(mesh.indexBuffer!, <u32>IndexFormat.uint32);
+        pass.drawIndexed(mesh.indexCount, instanceCount);
+    }
+
+    drawClouds(pass: GPURenderPass): void {
+        this.writeCloudInstances();
+        // makeCloudLayout emits contiguous groups: sea (14), towers (12),
+        // islands (4).
+        this.drawCloudKind(pass, this.cloudSea, 0, 14);
+        this.drawCloudKind(pass, this.cloudTower, 14 * 32, 12);
+        this.drawCloudKind(pass, this.cloudIsland, 26 * 32, 4);
+    }
+
+    drawObjects(pass: GPURenderPass): void {
+        this.writeObjectInstances();
+        let base = <u32>(this.clouds.length * 32);
+        this.drawObjectKind(pass, this.wisp, base, this.moteInstanceCount);
+        this.drawObjectKind(pass, this.citadel, base + 36 * 32, this.citadelInstanceCount);
+    }
+
+    override draw(renderer: Renderer): void {
+        let gpu = this.gpu;
+        let envPipeline = this.envPipeline;
+        let meshPipeline = this.meshPipeline;
+        let envBg = this.envBindGroup;
+        if (!this.ready || gpu == null || envPipeline == null || meshPipeline == null || envBg == null) {
+            // No GPU canvas or no pipelines: the artboard gradient stays as
+            // the documented fallback; nothing else draws here.
+            return;
+        }
+        // Cap internal raster cost at 1.5x (1.25x on DPR-3 phones). Quality
+        // levels step the scale down further before removing detail.
+        let renderScale = Math.min(this.scale, this.scale > 2.0 ? 1.25 : 1.5);
+        if (this.quality.level == 1) {
+            renderScale *= 0.8;
+        } else if (this.quality.level >= 2) {
+            renderScale *= 0.65;
+        }
+        let w = <u32>Math.max(1, this.width * renderScale);
+        let h = <u32>Math.max(1, this.height * renderScale);
+        if (gpu.width != w || gpu.height != h) {
+            gpu.resize(w, h);
+        }
+        this.ensureDepth(w, h);
+        this.ensurePostTargets(w, h);
+        this.writeEnvironmentUniforms();
+        let pass = gpu.beginRenderPass(this.scenePassDesc);
+        pass.setPipeline(envPipeline);
+        pass.setBindGroup(0, envBg);
+        pass.draw(3);
+        pass.setPipeline(meshPipeline);
+        this.drawClouds(pass);
+        this.drawObjects(pass);
+        pass.finish();
+
+        let brightPipeline = this.brightPipeline;
+        let blurPipeline = this.blurPipeline;
+        let postPipeline = this.postPipeline;
+        let brightBg = this.brightBindGroup;
+        let blurBg = this.blurBindGroup;
+        let postBg = this.postBindGroup;
+        if (brightPipeline != null && blurPipeline != null && postPipeline != null && brightBg != null && blurBg != null && postBg != null) {
+            if (this.clearBloom) {
+                // Entering the bloom-off level: one clear of each half-res
+                // target so no stale glow bleeds into the composite.
+                let clearA = gpu.beginRenderPass(this.bloomAPassDesc);
+                clearA.finish();
+                let clearB = gpu.beginRenderPass(this.bloomBPassDesc);
+                clearB.finish();
+                this.clearBloom = false;
+            }
+            if (this.bloomOn) {
+                let brightPass = gpu.beginRenderPass(this.bloomAPassDesc);
+                brightPass.setPipeline(brightPipeline);
+                brightPass.setBindGroup(0, brightBg);
+                brightPass.draw(3);
+                brightPass.finish();
+
+                let blurPass = gpu.beginRenderPass(this.bloomBPassDesc);
+                blurPass.setPipeline(blurPipeline);
+                blurPass.setBindGroup(0, blurBg);
+                blurPass.draw(3);
+                blurPass.finish();
+            }
+
+            let finalPass = gpu.beginRenderPass(this.finalPassDesc);
+            finalPass.setPipeline(postPipeline);
+            finalPass.setBindGroup(0, postBg);
+            finalPass.draw(3);
+            finalPass.finish();
+        }
+        let invScale = renderScale > 0 ? 1.0 / renderScale : 1.0;
+        renderer.save();
+        renderer.transform(Mat2D.values(<f32>invScale, 0, 0, <f32>invScale, 0, 0));
+        renderer.drawImage(gpu.image, this.sampler, BlendMode.srcOver, 1);
+        renderer.restore();
+    }
+}
