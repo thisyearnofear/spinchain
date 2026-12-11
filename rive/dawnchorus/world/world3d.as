@@ -1,6 +1,11 @@
 // The board (contract 3.5): a lantern-lit road at dawn, two or four lanes, and
 // the next 64 notes Core hands over in the shared buffer. Everything is vector
 // and drawn over the sky; no post effects, no camera shake.
+//
+// Tranche 3 part C: the road plays back. Beat and bar lines travel with the
+// notes, edge markers scroll with song time, lanes carry distinct colours,
+// strikes splat and speak their grade, key caps sit at the ring while the
+// player learns, and a waking chorus lights the road's edges.
 
 import { Layout, Context } from "rive/host";
 import { Renderer } from "rive/renderer";
@@ -8,12 +13,17 @@ import { Vector } from "rive/vector";
 import { Path } from "rive/path";
 import { Paint, PaintStyle, StrokeCap, BlendMode } from "rive/paint";
 import { Color } from "rive/color";
+import { Mat2D } from "rive/mat2d";
 import { PropertyNumber, PropertyBoolean } from "rive/data";
+import { Font, Text, TextRunStyle } from "rive/text";
 
 import { board, NoteBuffer } from "../core/notes";
 
 const LOOK_TICKS: f64 = 60;
-const FLASH_TIME: f64 = 0.24;
+const TICKS_PER_BEAT: f64 = 12;
+const FLASH_TIME: f64 = 0.35;
+const MISS_TIME: f64 = 0.15;
+const HINT_BARS: f64 = 8;
 
 function clamp01(v: f64): f64 {
     return Math.max(0, Math.min(1, v));
@@ -68,13 +78,37 @@ export class World extends Layout {
     pHitGrade: PropertyNumber? = null;
     pStarted: PropertyBoolean? = null;
     pFinished: PropertyBoolean? = null;
+    pSongTicks: PropertyNumber? = null;
+    pBar: PropertyNumber? = null;
+    pBeatsPerBar: PropertyNumber? = null;
+    pLevel: PropertyNumber? = null;
+    pHintMode: PropertyNumber? = null;
+    pAwake: Array<PropertyNumber?> = [];
 
     lastHitSeq: i32 = 0;
     flashLane: i32 = -1;
     flashGrade: i32 = 3;
-    flash: f64 = 0;
+    flash: f64 = 99;
     beat: f64 = 0;
+    ticks: f64 = 0;
     ready: bool = false;
+
+    // Chorus edge lighting: the level only steps when a bar line passes.
+    lastBar: i32 = 0;
+    edgeTarget: f64 = 0;
+    edgeLevel: f64 = 0;
+
+    font: Font? = null;
+    gradeText: Text = new Text();
+    gradeWord: string = "";
+    gradeStyle: TextRunStyle? = null;
+    hintStyle: TextRunStyle? = null;
+    hintKeys: Array<Text> = [];
+    hintPads: Array<Text> = [];
+    hintKeyWords: Array<string> = ["D", "F", "J", "K"];
+    hintPadWords: Array<string> = ["LB", "LT", "RT", "RB"];
+    gradePaint: Paint = new Paint();
+    hintPaint: Paint = new Paint();
 
     roadShape: Path = new Path();
     laneShape: Path = new Path();
@@ -82,10 +116,15 @@ export class World extends Layout {
     hazeShape: Path = new Path();
     shadeShape: Path = new Path();
     ringShape: Path = new Path();
-    noteShape: Path = new Path();
-    tailShape: Path = new Path();
     flashShape: Path = new Path();
     beadShape: Path = new Path();
+    beatShape: Path = new Path();
+    barShape: Path = new Path();
+    markerShape: Path = new Path();
+    linkShape: Path = new Path();
+    // Notes and ribbons batch per colour slot: 0-1 cool, 2-3 warm.
+    noteShapes: Array<Path> = [];
+    tailShapes: Array<Path> = [];
 
     roadPaint: Paint = new Paint();
     shadePaint: Paint = new Paint();
@@ -94,11 +133,17 @@ export class World extends Layout {
     edgePaint: Paint = new Paint();
     ringPaint: Paint = new Paint();
     ringGlow: Paint = new Paint();
-    notePaint: Paint = new Paint();
     noteRim: Paint = new Paint();
-    tailPaint: Paint = new Paint();
     beadPaint: Paint = new Paint();
     flashPaint: Paint = new Paint();
+    splatRingPaint: Paint = new Paint();
+    missPaint: Paint = new Paint();
+    beatPaint: Paint = new Paint();
+    barPaint: Paint = new Paint();
+    markerPaint: Paint = new Paint();
+    linkPaint: Paint = new Paint();
+    notePaints: Array<Paint> = [];
+    tailPaints: Array<Paint> = [];
 
     override init(context: Context): bool {
         this.ctx = context;
@@ -110,6 +155,15 @@ export class World extends Layout {
             this.pHitGrade = vm.getNumber("hitGrade");
             this.pStarted = vm.getBoolean("started");
             this.pFinished = vm.getBoolean("finished");
+            this.pSongTicks = vm.getNumber("songTicks");
+            this.pBar = vm.getNumber("bar");
+            this.pBeatsPerBar = vm.getNumber("beatsPerBar");
+            this.pLevel = vm.getNumber("level");
+            this.pHintMode = vm.getNumber("hintMode");
+            let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
+            for (let i = 0; i < 6; i++) {
+                this.pAwake.push(vm.getNumber(awakeNames[i]));
+            }
         }
 
         this.roadPaint.style = PaintStyle.fill;
@@ -139,20 +193,83 @@ export class World extends Layout {
         this.ringGlow.feather = 18;
         this.ringGlow.blendMode = BlendMode.additive;
 
-        this.notePaint.style = PaintStyle.fill;
-        this.notePaint.color = Color.rgba(255, 232, 198, 236);
-        this.notePaint.feather = 1.2;
+        // Lane colour slots (two-lane uses slots 0 and 2). Left pair cool,
+        // right pair warm; measured L* values are in the tranche-3 report.
+        //   slot 0: sky blue    rgb(120, 196, 240)
+        //   slot 1: mint        rgb(140, 232, 205)
+        //   slot 2: amber       rgb(255, 198, 120)
+        //   slot 3: coral       rgb(255, 148, 128)
+        let fills = [
+            Color.rgba(120, 196, 240, 236),
+            Color.rgba(140, 232, 205, 236),
+            Color.rgba(255, 198, 120, 236),
+            Color.rgba(255, 148, 128, 236),
+        ];
+        let tails = [
+            Color.rgba(120, 196, 240, 72),
+            Color.rgba(140, 232, 205, 72),
+            Color.rgba(255, 198, 120, 72),
+            Color.rgba(255, 148, 128, 72),
+        ];
+        for (let i = 0; i < 4; i++) {
+            this.noteShapes.push(new Path());
+            this.tailShapes.push(new Path());
+            let np = new Paint();
+            np.style = PaintStyle.fill;
+            np.color = fills[i];
+            np.feather = 1.2;
+            this.notePaints.push(np);
+            let tp = new Paint();
+            tp.style = PaintStyle.fill;
+            tp.color = tails[i];
+            this.tailPaints.push(tp);
+        }
         this.noteRim.style = PaintStyle.stroke;
-        this.noteRim.color = Color.rgba(255, 176, 104, 190);
+        this.noteRim.color = Color.rgba(255, 244, 224, 200);
         this.noteRim.thickness = 1.4;
-        this.tailPaint.style = PaintStyle.fill;
-        this.tailPaint.color = Color.rgba(255, 205, 150, 64);
 
         this.beadPaint.style = PaintStyle.fill;
         this.beadPaint.color = Color.rgba(255, 226, 178, 220);
         this.beadPaint.feather = 5;
         this.flashPaint.style = PaintStyle.fill;
         this.flashPaint.blendMode = BlendMode.additive;
+        this.splatRingPaint.style = PaintStyle.stroke;
+        this.splatRingPaint.blendMode = BlendMode.additive;
+        this.splatRingPaint.thickness = 1.6;
+        this.missPaint.style = PaintStyle.fill;
+
+        this.beatPaint.style = PaintStyle.fill;
+        this.beatPaint.color = Color.rgba(255, 226, 190, 20);
+        this.barPaint.style = PaintStyle.fill;
+        this.barPaint.color = Color.rgba(255, 226, 190, 58);
+        this.markerPaint.style = PaintStyle.fill;
+        this.markerPaint.color = Color.rgba(255, 214, 170, 60);
+        this.linkPaint.style = PaintStyle.fill;
+        this.linkPaint.color = Color.rgba(255, 240, 214, 120);
+
+        this.gradePaint.style = PaintStyle.fill;
+        this.hintPaint.style = PaintStyle.fill;
+
+        let font = context.font("Inter");
+        if (font != null) {
+            this.font = font;
+            this.gradeStyle = new TextRunStyle(font);
+            this.gradeStyle!.size = 13;
+            this.gradeStyle!.paint = this.gradePaint;
+            this.gradeStyle!.letterSpacing = 2.2;
+            this.hintStyle = new TextRunStyle(font);
+            this.hintStyle!.size = 12;
+            this.hintStyle!.paint = this.hintPaint;
+            this.hintStyle!.letterSpacing = 1;
+            for (let i = 0; i < 4; i++) {
+                let key = new Text();
+                key.append(this.hintKeyWords[i], this.hintStyle!);
+                this.hintKeys.push(key);
+                let pad = new Text();
+                pad.append(this.hintPadWords[i], this.hintStyle!);
+                this.hintPads.push(pad);
+            }
+        }
 
         context.log("dawnchorus world ready");
         return true;
@@ -166,17 +283,30 @@ export class World extends Layout {
 
     override advance(seconds: f64): bool {
         this.beat = this.pPhase != null ? this.pPhase!.value : 0;
+        this.ticks = this.pSongTicks != null ? this.pSongTicks!.value : 0;
         let seq = this.pHitSeq != null ? <i32>this.pHitSeq!.value : 0;
         if (seq != this.lastHitSeq) {
             this.lastHitSeq = seq;
             this.flashLane = this.pHitLane != null ? <i32>this.pHitLane!.value : -1;
             this.flashGrade = this.pHitGrade != null ? <i32>this.pHitGrade!.value : 3;
-            this.flash = FLASH_TIME;
-        }
-        this.flash -= seconds;
-        if (this.flash < 0) {
             this.flash = 0;
         }
+        this.flash += seconds;
+
+        // The chorus lights the road in steps, and only on a bar line.
+        let bar = this.pBar != null ? <i32>this.pBar!.value : 0;
+        if (bar != this.lastBar) {
+            this.lastBar = bar;
+            let awake = 0;
+            for (let i = 0; i < 6; i++) {
+                if (this.pAwake[i] != null && this.pAwake[i]!.value > 0.5) {
+                    awake++;
+                }
+            }
+            this.edgeTarget = <f64>awake;
+        }
+        let chase = this.edgeTarget - this.edgeLevel;
+        this.edgeLevel += chase * Math.min(1, seconds * 5);
         return true;
     }
 
@@ -187,8 +317,18 @@ export class World extends Layout {
         return (lane - 1.5) * 0.5;
     }
 
+    // The colour slot a lane draws with: two-lane rides cool-left, warm-right.
+    colorSlot(lane: i32, lanes: i32): i32 {
+        if (lanes <= 2) {
+            return lane == 0 ? 0 : 2;
+        }
+        return lane < 0 ? 0 : lane > 3 ? 3 : lane;
+    }
+
+    // Screen y for a note this many ticks before the strike. Unclamped, so
+    // markers and lines can run past the ring to the bottom of the road.
     noteY(ticksUntil: f64, lookTicks: f64, horizonY: f64, strikeY: f64): f64 {
-        let u = clamp01(ticksUntil / lookTicks);
+        let u = ticksUntil / lookTicks;
         return strikeY - (strikeY - horizonY) * (1 - u);
     }
 
@@ -198,6 +338,20 @@ export class World extends Layout {
         }
         let k = clamp01((y - horizonY) / (strikeY - horizonY));
         return farHalf + (nearHalf - farHalf) * k;
+    }
+
+    // Half-width extended past the ring toward the bottom edge of the road.
+    halfWidthExt(y: f64, h: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64): f64 {
+        if (y <= strikeY) {
+            return this.halfWidthAt(y, horizonY, strikeY, farHalf, nearHalf);
+        }
+        let bottomHalf = nearHalf * 1.18;
+        let k = clamp01((y - strikeY) / (h - strikeY));
+        return nearHalf + (bottomHalf - nearHalf) * k;
+    }
+
+    laneXAt(unit: f64, y: f64, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64): f64 {
+        return cx + unit * this.halfWidthExt(y, h, horizonY, strikeY, farHalf, nearHalf);
     }
 
     override draw(renderer: Renderer): void {
@@ -220,11 +374,14 @@ export class World extends Layout {
 
         this.drawHaze(renderer, w, horizonY, pulse);
         this.drawRoad(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf);
+        this.drawBeatLines(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
+        this.drawEdgeMarkers(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawLanes(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf, lanes);
-        this.drawNotes(renderer, buffer, lanes, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
+        this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawRing(renderer, cx, strikeY, nearHalf, pulse);
-        if (this.flash > 0) {
-            this.drawFlash(renderer, cx, strikeY, nearHalf, lanes);
+        this.drawHints(renderer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf);
+        if (this.flash < FLASH_TIME) {
+            this.drawStrike(renderer, cx, strikeY, nearHalf, lanes);
         }
     }
 
@@ -266,6 +423,62 @@ export class World extends Layout {
         renderer.drawPath(this.shadeShape, this.shadePaint);
     }
 
+    // Beat and bar lines travel with the notes on the same projection, so
+    // rhythm is readable before a note arrives. Bars are the stronger lines.
+    drawBeatLines(renderer: Renderer, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lookTicks: f64): void {
+        let beatsPerBar = this.pBeatsPerBar != null ? <i32>this.pBeatsPerBar!.value : 4;
+        if (beatsPerBar < 1) {
+            beatsPerBar = 4;
+        }
+        let barTicks = TICKS_PER_BEAT * <f64>beatsPerBar;
+        this.beatShape.reset();
+        this.barShape.reset();
+        let first = <i32>Math.ceil(this.ticks / TICKS_PER_BEAT);
+        let last = <i32>Math.floor((this.ticks + lookTicks) / TICKS_PER_BEAT);
+        for (let n = first; n <= last; n++) {
+            let until = <f64>n * TICKS_PER_BEAT - this.ticks;
+            let y = this.noteY(until, lookTicks, horizonY, strikeY);
+            if (y < horizonY + 1 || y > strikeY - 1) {
+                continue;
+            }
+            let half = this.halfWidthAt(y, horizonY, strikeY, farHalf, nearHalf) * 0.94;
+            let k = clamp01((y - horizonY) / (strikeY - horizonY));
+            let thick = 0.7 + 1.6 * k;
+            let isBar = Math.abs((<f64>n * TICKS_PER_BEAT) % barTicks) < 0.5;
+            let shape = isBar ? this.barShape : this.beatShape;
+            shape.moveTo(point(cx - half, y - thick * 0.5));
+            shape.lineTo(point(cx + half, y - thick * 0.5));
+            shape.lineTo(point(cx + half, y + thick * 0.5));
+            shape.lineTo(point(cx - half, y + thick * 0.5));
+            shape.close();
+        }
+        renderer.drawPath(this.beatShape, this.beatPaint);
+        renderer.drawPath(this.barShape, this.barPaint);
+    }
+
+    // Edge markers scroll with song time so the road reads as moving even
+    // where no notes are, and its cadence follows the BPM. They run past the
+    // ring down to the bottom edge.
+    drawEdgeMarkers(renderer: Renderer, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lookTicks: f64): void {
+        let belowTicks = lookTicks * (h - strikeY) / (strikeY - horizonY);
+        this.markerShape.reset();
+        let first = <i32>Math.ceil((this.ticks - belowTicks) / 6);
+        let last = <i32>Math.floor((this.ticks + lookTicks) / 6);
+        for (let n = first; n <= last; n++) {
+            let until = <f64>n * 6 - this.ticks;
+            let y = this.noteY(until, lookTicks, horizonY, strikeY);
+            if (y < horizonY + 2 || y > h - 4) {
+                continue;
+            }
+            let half = this.halfWidthExt(y, h, horizonY, strikeY, farHalf, nearHalf);
+            let k = clamp01((y - horizonY) / (h - horizonY));
+            let r = 1 + 2.4 * k;
+            ellipse(this.markerShape, cx - half, y, r, r * 0.7);
+            ellipse(this.markerShape, cx + half, y, r, r * 0.7);
+        }
+        renderer.drawPath(this.markerShape, this.markerPaint);
+    }
+
     drawLanes(renderer: Renderer, w: f64, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lanes: i32): void {
         let bottomHalf = nearHalf * 1.18;
         this.laneShape.reset();
@@ -278,6 +491,13 @@ export class World extends Layout {
         }
         renderer.drawPath(this.laneShape, this.lanePaint);
 
+        // The edge lines warm and brighten one step per awake musician.
+        let level = this.edgeLevel;
+        let r = <i32>Math.min(255, 244 + level * 2);
+        let g = <i32>Math.min(255, 177 + level * 7);
+        let b = <i32>Math.min(255, 131 + level * 4);
+        let a = <i32>Math.min(235, 96 + level * 22);
+        this.edgePaint.color = Color.rgba(r, g, b, a);
         this.edgeShape.reset();
         this.edgeShape.moveTo(point(cx - farHalf, horizonY));
         this.edgeShape.lineTo(point(cx - nearHalf, strikeY));
@@ -288,33 +508,88 @@ export class World extends Layout {
         renderer.drawPath(this.edgeShape, this.edgePaint);
     }
 
-    drawNotes(renderer: Renderer, buffer: NoteBuffer, lanes: i32, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lookTicks: f64): void {
-        // One path for every note: a path drawn then changed in the same frame
+    drawNotes(renderer: Renderer, buffer: NoteBuffer, lanes: i32, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lookTicks: f64): void {
+        // One path per colour slot: a path drawn then changed in the same frame
         // renders stale geometry, so the whole batch is built before drawing.
-        this.tailShape.reset();
-        this.noteShape.reset();
+        for (let i = 0; i < 4; i++) {
+            this.tailShapes[i].reset();
+            this.noteShapes[i].reset();
+        }
+        this.linkShape.reset();
         for (let i = buffer.count - 1; i >= 0; i--) {
+            let lane = buffer.lane[i];
+            let slot = this.colorSlot(lane, lanes);
+            let unit = this.laneUnit(lane, lanes);
+            let held = buffer.state[i] == 1;
             let y = this.noteY(buffer.ticksUntil[i], lookTicks, horizonY, strikeY);
             if (y < horizonY - 2 || y > strikeY + 2) {
                 continue;
             }
-            let unit = this.laneUnit(buffer.lane[i], lanes);
-            let half = this.halfWidthAt(y, horizonY, strikeY, farHalf, nearHalf);
-            let x = cx + unit * half;
-            let k = clamp01((y - horizonY) / (strikeY - horizonY));
-            let noteW = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * k);
-            let noteH = (lanes == 4 ? 16 : 20) * (0.5 + 0.5 * k);
 
+            // Holds are a flat ribbon ending in a bar; a held note's ribbon
+            // runs from the ring up to the release point and so shortens as
+            // it is held. The ribbon tapers with perspective along its lane.
             if (buffer.lenTicks[i] >= 12) {
                 let tailTicks = Math.min(buffer.lenTicks[i], lookTicks);
                 let tailTop = y - (strikeY - horizonY) * (tailTicks / lookTicks);
-                roundRect(this.tailShape, x - noteW * 0.34, tailTop, noteW * 0.68, y - tailTop + noteH * 0.5, noteW * 0.3);
+                if (tailTop < horizonY) {
+                    tailTop = horizonY;
+                }
+                let yBottom = held ? strikeY : y;
+                let xb = this.laneXAt(unit, yBottom, h, cx, horizonY, strikeY, farHalf, nearHalf);
+                let xt = this.laneXAt(unit, tailTop, h, cx, horizonY, strikeY, farHalf, nearHalf);
+                let kb = clamp01((yBottom - horizonY) / (strikeY - horizonY));
+                let kt = clamp01((tailTop - horizonY) / (strikeY - horizonY));
+                let wb = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * kb) * 0.56;
+                let wt = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * kt) * 0.56;
+                let tail = this.tailShapes[slot];
+                tail.moveTo(point(xb - wb * 0.5, yBottom));
+                tail.lineTo(point(xt - wt * 0.5, tailTop));
+                tail.lineTo(point(xt + wt * 0.5, tailTop));
+                tail.lineTo(point(xb + wb * 0.5, yBottom));
+                tail.close();
+                // The end bar across the release point.
+                if (!held) {
+                    tail.moveTo(point(xt - wt * 0.8, tailTop - 1.4));
+                    tail.lineTo(point(xt + wt * 0.8, tailTop - 1.4));
+                    tail.lineTo(point(xt + wt * 0.8, tailTop + 1.4));
+                    tail.lineTo(point(xt - wt * 0.8, tailTop + 1.4));
+                    tail.close();
+                }
             }
-            roundRect(this.noteShape, x - noteW * 0.5, y - noteH * 0.5, noteW, noteH, noteH * 0.55);
+            if (held) {
+                continue; // the head was struck; only the ribbon remains
+            }
+            let x = this.laneXAt(unit, y, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            let k = clamp01((y - horizonY) / (strikeY - horizonY));
+            let noteW = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * k);
+            let noteH = (lanes == 4 ? 16 : 20) * (0.5 + 0.5 * k);
+            roundRect(this.noteShapes[slot], x - noteW * 0.5, y - noteH * 0.5, noteW, noteH, noteH * 0.55);
         }
-        renderer.drawPath(this.tailShape, this.tailPaint);
-        renderer.drawPath(this.noteShape, this.notePaint);
-        renderer.drawPath(this.noteShape, this.noteRim);
+        // Chord connectors: a thin bar joins same-tick pairs.
+        for (let i = 0; i < buffer.linkCount && i < 8; i++) {
+            let y = this.noteY(buffer.linkUntil[i], lookTicks, horizonY, strikeY);
+            if (y < horizonY - 2 || y > strikeY + 2) {
+                continue;
+            }
+            let xa = this.laneXAt(this.laneUnit(buffer.linkA[i], lanes), y, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            let xb = this.laneXAt(this.laneUnit(buffer.linkB[i], lanes), y, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            let k = clamp01((y - horizonY) / (strikeY - horizonY));
+            let thick = 2 + 3.2 * k;
+            this.linkShape.moveTo(point(xa, y - thick * 0.5));
+            this.linkShape.lineTo(point(xb, y - thick * 0.5));
+            this.linkShape.lineTo(point(xb, y + thick * 0.5));
+            this.linkShape.lineTo(point(xa, y + thick * 0.5));
+            this.linkShape.close();
+        }
+        for (let i = 0; i < 4; i++) {
+            renderer.drawPath(this.tailShapes[i], this.tailPaints[i]);
+        }
+        renderer.drawPath(this.linkShape, this.linkPaint);
+        for (let i = 0; i < 4; i++) {
+            renderer.drawPath(this.noteShapes[i], this.notePaints[i]);
+            renderer.drawPath(this.noteShapes[i], this.noteRim);
+        }
     }
 
     drawRing(renderer: Renderer, cx: f64, strikeY: f64, nearHalf: f64, pulse: f64): void {
@@ -331,25 +606,115 @@ export class World extends Layout {
         renderer.drawPath(this.beadShape, this.beadPaint);
     }
 
-    drawFlash(renderer: Renderer, cx: f64, strikeY: f64, nearHalf: f64, lanes: i32): void {
+    // Key caps under the lanes for the first bars of a four-lane ride, then
+    // they fade. Gamepad labels replace them once a pad is seen; touch shows
+    // nothing.
+    drawHints(renderer: Renderer, lanes: i32, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64): void {
+        if (lanes != 4 || this.font == null) {
+            return;
+        }
+        let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
+        if (mode == 0) {
+            return;
+        }
+        let beatsPerBar = this.pBeatsPerBar != null ? this.pBeatsPerBar!.value : 4;
+        let barTicks = TICKS_PER_BEAT * beatsPerBar;
+        let endTicks = barTicks * HINT_BARS;
+        if (this.ticks >= endTicks) {
+            return;
+        }
+        let alpha = 1 - clamp01((this.ticks - endTicks + barTicks) / barTicks);
+        let a = <i32>(150 * alpha);
+        if (a <= 0) {
+            return;
+        }
+        this.hintPaint.color = Color.rgba(255, 233, 204, a);
+        for (let lane = 0; lane < 4; lane++) {
+            let x = this.laneXAt(this.laneUnit(lane, 4), strikeY, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            let label = mode == 2 ? this.hintPads[lane] : this.hintKeys[lane];
+            let bounds = label.bounds();
+            let w = bounds.v1.x - bounds.v0.x;
+            renderer.save();
+            renderer.transform(Mat2D.withTranslation(<f32>(x - w * 0.5 - bounds.v0.x), <f32>(strikeY + 30 - bounds.v0.y)));
+            label.draw(renderer);
+            renderer.restore();
+        }
+    }
+
+    // Strike feedback in the lane on the frame of the judgement: perfect is a
+    // bright splat with a thin ring, great and good splat smaller, a miss dims
+    // the lane's ring segment red, and the grade word drifts up and fades.
+    drawStrike(renderer: Renderer, cx: f64, strikeY: f64, nearHalf: f64, lanes: i32): void {
         if (this.flashLane < 0) {
             return;
         }
+        let t = clamp01(this.flash / FLASH_TIME);
+        let fade = 1 - t;
         let unit = this.laneUnit(this.flashLane, lanes);
         let laneW = nearHalf * (lanes == 4 ? 0.5 : 1);
         let x = cx + unit * nearHalf;
-        let a = <i32>Math.round(84 * (this.flash / FLASH_TIME));
-        if (this.flashGrade == 0) {
-            this.flashPaint.color = Color.rgba(255, 217, 138, a);
-        } else if (this.flashGrade == 1) {
-            this.flashPaint.color = Color.rgba(168, 230, 193, a);
-        } else if (this.flashGrade == 2) {
-            this.flashPaint.color = Color.rgba(168, 200, 230, a);
-        } else {
-            this.flashPaint.color = Color.rgba(230, 122, 122, a);
-        }
         this.flashShape.reset();
-        ellipse(this.flashShape, x, strikeY, laneW * 0.26, 11);
-        renderer.drawPath(this.flashShape, this.flashPaint);
+
+        if (this.flashGrade == 3) {
+            if (this.flash < MISS_TIME) {
+                let mfade = 1 - this.flash / MISS_TIME;
+                this.missPaint.color = Color.rgba(178, 42, 48, <i32>(150 * mfade));
+                ellipse(this.flashShape, x, strikeY, laneW * 0.3, 12);
+                renderer.drawPath(this.flashShape, this.missPaint);
+            }
+        } else {
+            let scale = this.flashGrade == 0 ? 1 : this.flashGrade == 1 ? 0.68 : 0.5;
+            let a = <i32>(110 * fade * scale);
+            if (this.flashGrade == 0) {
+                this.flashPaint.color = Color.rgba(255, 226, 150, a);
+            } else if (this.flashGrade == 1) {
+                this.flashPaint.color = Color.rgba(180, 235, 200, a);
+            } else {
+                this.flashPaint.color = Color.rgba(170, 205, 238, a);
+            }
+            ellipse(this.flashShape, x, strikeY, laneW * 0.3 * scale + t * 8, 11 * scale + t * 4);
+            renderer.drawPath(this.flashShape, this.flashPaint);
+
+            if (this.flashGrade == 0) {
+                this.flashShape.reset();
+                let rx = laneW * (0.2 + 0.5 * t);
+                let ry = 8 + 9 * t;
+                ellipse(this.flashShape, x, strikeY, rx, ry);
+                this.splatRingPaint.color = Color.rgba(255, 232, 170, <i32>(160 * fade));
+                renderer.drawPath(this.flashShape, this.splatRingPaint);
+            }
+        }
+
+        // The grade word drifts up and fades over the flash window.
+        if (this.font != null && this.gradeStyle != null) {
+            let word = this.flashGrade == 0 ? "perfect"
+                : this.flashGrade == 1 ? "great"
+                : this.flashGrade == 2 ? "good" : "miss";
+            if (word != this.gradeWord) {
+                this.gradeWord = word;
+                this.gradeText.clear();
+                this.gradeText.append(word, this.gradeStyle!);
+            }
+            let wa = <i32>(220 * fade);
+            if (this.flashGrade == 0) {
+                this.gradePaint.color = Color.rgba(255, 226, 150, wa);
+            } else if (this.flashGrade == 1) {
+                this.gradePaint.color = Color.rgba(180, 235, 200, wa);
+            } else if (this.flashGrade == 2) {
+                this.gradePaint.color = Color.rgba(170, 205, 238, wa);
+            } else {
+                this.gradePaint.color = Color.rgba(238, 120, 120, wa);
+            }
+            let bounds = this.gradeText.bounds();
+            let w = bounds.v1.x - bounds.v0.x;
+            let rise = 26 + t * 20;
+            renderer.save();
+            renderer.transform(Mat2D.withTranslation(
+                <f32>(x - w * 0.5 - bounds.v0.x),
+                <f32>(strikeY - rise - bounds.v0.y)
+            ));
+            this.gradeText.draw(renderer);
+            renderer.restore();
+        }
     }
 }

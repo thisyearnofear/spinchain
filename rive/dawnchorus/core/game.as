@@ -164,6 +164,7 @@ export class GameCore extends Layout {
     pCountIn: PropertyNumber? = null;
     pBeatPhase: PropertyNumber? = null;
     pBar: PropertyNumber? = null;
+    pBeatsPerBar: PropertyNumber? = null;
     pSection: PropertyNumber? = null;
     pClockState: PropertyNumber? = null;
     pScore: PropertyNumber? = null;
@@ -213,6 +214,7 @@ export class GameCore extends Layout {
             this.pCountIn = vm.getNumber("countInSeconds");
             this.pBeatPhase = vm.getNumber("beatPhase");
             this.pBar = vm.getNumber("bar");
+            this.pBeatsPerBar = vm.getNumber("beatsPerBar");
             this.pSection = vm.getNumber("sectionIndex");
             this.pClockState = vm.getNumber("clockState");
             this.pScore = vm.getNumber("score");
@@ -1196,6 +1198,9 @@ export class GameCore extends Layout {
         }
         if (this.pBar != null) {
             this.pBar!.value = bars;
+        }
+        if (this.pBeatsPerBar != null) {
+            this.pBeatsPerBar!.value = this.song != null ? this.song!.beatsPerBar : 4;
         }
         if (this.pSection != null) {
             let section = 0;

@@ -116,6 +116,7 @@
         <ViewModelPropertyNumber name="fadeT" id="0:209"/>
         <ViewModelPropertyNumber name="chorusTotal" id="0:210"/>
         <ViewModelPropertyNumber name="hintMode" id="0:211"/>
+        <ViewModelPropertyNumber name="beatsPerBar" id="0:212"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
             <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
@@ -170,6 +171,7 @@
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:209" id="0:229"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:210" id="0:230"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:211" id="0:231"/>
+            <ViewModelInstanceNumber propertyValue="4" viewModelPropertyId="0:212" id="0:232"/>
         </ViewModelInstance>
     </ViewModel>
 
