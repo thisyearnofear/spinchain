@@ -13,5 +13,7 @@ These outrank any brief, critic or agent preference. Add new ones with the date 
 | Dec 11 | Editor work is done through the owner's logged-in browser session. | "you can open the editor in ego browser ... and get started" |
 | Dec 11 | ElevenLabs music and audio features may be used. | "research their latest music api + music features which we can leverage" |
 | Dec 11 | Approved: CLI update, Realm review spike, temporary audio test page, committing the work to git. | "go ahead and do those other steps too all good with me" |
+| Dec 11 | Handwork is described truthfully from `PROVENANCE.md`: what an agent made in the editor is stated as such, and the owner adds their own passes to the hero pieces. | "happy to go with your recommended approach on 3" |
+| Dec 11 | Test publishing from the editor before deciding on a plan upgrade. | "test publisheing from editor" |
 
-Open, not yet decided by the owner: the title ("Dawn Chorus" is a working title); how handwork is described in the submission; whether a composer joins.
+Open, not yet decided by the owner: the title ("Dawn Chorus" is a working title); whether a composer joins; whether to upgrade the Rive Workspace (Cadet recommended).
