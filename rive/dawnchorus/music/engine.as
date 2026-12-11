@@ -2,11 +2,13 @@ import { AudioProcessor, AudioStreamReader } from "rive/audio";
 import { Snapshot } from "rive/shared";
 
 // The whole mix lives in this processor: one AudioStreamReader per stem
-// (contract: [sky, lead, musician 0, musician 1, ...]), per-stem gains, and a
+// (contract: [sky, musician 0, musician 1, ...]), per-stem gains, and a
 // clock counted in frames actually consumed so it is locked to the audio
 // played. Main lane reads EngineState; it writes targets through EngineKnobs.
 
-// Stem slot order in `readers`: 0 sky pad, 1 lead, 2 + i musician i.
+// Stem slot order in `readers`: 0 sky pad, 1 + i musician i. The lead is
+// not a stem: it is synthesised live from the trigger knobs, so a hit causes
+// the sound and a miss is silence.
 export class EngineKnobs {
     sky: f64 = 0.9;
     lead: f64 = 1.0;
@@ -27,6 +29,20 @@ export class EngineKnobs {
     // clickFrames = beat length in output frames.
     click: f64 = 0;
     clickFrames: f64 = 0;
+    // Live lead synth: the road is the score, so the melody is not a stem —
+    // every judged hit sounds its pitch here. The game increments the seq,
+    // writing pitch (midi), velocity and length (seconds) alongside; two
+    // slots cover a chord struck in one frame. voice picks the timbre
+    // (0 warm bell, 1 music box, 2 soft brass) once per song.
+    seqA: f64 = 0;
+    pitchA: f64 = 0;
+    velA: f64 = 0;
+    lenA: f64 = 0;
+    seqB: f64 = 0;
+    pitchB: f64 = 0;
+    velB: f64 = 0;
+    lenB: f64 = 0;
+    voice: f64 = 0;
 
     musicianTarget(i: i32): f64 {
         if (i == 0) return this.m0;
@@ -67,6 +83,8 @@ export class EngineArgs {
 }
 
 const MAX_STEMS = 8;
+const SYNTH_VOICES = 8;
+const SYNTH_PARTIALS = 5;
 const RAMP_SECONDS = 0.03; // 30 ms gain ramps: no clicks
 const CLICK_SECONDS = 0.008;
 const CLICK_HZ = 2350;
@@ -110,6 +128,21 @@ export class Engine extends AudioProcessor<EngineArgs> {
     drained: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
     barIndex: i64 = -1;
     pausedNow: bool = false;
+    // Lead synth voices (round-robin polyphony).
+    synthOn: StaticArray<bool> = new StaticArray<bool>(SYNTH_VOICES);
+    synthFreq: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES);
+    synthAge: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES);
+    synthVel: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES);
+    synthLen: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES);
+    synthKind: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES);
+    synthDetune: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES);
+    synthPhase: StaticArray<f64> = new StaticArray<f64>(SYNTH_VOICES * SYNTH_PARTIALS);
+    synthNext: i32 = 0;
+    lastSeqA: f64 = 0;
+    lastSeqB: f64 = 0;
+    voiceKind: f64 = 0;
+    noiseSeed: u32 = 22222;
+
     resumeLeft: f64 = 0; // output frames of count-in clicks before stems resume
     clickPos: f64 = 0;   // output frames until the next click
     clickEnv: f64 = 0;   // click tail samples still ringing
@@ -124,7 +157,7 @@ export class Engine extends AudioProcessor<EngineArgs> {
         this.targets = new EngineKnobs();
         for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
             this.scratch.push(new StaticArray<f32>(maxFrames * channels));
-            this.gains[i] = i == 0 ? 0.9 : i == 1 ? 1.0 : 0.0;
+            this.gains[i] = i == 0 ? 0.9 : 0.0;
         }
         this.out.state = 1;
         this.out.sampleRate = sampleRate;
@@ -133,6 +166,125 @@ export class Engine extends AudioProcessor<EngineArgs> {
 
     rampStep(): f64 {
         return 1 / Math.max(1, RAMP_SECONDS * this.sampleRate);
+    }
+
+    // The player's instrument. Additive voices whose partials, decays and
+    // attack shape the per-route timbre; a strike transient of noise at the
+    // head; every voice detuned a fraction of a percent so repeated notes
+    // shimmer instead of stacking.
+    startVoice(pitch: f64, vel: f64, len: f64): void {
+        let slot = this.synthNext;
+        this.synthNext = (this.synthNext + 1) % SYNTH_VOICES;
+        this.synthOn[slot] = true;
+        this.synthFreq[slot] = 440.0 * Math.pow(2, (pitch - 69) / 12);
+        this.synthAge[slot] = 0;
+        this.synthVel[slot] = vel;
+        this.synthLen[slot] = len;
+        this.synthKind[slot] = this.voiceKind;
+        this.noiseSeed = this.noiseSeed * 1664525 + 1013904223;
+        this.synthDetune[slot] = 1.0 + ((<f64>(this.noiseSeed % 1000) / 1000) - 0.5) * 0.008;
+        for (let p = 0; p < SYNTH_PARTIALS; p++) {
+            this.synthPhase[slot * SYNTH_PARTIALS + p] = 0;
+        }
+    }
+
+    partialSpec(kind: i32, index: i32): f64 {
+        // ratio in the low three bits of the index lookup; tables per voice.
+        // bell: inharmonic 2.76/5.4; music box: high metallic; brass: harmonic.
+        if (kind == 1) {
+            const r = [1.0, 3.99, 9.17, 15.6, 0.0];
+            return r[index];
+        }
+        if (kind == 2) {
+            const r = [1.0, 2.0, 3.0, 4.0, 5.0];
+            return r[index];
+        }
+        const r = [1.0, 2.76, 5.4, 0.0, 0.0];
+        return r[index];
+    }
+
+    partialAmp(kind: i32, index: i32): f64 {
+        if (kind == 1) {
+            const a = [1.0, 0.32, 0.15, 0.05, 0.0];
+            return a[index];
+        }
+        if (kind == 2) {
+            const a = [1.0, 0.55, 0.34, 0.2, 0.11];
+            return a[index];
+        }
+        const a = [1.0, 0.42, 0.16, 0.0, 0.0];
+        return a[index];
+    }
+
+    partialDecay(kind: i32, index: i32): f64 {
+        if (kind == 1) {
+            const d = [2.4, 1.1, 0.5, 0.2, 1.0];
+            return d[index];
+        }
+        if (kind == 2) {
+            const d = [0.9, 0.7, 0.55, 0.45, 0.4];
+            return d[index];
+        }
+        const d = [1.5, 0.6, 0.25, 1.0, 1.0];
+        return d[index];
+    }
+
+    synthFrame(): f64 {
+        let sample = 0.0;
+        let invRate = 1 / this.sampleRate;
+        for (let v = 0; v < SYNTH_VOICES; v++) {
+            if (!this.synthOn[v]) {
+                continue;
+            }
+            let age = this.synthAge[v];
+            let kind = <i32>this.synthKind[v];
+            let len = this.synthLen[v];
+            // Brass holds for the note length then releases over 70 ms; the
+            // percussive voices ring their natural decay regardless.
+            var tail = 1.0;
+            if (kind == 2) {
+                if (age > len) {
+                    let rel = (age - len) / 0.07;
+                    if (rel >= 1) {
+                        this.synthOn[v] = false;
+                        continue;
+                    }
+                    tail = 1 - rel;
+                }
+            } else if (age > 3.0) {
+                this.synthOn[v] = false;
+                continue;
+            }
+            // Attack: bells are near-instant, brass swells over 25 ms.
+            let attack = kind == 2 ? 0.025 : 0.002;
+            var env = age < attack ? age / attack : 1.0;
+            let freq = this.synthFreq[v] * this.synthDetune[v];
+            var voice = 0.0;
+            for (let p = 0; p < SYNTH_PARTIALS; p++) {
+                let ratio = this.partialSpec(kind, p);
+                if (ratio <= 0) {
+                    continue;
+                }
+                let idx = v * SYNTH_PARTIALS + p;
+                let decay = this.partialDecay(kind, p);
+                let amp = this.partialAmp(kind, p) * Math.exp(-age / decay);
+                voice += amp * Math.sin(this.synthPhase[idx]);
+                this.synthPhase[idx] += 6.2831853 * freq * ratio * invRate;
+                if (this.synthPhase[idx] > 6.2831853) {
+                    this.synthPhase[idx] -= 6.2831853;
+                }
+            }
+            // Strike transient: a few ms of noise at the head.
+            if (age < 0.006) {
+                this.noiseSeed = this.noiseSeed * 1664525 + 1013904223;
+                let noise = (<f64>(this.noiseSeed % 2000) / 1000 - 1.0);
+                let nenv = 1 - age / 0.006;
+                voice += noise * nenv * (kind == 1 ? 0.30 : kind == 2 ? 0.08 : 0.22);
+            }
+            sample += voice * env * tail * this.synthVel[v] * 0.34;
+            this.synthAge[v] = age + invRate;
+        }
+        return sample;
     }
 
     // Frames every reader can supply right now, floored across stems. Uses the
@@ -184,29 +336,42 @@ export class Engine extends AudioProcessor<EngineArgs> {
         if (this.knobs != null) {
             this.knobs.latestInto(this.targets);
         }
-        // Sky and lead take their targets at once; musician stems wait for
-        // the next bar line (applyBarTargets moves them into effTarget).
+        // New lead triggers: a voice for every seq we have not sounded.
+        if (this.targets.seqA != this.lastSeqA) {
+            this.lastSeqA = this.targets.seqA;
+            if (this.targets.pitchA > 0) {
+                this.startVoice(this.targets.pitchA, this.targets.velA, this.targets.lenA);
+            }
+        }
+        if (this.targets.seqB != this.lastSeqB) {
+            this.lastSeqB = this.targets.seqB;
+            if (this.targets.pitchB > 0) {
+                this.startVoice(this.targets.pitchB, this.targets.velB, this.targets.lenB);
+            }
+        }
+        this.voiceKind = this.targets.voice;
+        // Sky takes its target at once; musician stems wait for the next bar
+        // line (applyBarTargets moves them into effTarget).
         this.effTarget[0] = this.targets.sky;
-        this.effTarget[1] = this.targets.lead;
     }
 
     applyBarTargets(): void {
         if (this.targets.barFrames <= 0) {
-            for (let i = 2; i < this.readers.length && i < MAX_STEMS; i++) {
-                this.effTarget[i] = this.targets.musicianTarget(i - 2);
+            for (let i = 1; i < this.readers.length && i < MAX_STEMS; i++) {
+                this.effTarget[i] = this.targets.musicianTarget(i - 1);
             }
             return;
         }
         let bar = <i64>Math.floor(this.songFrames / this.targets.barFrames);
         if (this.barIndex < 0) {
             this.barIndex = bar;
-            for (let i = 2; i < this.readers.length && i < MAX_STEMS; i++) {
-                this.effTarget[i] = this.targets.musicianTarget(i - 2);
+            for (let i = 1; i < this.readers.length && i < MAX_STEMS; i++) {
+                this.effTarget[i] = this.targets.musicianTarget(i - 1);
             }
         } else if (bar != this.barIndex) {
             this.barIndex = bar;
-            for (let i = 2; i < this.readers.length && i < MAX_STEMS; i++) {
-                this.effTarget[i] = this.targets.musicianTarget(i - 2);
+            for (let i = 1; i < this.readers.length && i < MAX_STEMS; i++) {
+                this.effTarget[i] = this.targets.musicianTarget(i - 1);
             }
         }
     }
@@ -316,12 +481,13 @@ export class Engine extends AudioProcessor<EngineArgs> {
                 for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
                     this.gains[i] += (this.effTarget[i] - this.gains[i]) * step;
                 }
+                let synth = this.synthFrame();
                 for (let c = 0; c < this.channels; c++) {
                     let sample = 0.0;
                     for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
                         sample += this.scratch[i][f * this.channels + c] * this.gains[i];
                     }
-                    out[f * this.channels + c] = limit(sample * MASTER);
+                    out[f * this.channels + c] = limit((sample + synth) * MASTER);
                 }
             }
             this.songFrames += frames;

@@ -146,6 +146,12 @@ export class GameCore extends Layout {
     wakeOrder: StaticArray<i32> = new StaticArray<i32>(MAX_MUSICIANS);
     nextWakeOrder: i32 = 0;
     leadDucked: bool = false;
+    trigSeq: i32 = 0;
+    trigSlot: i32 = 0;
+    flourishPitch: Array<f64> = [];
+    flourishAt: Array<f64> = [];
+    pitchAtTick: Array<i32> = [];
+    pitchValues: Array<Array<i32>> = [];
     medals: i32 = 0;
     progressValue: f64 = 0;
     dawnValue: f64 = 0;
@@ -349,12 +355,26 @@ export class GameCore extends Layout {
             // whose every tick a chart note shares (the checker proves it).
             let phraseAt: Array<i32> = [];
             let phraseOf: Array<i32> = [];
+            this.pitchAtTick = [];
+            this.pitchValues = [];
             if (this.song != null) {
                 for (let i = 0; i < this.song!.lead.length; i++) {
                     let note = this.song!.lead[i];
                     if (phraseAt.indexOf(note.t) < 0) {
                         phraseAt.push(note.t);
                         phraseOf.push(note.phrase);
+                    }
+                    // Every chart tick is a lead tick (the checker proves
+                    // it): the hit sounds this pitch. Chords sort ascending
+                    // and the lane indexes in, keys following pitch.
+                    let at2 = this.pitchAtTick.indexOf(note.t);
+                    if (at2 < 0) {
+                        this.pitchAtTick.push(note.t);
+                        this.pitchValues.push([note.pitch]);
+                    } else {
+                        let arr = this.pitchValues[at2];
+                        arr.push(note.pitch);
+                        arr.sort();
                     }
                 }
             }
@@ -390,6 +410,8 @@ export class GameCore extends Layout {
         }
         this.phraseHit = [];
         this.phraseDone = [];
+        this.flourishPitch = [];
+        this.flourishAt = [];
         for (let i = 0; i < this.phraseIds.length; i++) {
             this.phraseHit.push(0);
             this.phraseDone.push(false);
@@ -468,7 +490,6 @@ export class GameCore extends Layout {
 
     publishKnobs(): void {
         this.knobValues.sky = 0.9;
-        this.knobValues.lead = this.leadDucked ? LEAD_DUCK : 1.0;
         for (let i = 0; i < MAX_MUSICIANS; i++) {
             this.knobValues.setMusician(i, this.awake[i] ? 1.0 : 0.0);
         }
@@ -551,9 +572,46 @@ export class GameCore extends Layout {
                 }
                 this.awake[i] = true;
                 this.wakeOrder[i] = this.nextWakeOrder++;
+                this.queueFlourish();
             }
         }
         this.publishKnobs();
+    }
+
+    // A musician joining is a musical event: a three-note shimmer answers
+    // the clean phrase at once (octave and fifth above the next melody
+    // note, always consonant), and the stem itself enters at the next bar
+    // line — the band joining on the downbeat.
+    queueFlourish(): void {
+        let pitch = 81.0;
+        let seconds = this.clockSeconds();
+        // Root it on the next unjudged lead pitch when there is one.
+        for (let i = 0; i < this.hits.length; i++) {
+            if (!this.hits[i].judged) {
+                let at = this.pitchAtTick.indexOf(this.hits[i].t);
+                if (at >= 0) {
+                    pitch = <f64>this.pitchValues[at][0];
+                }
+                break;
+            }
+        }
+        for (let k = 0; k < 3; k++) {
+            this.flourishPitch.push(pitch + (k == 0 ? 12 : k == 1 ? 19 : 24));
+            this.flourishAt.push(seconds + 0.09 * (k + 1));
+        }
+    }
+
+    fireDueFlourish(): void {
+        if (this.flourishAt.length == 0) {
+            return;
+        }
+        let seconds = this.clockSeconds();
+        while (this.flourishAt.length > 0 && this.flourishAt[0] <= seconds) {
+            let pitch = this.flourishPitch[0];
+            this.flourishPitch.splice(0, 1);
+            this.flourishAt.splice(0, 1);
+            this.fireTrigger(pitch, 0.5, 0.6);
+        }
     }
 
     noteJudged(hit: Hit): void {
@@ -932,6 +990,10 @@ export class GameCore extends Layout {
         let args = new EngineArgs();
         for (let i = 0; i < this.song!.stems.length && i < MAX_STEM_SLOTS; i++) {
             let name = this.song!.stems[i].name;
+            // The lead is no longer a stem: the synth plays it live.
+            if (name.length >= 5 && name.substring(name.length - 5) == "_lead") {
+                continue;
+            }
             let source = this.ctx != null ? this.ctx!.audio(name) : null;
             if (source == null) {
                 if (this.ctx != null) {
@@ -950,6 +1012,7 @@ export class GameCore extends Layout {
         }
         this.knobValues.barFrames =
             (this.song!.beatsPerBar * 60 / this.song!.bpm) * rate;
+        this.knobValues.voice = this.routeId == 2 ? 1 : this.routeId == 3 ? 2 : 0;
         this.publishKnobs();
         args.knobs = this.knobs;
         args.state = this.snapshot;
@@ -1106,17 +1169,42 @@ export class GameCore extends Layout {
                 this.howtoStreak = 0;
             }
         }
-        // The lead stem ducks on a miss and comes back on the next hit.
-        if (grade == 3) {
-            if (!this.leadDucked) {
-                this.leadDucked = true;
-                this.publishKnobs();
-            }
-        } else if (this.leadDucked) {
-            this.leadDucked = false;
-            this.publishKnobs();
+        // The lead is the player's instrument: a hit sounds its pitch now.
+        // Perfect rings full, lesser grades softer; a miss is simply silence
+        // where the melody should be.
+        if (grade <= 2) {
+            this.fireLead(hit, grade);
         }
         this.noteJudged(hit);
+    }
+
+    fireLead(hit: Hit, grade: i32): void {
+        let pitch = 69;
+        let at = this.pitchAtTick.indexOf(hit.t);
+        if (at >= 0) {
+            let arr = this.pitchValues[at];
+            pitch = arr[<i32>Math.min(<f64>hit.lane, <f64>(arr.length - 1))];
+        }
+        let vel = grade == 0 ? 1.0 : grade == 1 ? 0.85 : 0.68;
+        let lenSec = Math.max(0.2, <f64>hit.len / this.ticksPerSecond());
+        this.fireTrigger(<f64>pitch, vel, lenSec);
+    }
+
+    fireTrigger(pitch: f64, vel: f64, lenSec: f64): void {
+        this.trigSeq++;
+        this.trigSlot = 1 - this.trigSlot;
+        if (this.trigSlot == 0) {
+            this.knobValues.seqA = this.trigSeq;
+            this.knobValues.pitchA = pitch;
+            this.knobValues.velA = vel;
+            this.knobValues.lenA = lenSec;
+        } else {
+            this.knobValues.seqB = this.trigSeq;
+            this.knobValues.pitchB = pitch;
+            this.knobValues.velB = vel;
+            this.knobValues.lenB = lenSec;
+        }
+        this.knobs.publish(this.knobValues);
     }
 
     press(lane: i32): void {
@@ -1458,6 +1546,7 @@ export class GameCore extends Layout {
         if (this.screen == 4 || this.screen == 5 || this.screen == 6) {
             this.runAutopilot();
             this.judgeMisses();
+            this.fireDueFlourish();
             this.fillBoard();
             if (!this.finished && this.song != null
                 && this.clockSeconds() >= this.song!.seconds() + 0.5) {
