@@ -117,6 +117,9 @@
         <ViewModelPropertyNumber name="chorusTotal" id="0:210"/>
         <ViewModelPropertyNumber name="hintMode" id="0:211"/>
         <ViewModelPropertyNumber name="beatsPerBar" id="0:212"/>
+        <ViewModelPropertyNumber name="unlocked2" id="0:213"/>
+        <ViewModelPropertyNumber name="unlocked3" id="0:214"/>
+        <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
         <ViewModelInstance exports="true" name="Instance" id="0:110">
             <ViewModelInstanceEnum propertyValue="0:102" viewModelPropertyId="0:120" id="0:160"/>
@@ -172,15 +175,30 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:210" id="0:230"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:211" id="0:231"/>
             <ViewModelInstanceNumber propertyValue="4" viewModelPropertyId="0:212" id="0:232"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:213" id="0:233"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:214" id="0:234"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:215" id="0:235"/>
         </ViewModelInstance>
     </ViewModel>
 
     <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
-    <AudioAsset file="music/mix/r1-first-light.mp3" name="mix" id="0:811"/>
+    <AudioAsset file="music/mix/r1-first-light.mp3" name="mix1" id="0:811"/>
     <AudioAsset file="music/audio/r1_sky.mp3" name="r1_sky" id="0:812"/>
     <AudioAsset file="music/audio/r1_lead.mp3" name="r1_lead" id="0:813"/>
     <AudioAsset file="music/audio/r1_drums.mp3" name="r1_drums" id="0:814"/>
     <AudioAsset file="music/audio/r1_bass.mp3" name="r1_bass" id="0:815"/>
+    <AudioAsset file="music/mix/r2-tailwind.mp3" name="mix2" id="0:816"/>
+    <AudioAsset file="music/audio/r2_sky.mp3" name="r2_sky" id="0:817"/>
+    <AudioAsset file="music/audio/r2_lead.mp3" name="r2_lead" id="0:818"/>
+    <AudioAsset file="music/audio/r2_drums.mp3" name="r2_drums" id="0:819"/>
+    <AudioAsset file="music/audio/r2_bass.mp3" name="r2_bass" id="0:820"/>
+    <AudioAsset file="music/audio/r2_guitar.mp3" name="r2_guitar" id="0:821"/>
+    <AudioAsset file="music/audio/r2_piano.mp3" name="r2_piano" id="0:822"/>
+    <AudioAsset file="music/mix/r3-stormbreak.mp3" name="mix3" id="0:823"/>
+    <AudioAsset file="music/audio/r3_sky.mp3" name="r3_sky" id="0:824"/>
+    <AudioAsset file="music/audio/r3_lead.mp3" name="r3_lead" id="0:825"/>
+    <AudioAsset file="music/audio/r3_drums.mp3" name="r3_drums" id="0:826"/>
+    <AudioAsset file="music/audio/r3_bass.mp3" name="r3_bass" id="0:827"/>
     <FontAsset file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
     <BlobAsset file="world/cloud-tower.cwm" name="cloud-tower" id="0:3011"/>
     <BlobAsset file="world/cloud-sea.cwm" name="cloud-sea" id="0:3012"/>

@@ -21,6 +21,10 @@ by hand in the Rive Editor.
 | `music/mix/r1-first-light.mp3` | `tools/render-mix.mjs`: lead 1.0 + sky 0.9 + drums 1.0 + bass 1.0, peak-capped −1 dBFS |
 | `music/songs/r1-first-light.song.json` | Compiled by `tools/compose.mjs` from the score (`music/scores/r1-first-light.score.mjs`) |
 | `music/songs.bin` | Compiled by `tools/songpack.mjs` from `music/songs/*.song.json` and the Tools charts |
+| `music/audio/r2_sky.mp3`, `r2_drums.mp3`, `r2_bass.mp3`, `r2_guitar.mp3`, `r2_piano.mp3`, `r3_sky.mp3`, `r3_drums.mp3`, `r3_bass.mp3` | Eleven Music `music_v2_5` generation, stem-separated; see `music/GENERATIONS.md` |
+| `music/audio/r2_lead.mp3`, `r3_lead.mp3` | Synthesised by `tools/render-mix.mjs` from the route scores (music-box voice for Tailwind, muted trumpet for Stormbreak) |
+| `music/mix/r2-tailwind.mp3`, `music/mix/r3-stormbreak.mp3` | `tools/render-mix.mjs` fallback mixes, peak-capped −1 dBFS |
+| `music/songs/r2-tailwind.song.json`, `music/songs/r3-stormbreak.song.json` | Compiled by `tools/compose.mjs` from the scores in `build/lead-work/dc/music/work2` |
 | `tools/web/` browser harness | Copied from `rive/spikes/s2-song-clock/web/` and adapted |
 | `site/` production staging | Assembled by copying the preview build, vendored runtime and page from `tools/web/` |
 

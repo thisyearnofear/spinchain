@@ -1,0 +1,25 @@
+{
+  "model_id": "music_v2_5",
+  "composition_plan": {
+    "chunks": [
+      { "text": "[Intro]", "duration_ms": 7742,
+        "positive_styles": ["instrumental", "124 BPM", "D minor", "nu-disco french house", "warm filtered synth pad chords only", "airy and bright", "morning light above the clouds", "steady tempo from the first beat", "great production quality"],
+        "negative_styles": ["vocals", "lead melody", "drums", "bass", "tempo changes", "rubato"], "context_adherence": "high" },
+      { "text": "[Verse 1]", "duration_ms": 15484,
+        "positive_styles": ["124 BPM", "D minor", "round funky electric bass guitar groove enters on the first downbeat", "pads sustained", "no drums yet", "light and playful"],
+        "negative_styles": ["vocals", "lead melody", "drums", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Verse 2]", "duration_ms": 15484,
+        "positive_styles": ["124 BPM", "D minor", "tight four-on-the-floor disco kick with crisp offbeat hi-hats enters on the first downbeat", "funky bass continues", "pads sustained", "building momentum"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Build]", "duration_ms": 7742,
+        "positive_styles": ["124 BPM", "D minor", "clean funky rhythm electric guitar chops enter", "claps on two and four", "filter opening", "rising energy"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Chorus]", "duration_ms": 23226,
+        "positive_styles": ["124 BPM", "D minor", "full arrangement peak", "bright acoustic piano chord stabs", "funky rhythm guitar", "driving disco drums", "sidechained pads", "joyful tailwind feeling", "wide polished mix"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Outro]", "duration_ms": 7742,
+        "positive_styles": ["124 BPM", "D minor", "drums drop out", "final sustained chord resolving to D minor", "soft landing"],
+        "negative_styles": ["vocals", "lead melody"], "context_adherence": "high" }
+    ]
+  }
+}

@@ -18,6 +18,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3,
 } from "./buttons";
 
 const CORNER: f64 = 0.5523;
@@ -93,6 +94,10 @@ export class Hud extends Layout {
     pChorusTotal: PropertyNumber? = null;
     pProgress: PropertyNumber? = null;
     pOffset: PropertyNumber? = null;
+    pRouteId: PropertyNumber? = null;
+    pUnlocked2: PropertyNumber? = null;
+    pUnlocked3: PropertyNumber? = null;
+    pRoutesInfo: PropertyString? = null;
     pAwake: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(6);
 
     font: Font? = null;
@@ -136,6 +141,10 @@ export class Hud extends Layout {
     medalLabels: Array<Text> = [new Text(), new Text(), new Text()];
     caps: Array<Text> = [new Text(), new Text(), new Text()];
     lockNote: Text = new Text();
+    routeCaps: Array<Text> = [];
+    routeDetails: Array<Text> = [];
+    lastSongName: string = "";
+    lastSongInfo: string = "";
     resultsSub: Text = new Text();
 
     // One shaped label per button id.
@@ -157,6 +166,7 @@ export class Hud extends Layout {
     btnStyle: TextRunStyle? = null;
     capStyle: TextRunStyle? = null;
     bigValueStyle: TextRunStyle? = null;
+    cardStyle: TextRunStyle? = null;
 
     lastScore: string = "";
     lastStreak: string = "";
@@ -209,6 +219,10 @@ export class Hud extends Layout {
             this.pChorusTotal = vm.getNumber("chorusTotal");
             this.pProgress = vm.getNumber("progress");
             this.pOffset = vm.getNumber("audioOffsetMs");
+            this.pRouteId = vm.getNumber("routeId");
+            this.pUnlocked2 = vm.getNumber("unlocked2");
+            this.pUnlocked3 = vm.getNumber("unlocked3");
+            this.pRoutesInfo = vm.getString("routesInfo");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.pAwake[i] = vm.getNumber(awakeNames[i]);
@@ -252,9 +266,14 @@ export class Hud extends Layout {
         this.btnStyle = this.style(15, this.pale, 0.6);
         this.capStyle = this.style(11, this.faint, 0.4);
         this.bigValueStyle = this.style(30, this.accent, 0.5);
+        this.cardStyle = this.style(11, this.pale, 0.8);
 
         for (let i = 0; i < 64; i++) {
             this.btnLabels[i] = new Text();
+        }
+        for (let i = 0; i < 3; i++) {
+            this.routeCaps.push(new Text());
+            this.routeDetails.push(new Text());
         }
 
         context.log("dawnchorus ui ready");
@@ -431,27 +450,94 @@ export class Hud extends Layout {
     }
 
     // The levels screen: route card + three level buttons + howto/sync.
+    // routesInfo packs every route as "title|bpm|m:ss;title|bpm|m:ss;...".
+    routeInfo(index: i32, part: i32): string {
+        let info = this.pRoutesInfo != null ? this.pRoutesInfo!.value : "";
+        if (info.length == 0) {
+            return index == 0 ? (part == 0 ? "First Light" : part == 1 ? "112" : "1:17") : "";
+        }
+        let entries = info.split(";");
+        if (index < 0 || index >= entries.length) {
+            return "";
+        }
+        let parts = entries[index].split("|");
+        return part < parts.length ? parts[part] : "";
+    }
+
     drawLevels(renderer: Renderer, alpha: f64, live: bool): void {
         let w = this.width;
         let h = this.height;
         let cx = w * 0.5;
         let top = h * 0.14;
 
-        if (this.songName.isEmpty) {
-            this.songName.append("FIRST LIGHT", this.titleStyle!);
+        let route = this.pRouteId != null ? <i32>this.pRouteId!.value : 1;
+        let title = this.routeInfo(route - 1, 0);
+        if (title.length == 0) {
+            title = "First Light";
         }
+        let upper = title.toUpperCase();
+        this.lastSongName = this.set(this.songName, upper, this.lastSongName, this.titleStyle!);
         this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
         this.drawAt(renderer, this.songName, cx, top, true);
-        if (this.songInfo.isEmpty) {
-            this.songInfo.append("route 1 · 1:17 · 112 bpm", this.subStyle!);
-        }
+        let infoText = "route " + (<i64>route).toString() + " · " + this.routeInfo(route - 1, 2)
+            + " · " + this.routeInfo(route - 1, 1) + " bpm";
+        this.lastSongInfo = this.set(this.songInfo, infoText, this.lastSongInfo, this.subStyle!);
         this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
         this.drawAt(renderer, this.songInfo, cx, top + 52, true);
 
         let keypad = this.pKeypadSeen != null && this.pKeypadSeen!.value;
+        let unlock2 = this.pUnlocked2 != null && this.pUnlocked2!.value > 0.5;
+        let unlock3 = this.pUnlocked3 != null && this.pUnlocked3!.value > 0.5;
         let cardW = Math.min(w * 0.82, 480);
         let left = cx - cardW * 0.5;
-        let y = Math.max(h * 0.30, h * 0.14 + 78);
+        let cardsY = Math.max(h * 0.24, h * 0.14 + 64);
+        let routeH = Math.max(40, Math.min(62, h * 0.075));
+        let routeGap = Math.min(10, cardW * 0.03);
+        let routeW = (cardW - routeGap * 2) / 3;
+
+        // The route row: three cards, the picked one lit, locked ones dimmed
+        // with what unlocks them.
+        let routeIds = [BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3];
+        for (let i = 0; i < 3; i++) {
+            let open = i == 0 || (i == 1 && unlock2) || (i == 2 && unlock3);
+            let picked = route == i + 1;
+            let x = left + <f64>i * (routeW + routeGap);
+            if (live) {
+                buttons().push(routeIds[i], x, cardsY, routeW, routeH, open);
+            }
+            this.rect.reset();
+            roundRect(this.rect, x, cardsY, routeW, routeH, Math.min(10, routeH * 0.3));
+            if (picked) {
+                this.btnFill.color = Color.rgba(64, 44, 88, <i32>(220 * alpha));
+            } else {
+                this.btnFill.color = open
+                    ? Color.rgba(30, 22, 52, <i32>(170 * alpha))
+                    : Color.rgba(18, 15, 32, <i32>(140 * alpha));
+            }
+            renderer.drawPath(this.rect, this.btnFill);
+            this.btnEdge.color = picked
+                ? Color.rgba(255, 205, 130, <i32>(200 * alpha))
+                : Color.rgba(255, 217, 160, <i32>((open ? 60 : 24) * alpha));
+            renderer.drawPath(this.rect, this.btnEdge);
+
+            let cardTitle = this.routeInfo(i, 0);
+            if (this.routeCaps[i].isEmpty && cardTitle.length > 0) {
+                this.routeCaps[i].append(cardTitle.toUpperCase(), this.cardStyle!);
+            }
+            let textAlpha = open ? (picked ? 235 : 150) : 60;
+            this.pale.color = Color.rgba(255, 232, 198, <i32>(textAlpha * alpha));
+            this.drawAt(renderer, this.routeCaps[i], x + routeW * 0.5, cardsY + routeH * 0.16, true);
+            let detail = open
+                ? this.routeInfo(i, 1) + " · " + this.routeInfo(i, 2)
+                : (i == 1 ? "finish route 1" : "finish route 2");
+            if (this.routeDetails[i].isEmpty && detail.length > 0) {
+                this.routeDetails[i].append(detail, this.capStyle!);
+            }
+            this.faint.color = Color.rgba(255, 232, 198, <i32>((open ? 110 : 70) * alpha));
+            this.drawAt(renderer, this.routeDetails[i], x + routeW * 0.5, cardsY + routeH * 0.58, true);
+        }
+
+        let y = cardsY + routeH + Math.min(14, h * 0.02) * 1.5;
         let rowH = Math.max(42, Math.min(64, h * 0.088));
         let gap = Math.min(14, h * 0.02);
 

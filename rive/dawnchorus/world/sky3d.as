@@ -375,6 +375,8 @@ export class Sky extends Layout {
     dawnProp: PropertyNumber? = null;
     beatProp: PropertyNumber? = null;
     startedProp: PropertyBoolean? = null;
+    routeProp: PropertyNumber? = null;
+    route: f64 = 1;
 
     override init(context: Context): bool {
         if (this.booted) {
@@ -412,9 +414,48 @@ export class Sky extends Layout {
             this.dawnProp = vm.getNumber("dawn");
             this.beatProp = vm.getNumber("beatPhase");
             this.startedProp = vm.getBoolean("started");
+            this.routeProp = vm.getNumber("routeId");
         }
         context.log("sky3d: booting");
         return true;
+    }
+
+    // Cloud tints follow the route: Tailwind's morning is brighter and
+    // warmer, Stormbreak's bases darker and cooler (contract: no new
+    // geometry, the palette carries the route).
+    applyRoutePalette(): void {
+        let r = this.route;
+        if (r > 1.5 && r < 2.5) {
+            this.cloudTower.colorR = 0.90;
+            this.cloudTower.colorG = 0.94;
+            this.cloudTower.colorB = 1.02;
+            this.cloudSea.colorR = 0.84;
+            this.cloudSea.colorG = 0.90;
+            this.cloudSea.colorB = 1.0;
+            this.cloudIsland.colorR = 0.92;
+            this.cloudIsland.colorG = 0.96;
+            this.cloudIsland.colorB = 1.02;
+        } else if (r >= 2.5) {
+            this.cloudTower.colorR = 0.62;
+            this.cloudTower.colorG = 0.66;
+            this.cloudTower.colorB = 0.84;
+            this.cloudSea.colorR = 0.56;
+            this.cloudSea.colorG = 0.62;
+            this.cloudSea.colorB = 0.80;
+            this.cloudIsland.colorR = 0.64;
+            this.cloudIsland.colorG = 0.68;
+            this.cloudIsland.colorB = 0.84;
+        } else {
+            this.cloudTower.colorR = 0.82;
+            this.cloudTower.colorG = 0.87;
+            this.cloudTower.colorB = 1.0;
+            this.cloudSea.colorR = 0.76;
+            this.cloudSea.colorG = 0.83;
+            this.cloudSea.colorB = 0.98;
+            this.cloudIsland.colorR = 0.84;
+            this.cloudIsland.colorG = 0.89;
+            this.cloudIsland.colorB = 1.0;
+        }
     }
 
     makeCloudLayout(): void {
@@ -717,6 +758,10 @@ export class Sky extends Layout {
         if (bp != null) {
             this.beatPhase = bp.value;
         }
+        if (this.routeProp != null && this.routeProp!.value != this.route) {
+            this.route = this.routeProp!.value;
+            this.applyRoutePalette();
+        }
         let sp = this.startedProp;
         if (sp != null) {
             this.riding = sp.value;
@@ -789,7 +834,7 @@ export class Sky extends Layout {
         sf[6] = <f32>(this.height > 0 ? this.width / this.height : 1);
         sf[7] = <f32>this.focalScale;
         sf[8] = <f32>this.beatPhase;
-        sf[9] = 0;
+        sf[9] = <f32>this.route;
         sf[10] = 0;
         sf[11] = 0;
         let envUbo = this.envUbo;

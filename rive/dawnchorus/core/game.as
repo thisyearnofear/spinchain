@@ -16,6 +16,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3,
 } from "../ui/buttons";
 
 const KEY_SPACE = 32;
@@ -105,7 +106,7 @@ export class GameCore extends Layout {
     seenKeypad: bool = false;
     seenPointer: bool = false;
     seenGamepad: bool = false;
-    bestMedals: StaticArray<f64> = new StaticArray<f64>(3);
+    bestMedals: StaticArray<f64> = new StaticArray<f64>(9); // route * 3 + level
     howtoStreak: i32 = 0;
     howtoJudged: i32 = 0;
     howtoStart: f64 = 0;
@@ -189,6 +190,9 @@ export class GameCore extends Layout {
     pKeypadSeen: PropertyBoolean? = null;
     pResultsT: PropertyNumber? = null;
     pChorusTotal: PropertyNumber? = null;
+    pUnlocked2: PropertyNumber? = null;
+    pUnlocked3: PropertyNumber? = null;
+    pRoutesInfo: PropertyString? = null;
     pHintMode: PropertyNumber? = null;
     pProgress: PropertyNumber? = null;
     pDawn: PropertyNumber? = null;
@@ -239,6 +243,9 @@ export class GameCore extends Layout {
             this.pKeypadSeen = vm.getBoolean("keypadSeen");
             this.pResultsT = vm.getNumber("resultsT");
             this.pChorusTotal = vm.getNumber("chorusTotal");
+            this.pUnlocked2 = vm.getNumber("unlocked2");
+            this.pUnlocked3 = vm.getNumber("unlocked3");
+            this.pRoutesInfo = vm.getString("routesInfo");
             this.pHintMode = vm.getNumber("hintMode");
             this.pProgress = vm.getNumber("progress");
             this.pDawn = vm.getNumber("dawn");
@@ -256,11 +263,25 @@ export class GameCore extends Layout {
             context.log("core: the songs blob failed to load");
         } else {
             context.log("core: song pack loaded, " + (<i64>this.pack.songs.length).toString() + " song(s)");
+            // The routes row reads one packed string: title|bpm|m:ss per song.
+            let info = "";
+            for (let i = 0; i < this.pack.songs.length; i++) {
+                let s = this.pack.songs[i];
+                let secs = <i32>Math.round(s.seconds());
+                let mmss = (<i64>(secs / 60)).toString() + ":" + (secs % 60 < 10 ? "0" : "") + (<i64>(secs % 60)).toString();
+                if (info.length > 0) {
+                    info += ";";
+                }
+                info += s.title + "|" + (<i64>Math.round(s.bpm)).toString() + "|" + mmss;
+            }
+            if (this.pRoutesInfo != null) {
+                this.pRoutesInfo!.value = info;
+            }
         }
         this.syncSettings();
         this.song = this.songForRoute(this.routeId);
         this.loadRun();
-        this.mix = context.audio("mix");
+        this.mix = context.audio("mix1");
         if (this.mix == null) {
             context.log("core: no mix audio asset");
         }
@@ -311,6 +332,13 @@ export class GameCore extends Layout {
     loadRun(): void {
         if (this.routeId != this.loadedRoute) {
             this.song = this.songForRoute(this.routeId);
+            if (this.ctx != null) {
+                // The fallback mix is per route: mix1, mix2, mix3.
+                this.mix = this.ctx!.audio("mix" + (<i64>this.routeId).toString());
+                if (this.mix == null) {
+                    this.ctx!.log("core: no mix asset for route " + (<i64>this.routeId).toString());
+                }
+            }
         }
         this.loadedLevel = this.level;
         this.loadedRoute = this.routeId;
@@ -461,6 +489,21 @@ export class GameCore extends Layout {
         return this.song != null ? this.song!.musicians.length : 0;
     }
 
+    // A route counts as finished this visit when any of its levels carries
+    // the finish medal (bit 0). Gates the next route's unlock.
+    routeFinished(route: i32): bool {
+        if (route < 1 || route > 3) {
+            return false;
+        }
+        let base = (route - 1) * 3;
+        for (let i = 0; i < 3; i++) {
+            if ((<i32>this.bestMedals[base + i] & 1) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // A phrase ends when every chart note carrying its number is judged.
     // Clean when at least 80% were hit. Drives the chorus: clean phrases
     // count up toward wakeAtPhrase and toward waking a slept musician.
@@ -572,6 +615,33 @@ export class GameCore extends Layout {
 
     beatSeconds(): f64 {
         return this.song != null ? 60 / this.song!.bpm : 0.5;
+    }
+
+    // A route card picked on the levels screen. Locked routes log and stay.
+    pickRoute(route: i32): void {
+        if (route == 2 && !this.routeFinished(1)) {
+            if (this.ctx != null) {
+                this.ctx!.log("core: route 2 is locked");
+            }
+            return;
+        }
+        if (route == 3 && !this.routeFinished(2)) {
+            if (this.ctx != null) {
+                this.ctx!.log("core: route 3 is locked");
+            }
+            return;
+        }
+        if (route < 1 || route > 3 || route == this.routeId) {
+            return;
+        }
+        this.routeId = route;
+        if (this.pRouteId != null) {
+            this.pRouteId!.value = route;
+        }
+        this.loadRun();
+        if (this.ctx != null) {
+            this.ctx!.log("core: route " + (<i64>route).toString() + " picked");
+        }
     }
 
     startClickEngine(): void {
@@ -778,7 +848,7 @@ export class GameCore extends Layout {
     freshButtons(): ButtonList {
         let w = this.width > 0 ? this.width : 390;
         let h = this.height > 0 ? this.height : 844;
-        return buttonsFor(this.screen, w, h, this.seenKeypad || this.seenGamepad);
+        return buttonsFor(this.screen, w, h, this.seenKeypad || this.seenGamepad, this.routeFinished(1), this.routeFinished(2));
     }
 
     activateFocused(): void {
@@ -789,7 +859,13 @@ export class GameCore extends Layout {
     }
 
     activate(id: i32): void {
-        if (id == BTN_CRUISE) {
+        if (id == BTN_ROUTE1) {
+            this.pickRoute(1);
+        } else if (id == BTN_ROUTE2) {
+            this.pickRoute(2);
+        } else if (id == BTN_ROUTE3) {
+            this.pickRoute(3);
+        } else if (id == BTN_CRUISE) {
             this.pickLevel(0);
         } else if (id == BTN_RHYTHM) {
             this.pickLevel(1);
@@ -915,6 +991,24 @@ export class GameCore extends Layout {
     }
 
     updateClock(seconds: f64): void {
+        // Startup race: the fallback mix fired while the stems were still
+        // decoding, then the engine came alive. Without this branch both
+        // play together. Only recover when the engine had never rendered
+        // (hadAudioClock false): a mid-song stall keeps the fallback.
+        if (this.useFallback && !this.hadAudioClock && !this.clickEngine && this.player != null) {
+            this.snapshot.latestInto(this.latest);
+            if (this.latest.sampleRate > 0 && this.latest.songFrames > 0) {
+                if (this.sound != null) {
+                    this.sound!.stop();
+                    this.sound = null;
+                }
+                this.useFallback = false;
+                this.stallTime = 0;
+                if (this.ctx != null) {
+                    this.ctx!.log("core: engine alive after fallback, mix stopped");
+                }
+            }
+        }
         if (!this.useFallback) {
             this.snapshot.latestInto(this.latest);
             if (this.player != null && this.player!.failed != null) {
@@ -1156,8 +1250,11 @@ export class GameCore extends Layout {
         if (musicians > 0 && awake >= musicians) {
             this.medals |= 4;
         }
-        if (this.level >= 0 && this.level < 3 && this.medals > this.bestMedals[this.level]) {
-            this.bestMedals[this.level] = this.medals;
+        if (this.level >= 0 && this.level < 3 && this.routeId >= 1 && this.routeId <= 3) {
+            let slot = (this.routeId - 1) * 3 + this.level;
+            if (this.medals > this.bestMedals[slot]) {
+                this.bestMedals[slot] = this.medals;
+            }
         }
         this.setScreen(6);
         this.resultLine = (<i64>this.judged).toString() + "/" + (<i64>total).toString()
@@ -1276,14 +1373,24 @@ export class GameCore extends Layout {
         if (this.pFadeT != null) {
             this.pFadeT!.value = this.fadeT;
         }
+        let routeBase = (this.routeId - 1) * 3;
+        if (routeBase < 0 || routeBase > 6) {
+            routeBase = 0;
+        }
         if (this.pBestCruise != null) {
-            this.pBestCruise!.value = this.bestMedals[0];
+            this.pBestCruise!.value = this.bestMedals[routeBase];
         }
         if (this.pBestRhythm != null) {
-            this.pBestRhythm!.value = this.bestMedals[1];
+            this.pBestRhythm!.value = this.bestMedals[routeBase + 1];
         }
         if (this.pBestVirtuoso != null) {
-            this.pBestVirtuoso!.value = this.bestMedals[2];
+            this.pBestVirtuoso!.value = this.bestMedals[routeBase + 2];
+        }
+        if (this.pUnlocked2 != null) {
+            this.pUnlocked2!.value = this.routeFinished(1) ? 1 : 0;
+        }
+        if (this.pUnlocked3 != null) {
+            this.pUnlocked3!.value = this.routeFinished(2) ? 1 : 0;
         }
         if (this.pKeypadSeen != null) {
             this.pKeypadSeen!.value = this.seenKeypad || this.seenGamepad;

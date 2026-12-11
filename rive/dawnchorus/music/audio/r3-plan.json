@@ -1,0 +1,25 @@
+{
+  "model_id": "music_v2_5",
+  "composition_plan": {
+    "chunks": [
+      { "text": "[Intro]", "duration_ms": 7059,
+        "positive_styles": ["instrumental", "136 BPM", "E minor", "energetic melodic synthwave", "dark shimmering pad chords only", "distant thunder atmosphere", "tension before a storm", "steady tempo from the first beat", "great production quality"],
+        "negative_styles": ["vocals", "lead melody", "drums", "bass", "tempo changes", "rubato"], "context_adherence": "high" },
+      { "text": "[Verse 1]", "duration_ms": 14118,
+        "positive_styles": ["136 BPM", "E minor", "pulsing sixteenth-note analog synth bass enters on the first downbeat", "pads sustained", "no drums yet", "urgent"],
+        "negative_styles": ["vocals", "lead melody", "drums", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Verse 2]", "duration_ms": 14118,
+        "positive_styles": ["136 BPM", "E minor", "punchy four-on-the-floor kick and gated snare on two and four enter on the first downbeat", "pulsing bass continues", "driving"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Build]", "duration_ms": 7059,
+        "positive_styles": ["136 BPM", "E minor", "rising arpeggio", "snare roll build", "tension rising toward the break in the clouds"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Chorus]", "duration_ms": 28235,
+        "positive_styles": ["136 BPM", "E minor resolving to G major", "full arrangement peak", "soaring wide supersaw chords", "bright piano octaves", "driving drums", "the storm breaks into sunlight", "triumphant", "wide polished mix"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"], "context_adherence": "high" },
+      { "text": "[Outro]", "duration_ms": 7059,
+        "positive_styles": ["136 BPM", "E minor", "drums drop out", "final sustained chord", "calm after the storm"],
+        "negative_styles": ["vocals", "lead melody"], "context_adherence": "high" }
+    ]
+  }
+}

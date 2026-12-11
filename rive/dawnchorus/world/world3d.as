@@ -83,6 +83,8 @@ export class World extends Layout {
     pBeatsPerBar: PropertyNumber? = null;
     pLevel: PropertyNumber? = null;
     pHintMode: PropertyNumber? = null;
+    pRoute: PropertyNumber? = null;
+    route: f64 = 1;
     pAwake: Array<PropertyNumber?> = [];
 
     lastHitSeq: i32 = 0;
@@ -160,6 +162,7 @@ export class World extends Layout {
             this.pBeatsPerBar = vm.getNumber("beatsPerBar");
             this.pLevel = vm.getNumber("level");
             this.pHintMode = vm.getNumber("hintMode");
+            this.pRoute = vm.getNumber("routeId");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.pAwake.push(vm.getNumber(awakeNames[i]));
@@ -284,6 +287,7 @@ export class World extends Layout {
     override advance(seconds: f64): bool {
         this.beat = this.pPhase != null ? this.pPhase!.value : 0;
         this.ticks = this.pSongTicks != null ? this.pSongTicks!.value : 0;
+        this.route = this.pRoute != null ? this.pRoute!.value : 1;
         let seq = this.pHitSeq != null ? <i32>this.pHitSeq!.value : 0;
         if (seq != this.lastHitSeq) {
             this.lastHitSeq = seq;
@@ -392,7 +396,21 @@ export class World extends Layout {
         this.hazeShape.lineTo(point(w, horizonY + 18));
         this.hazeShape.lineTo(point(0, horizonY + 18));
         this.hazeShape.close();
-        this.hazePaint.color = Color.rgba(244, 177, 131, 22 + <i32>(pulse * 10));
+        // The haze carries the route's accent: peach for First Light, gold
+        // for Tailwind, a cooler lilac for Stormbreak.
+        var hr = 244;
+        var hg = 177;
+        var hb = 131;
+        if (this.route > 1.5 && this.route < 2.5) {
+            hr = 240;
+            hg = 205;
+            hb = 150;
+        } else if (this.route >= 2.5) {
+            hr = 205;
+            hg = 175;
+            hb = 200;
+        }
+        this.hazePaint.color = Color.rgba(hr, hg, hb, 22 + <i32>(pulse * 10));
         renderer.drawPath(this.hazeShape, this.hazePaint);
     }
 

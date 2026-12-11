@@ -88,17 +88,33 @@ fn corridorKeep(uv: vec2f) -> f32 {
 
 fn skyColor(rd: vec3f, sunDir: vec3f, dawn: f32) -> vec3f {
     let h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
-    // Night rides the board's own gradient: 201A3D at the zenith, 5B3A6E at
-    // the horizon. Dawn warms toward C06C7E above and F4B183 at the horizon.
-    let nightTop = vec3f(0.125, 0.102, 0.239);
-    let nightHor = vec3f(0.357, 0.227, 0.431);
-    let dawnTop = vec3f(0.50, 0.33, 0.52);
-    let dawnHor = vec3f(1.02, 0.66, 0.46);
+    // The palette follows the route, carried in env.c.y. First Light is the
+    // plum-to-peach dawn; Tailwind a clear teal-to-gold morning; Stormbreak
+    // slate and indigo that only warms as the dawn value rises.
+    var nightTop = vec3f(0.125, 0.102, 0.239);
+    var nightHor = vec3f(0.357, 0.227, 0.431);
+    var dawnTop = vec3f(0.50, 0.33, 0.52);
+    var dawnHor = vec3f(1.02, 0.66, 0.46);
+    var sunTint = vec3f(1.0, 0.58, 0.24);
+    let route = env.c.y;
+    if (route > 1.5 && route < 2.5) {
+        nightTop = vec3f(0.07, 0.14, 0.24);
+        nightHor = vec3f(0.16, 0.38, 0.44);
+        dawnTop = vec3f(0.45, 0.55, 0.62);
+        dawnHor = vec3f(1.05, 0.78, 0.42);
+        sunTint = vec3f(1.0, 0.72, 0.34);
+    } else if (route >= 2.5) {
+        nightTop = vec3f(0.09, 0.10, 0.16);
+        nightHor = vec3f(0.24, 0.22, 0.36);
+        dawnTop = vec3f(0.38, 0.32, 0.46);
+        dawnHor = vec3f(0.85, 0.52, 0.36);
+        sunTint = vec3f(0.98, 0.50, 0.22);
+    }
     var top = mix(nightTop, dawnTop, dawn);
     var hor = mix(nightHor, dawnHor, dawn);
     var c = mix(hor, top, pow(h, 0.72));
     let sun = max(dot(rd, sunDir), 0.0);
-    c += vec3f(1.0, 0.58, 0.24) * pow(sun, 40.0) * (0.22 + dawn * 0.34);
+    c += sunTint * pow(sun, 40.0) * (0.22 + dawn * 0.34);
     c += vec3f(0.55, 0.72, 1.0) * pow(sun, 3.0) * 0.08;
     return c;
 }

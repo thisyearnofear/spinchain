@@ -90,9 +90,56 @@ function addBell(mix, start, dur, pitch, gain, accent) {
   }
 }
 
+// Route 2 — Tailwind: a bright mallet/vibraphone. Sine-heavy partials, a
+// slower decay than the bell, and a short tremolo once the note sustains.
+function addMallet(mix, start, dur, pitch, gain, accent) {
+  const freq = midiHz(pitch);
+  const from = Math.floor(start * SAMPLE_RATE);
+  const to = Math.min(mix.length, Math.ceil((start + Math.max(dur, 0.55)) * SAMPLE_RATE));
+  for (let i = Math.max(0, from); i < to; i++) {
+    const t = i / SAMPLE_RATE - start;
+    const env = envelope(t, Math.min(dur, 0.45), 0.003, 0.09) * Math.exp(-t / 0.42);
+    if (env <= 0) continue;
+    const trem = dur > beat * 0.75 && t > 0.12
+      ? 1 - 0.22 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 6.5 * t)) * Math.min(1, (t - 0.12) / 0.2)
+      : 1;
+    const sample =
+      Math.sin(2 * Math.PI * freq * t) +
+      0.22 * Math.sin(2 * Math.PI * freq * 4.02 * t) * Math.exp(-t / 0.1) +
+      0.08 * Math.sin(2 * Math.PI * freq * 2 * t);
+    mix[i] += sample * env * trem * gain * (accent ? 1.15 : 1);
+  }
+}
+
+// Route 3 — Stormbreak: a harder square-ish pluck with an octave shimmer.
+// Odd harmonics give the hollow edge; the octave up rings a little behind.
+function addSquarePluck(mix, start, dur, pitch, gain, accent) {
+  const freq = midiHz(pitch);
+  const from = Math.floor(start * SAMPLE_RATE);
+  const to = Math.min(mix.length, Math.ceil((start + Math.max(dur, 0.4)) * SAMPLE_RATE));
+  for (let i = Math.max(0, from); i < to; i++) {
+    const t = i / SAMPLE_RATE - start;
+    const env = envelope(t, Math.min(dur, 0.26), 0.002, 0.05) * Math.exp(-t / 0.22);
+    if (env <= 0) continue;
+    const p = 2 * Math.PI * freq * t;
+    const squareish =
+      Math.sin(p) + 0.34 * Math.sin(3 * p) + 0.15 * Math.sin(5 * p);
+    const shimmer =
+      0.24 * Math.sin(2 * p) * Math.exp(-t / 0.3) * Math.min(1, t / 0.03);
+    mix[i] += (squareish * 0.8 + shimmer) * env * gain * (accent ? 1.15 : 1);
+  }
+}
+
+const VOICES = {
+  "r1-first-light": addBell,
+  "r2-tailwind": addMallet,
+  "r3-stormbreak": addSquarePluck,
+};
+
 // Renders the lead stem PCM (count-in clicks + lead notes) into a mono float
 // buffer of `totalSeconds`. Returns the buffer.
 function renderLead(totalSeconds) {
+  const addVoice = VOICES[song.id] ?? addBell;
   const frames = Math.ceil(totalSeconds * SAMPLE_RATE);
   const mix = new Float32Array(frames);
   for (let b = 0; b < countInBeats; b++) {
@@ -101,7 +148,7 @@ function renderLead(totalSeconds) {
   }
   for (const note of song.lead) {
     const start = countIn + tickSeconds(note.t);
-    addBell(mix, start, tickSeconds(note.len), note.pitch, note.accent ? 0.42 : 0.36, note.accent);
+    addVoice(mix, start, tickSeconds(note.len), note.pitch, note.accent ? 0.42 : 0.36, note.accent);
   }
   let peak = 0;
   for (const s of mix) peak = Math.max(peak, Math.abs(s));
