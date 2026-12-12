@@ -220,6 +220,7 @@ export class GameCore extends Layout {
     pProgress: PropertyNumber? = null;
     pDawn: PropertyNumber? = null;
     pSpeed: PropertyNumber? = null;
+    pNextLane: PropertyNumber? = null;
     pSprintCharge: PropertyNumber? = null;
     pSprinting: PropertyBoolean? = null;
     pPhraseSeq: PropertyNumber? = null;
@@ -276,6 +277,7 @@ export class GameCore extends Layout {
             this.pProgress = vm.getNumber("progress");
             this.pDawn = vm.getNumber("dawn");
             this.pSpeed = vm.getNumber("speed");
+            this.pNextLane = vm.getNumber("nextLane");
             this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pSprinting = vm.getBoolean("sprinting");
             this.pPhraseSeq = vm.getNumber("phraseSeq");
@@ -1354,6 +1356,24 @@ export class GameCore extends Layout {
 
     fillBoard(): void {
         let buffer = board();
+        // The carve signal: which way the next gate lies, normalized so the
+        // rider can start drifting before the stroke lands. Center when
+        // nothing is coming.
+        if (this.pNextLane != null) {
+            var laneTarget = 0.0;
+            for (let i = 0; i < this.hits.length; i++) {
+                let hit = this.hits[i];
+                if (hit.judged) {
+                    continue;
+                }
+                let laneCount = this.chart != null ? this.chart!.lanes : 4;
+                laneTarget = laneCount >= 4
+                    ? (<f64>hit.lane - 1.5) / 1.5
+                    : (<f64>hit.lane - 0.5) * 2.0;
+                break;
+            }
+            this.pNextLane!.value = laneTarget;
+        }
         buffer.clear();
         buffer.lanes = this.screen == 2 ? 2
             : (this.chart != null ? this.chart!.lanes : 4);

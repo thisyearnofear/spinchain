@@ -149,6 +149,7 @@ export class World extends Layout {
     markerPaint: Paint = new Paint();
     linkPaint: Paint = new Paint();
     notePaints: Array<Paint> = [];
+    hoopRims: Array<Paint> = [];
     tailPaints: Array<Paint> = [];
 
     override init(context: Context): bool {
@@ -185,7 +186,7 @@ export class World extends Layout {
         this.hazePaint.color = Color.rgba(244, 177, 131, 24);
 
         this.lanePaint.style = PaintStyle.stroke;
-        this.lanePaint.color = Color.rgba(255, 233, 214, 30);
+        this.lanePaint.color = Color.rgba(255, 233, 214, 13);
         this.lanePaint.thickness = 1.2;
         this.edgePaint.style = PaintStyle.stroke;
         this.edgePaint.color = Color.rgba(244, 177, 131, 96);
@@ -208,11 +209,19 @@ export class World extends Layout {
         //   slot 1: mint        rgb(140, 232, 205)
         //   slot 2: amber       rgb(255, 198, 120)
         //   slot 3: coral       rgb(255, 148, 128)
+        // Gates, not gems: hoops of light standing on the road, glassy fill
+        // with a bright rim — you ride through them, you don't squash them.
         let fills = [
-            Color.rgba(120, 196, 240, 236),
-            Color.rgba(140, 232, 205, 236),
-            Color.rgba(255, 198, 120, 236),
-            Color.rgba(255, 148, 128, 236),
+            Color.rgba(120, 196, 240, 34),
+            Color.rgba(140, 232, 205, 34),
+            Color.rgba(255, 198, 120, 34),
+            Color.rgba(255, 148, 128, 34),
+        ];
+        let rims = [
+            Color.rgba(120, 196, 240, 232),
+            Color.rgba(140, 232, 205, 232),
+            Color.rgba(255, 198, 120, 232),
+            Color.rgba(255, 148, 128, 232),
         ];
         let tails = [
             Color.rgba(120, 196, 240, 72),
@@ -228,6 +237,12 @@ export class World extends Layout {
             np.color = fills[i];
             np.feather = 1.2;
             this.notePaints.push(np);
+            let hp = new Paint();
+            hp.style = PaintStyle.stroke;
+            hp.color = rims[i];
+            hp.thickness = 2.6;
+            hp.feather = 0.8;
+            this.hoopRims.push(hp);
             let tp = new Paint();
             tp.style = PaintStyle.fill;
             tp.color = tails[i];
@@ -248,11 +263,11 @@ export class World extends Layout {
         this.missPaint.style = PaintStyle.fill;
 
         this.beatPaint.style = PaintStyle.fill;
-        this.beatPaint.color = Color.rgba(255, 226, 190, 20);
+        this.beatPaint.color = Color.rgba(255, 226, 190, 9);
         this.barPaint.style = PaintStyle.fill;
-        this.barPaint.color = Color.rgba(255, 226, 190, 58);
+        this.barPaint.color = Color.rgba(255, 226, 190, 34);
         this.markerPaint.style = PaintStyle.fill;
-        this.markerPaint.color = Color.rgba(255, 214, 170, 60);
+        this.markerPaint.color = Color.rgba(255, 208, 150, 88);
         this.linkPaint.style = PaintStyle.fill;
         this.linkPaint.color = Color.rgba(255, 240, 214, 120);
 
@@ -560,8 +575,17 @@ export class World extends Layout {
             let half = this.halfWidthExt(y, h, horizonY, strikeY, farHalf, nearHalf);
             let k = clamp01((y - horizonY) / (h - horizonY));
             let r = 1 + 2.4 * k;
-            ellipse(this.markerShape, cx - half, y, r, r * 0.7);
-            ellipse(this.markerShape, cx + half, y, r, r * 0.7);
+            // Lantern posts flanking the path: a slim stem below the bead.
+            let stem = r * 4.4;
+            for (let side = -1; side <= 1; side += 2) {
+                let px = cx + side * (half + r * 2.2);
+                this.markerShape.moveTo(point(px - r * 0.28, y));
+                this.markerShape.lineTo(point(px + r * 0.28, y));
+                this.markerShape.lineTo(point(px + r * 0.28, y + stem));
+                this.markerShape.lineTo(point(px - r * 0.28, y + stem));
+                this.markerShape.close();
+                ellipse(this.markerShape, px, y, r * 1.35, r);
+            }
         }
         renderer.drawPath(this.markerShape, this.markerPaint);
     }
@@ -649,9 +673,18 @@ export class World extends Layout {
             }
             let x = this.laneXAt(unit, y, h, cx, horizonY, strikeY, farHalf, nearHalf);
             let k = clamp01((y - horizonY) / (strikeY - horizonY));
-            let noteW = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * k);
-            let noteH = (lanes == 4 ? 16 : 20) * (0.5 + 0.5 * k);
-            roundRect(this.noteShapes[slot], x - noteW * 0.5, y - noteH * 0.5, noteW, noteH, noteH * 0.55);
+            // A hoop standing on the road: its base rests on the note point,
+            // its ring rises rider-high. Width follows the lane perspective,
+            // height stretches past it so the gate reads upright, not flat.
+            let noteW = (lanes == 4 ? 56 : 108) * (0.34 + 0.66 * k);
+            let hoopH = noteW * 1.55;
+            let ry = hoopH * 0.5;
+            let rx = noteW * 0.5;
+            let cy = y - ry * 0.92;
+            ellipse(this.noteShapes[slot], x, cy, rx, ry);
+            // The base: a bead of light where the hoop meets the road.
+            let br = 1.6 + 2.2 * k;
+            ellipse(this.noteShapes[slot], x, y, br * 1.5, br * 0.7);
         }
         // Chord connectors: a thin bar joins same-tick pairs.
         for (let i = 0; i < buffer.linkCount && i < 8; i++) {
@@ -675,7 +708,7 @@ export class World extends Layout {
         renderer.drawPath(this.linkShape, this.linkPaint);
         for (let i = 0; i < 4; i++) {
             renderer.drawPath(this.noteShapes[i], this.notePaints[i]);
-            renderer.drawPath(this.noteShapes[i], this.noteRim);
+            renderer.drawPath(this.noteShapes[i], this.hoopRims[i]);
         }
     }
 

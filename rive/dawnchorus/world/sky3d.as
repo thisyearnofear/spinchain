@@ -387,6 +387,9 @@ export class Sky extends Layout {
     beatProp: PropertyNumber? = null;
     startedProp: PropertyBoolean? = null;
     speedProp: PropertyNumber? = null;
+    nextLaneProp: PropertyNumber? = null;
+    nextLane: f64 = 0;
+    carveX: f64 = 0;
     routeProp: PropertyNumber? = null;
     route: f64 = 1;
     ticksProp: PropertyNumber? = null;
@@ -478,6 +481,7 @@ export class Sky extends Layout {
             this.ticksProp = vm.getNumber("songTicks");
             this.hitSeqProp = vm.getNumber("hitSeq");
             this.speedProp = vm.getNumber("speed");
+            this.nextLaneProp = vm.getNumber("nextLane");
             this.hitLaneProp = vm.getNumber("hitLane");
             this.hitGradeProp = vm.getNumber("hitGrade");
             this.finishedProp = vm.getBoolean("finished");
@@ -678,7 +682,7 @@ export class Sky extends Layout {
         // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
         // citadels (six parallax landmarks plus the destination), then the
         // rider, bike, crank and cloak as single instances.
-        let byteCount = <u32>((this.clouds.length + 43 + 4) * 32);
+        let byteCount = <u32>((this.clouds.length + 43 + 4 + 48) * 32);
         this.cloudInstanceBytes = Buffer.create(byteCount);
         this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
         this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
@@ -904,6 +908,9 @@ export class Sky extends Layout {
         if (lp != null) {
             this.ridingLevel = <i32>lp!.value;
         }
+        if (this.nextLaneProp != null) {
+            this.nextLane = this.nextLaneProp!.value;
+        }
         let hs = this.hitSeqProp;
         if (hs != null) {
             let seq = <i32>hs!.value;
@@ -922,6 +929,10 @@ export class Sky extends Layout {
                 }
             }
         }
+        // Carving: the rider steers toward the next gate's side of the road
+        // — you see the bike answer before the stroke even lands.
+        let carveTarget = this.riding ? this.nextLane * 0.62 : 0.0;
+        this.carveX += (carveTarget - this.carveX) * Math.min(1, seconds * 3.2);
         this.leanAge += seconds;
         this.dropAge += seconds;
         // Chorus creatures fade in over two beats when their musician wakes.
@@ -1245,6 +1256,36 @@ export class Sky extends Layout {
             this.citadelInstanceCount += 1;
         }
         buffer.update(<u32>(base * 32), bytes, 43 * 32, <u32>(base * 32));
+
+        // The cloud meadows: tufts of cloudstuff crowd the roadside and
+        // stream past with the ride's momentum — the ground rushing by that
+        // makes speed felt. They sit on the road's own plane (y = -4.31,
+        // the plane the wheels touch) and are clamped out of the corridor.
+        let tuftBase = base + 47;
+        let tuftSpan = 52.0;
+        for (let ti = 0; ti < 48; ti++) {
+            let seed = seeded01(3100 + <f64>ti * 13);
+            let seed2 = seeded01(3300 + <f64>ti * 17);
+            let seed3 = seeded01(3500 + <f64>ti * 19);
+            let side = ti % 2 == 0 ? -1.0 : 1.0;
+            let rate = 0.85 + seed3 * 0.3;
+            let wrapped = positiveFract((<f64>ti * 7.3 - this.travel * rate) / tuftSpan);
+            let z = 2.6 + wrapped * tuftSpan;
+            let nearFade = clamp01((z - 2.6) / 2.2);
+            let scale = (0.42 + seed * 0.62) * (0.35 + 0.65 * nearFade);
+            let y = -4.5 + seed2 * 0.55;
+            let x = this.corridorClamp(side * (0.55 + seed2 * 1.9), y, z, scale);
+            let o = (tuftBase + ti) * 8;
+            data[o] = <f32>x;
+            data[o + 1] = <f32>y;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>(scale * 1.5);
+            data[o + 4] = <f32>(scale * 0.62);
+            data[o + 5] = <f32>scale;
+            data[o + 6] = 0;
+            data[o + 7] = 0;
+        }
+        buffer.update(<u32>((base + 47) * 32), bytes, 48 * 32, <u32>((base + 47) * 32));
     }
 
     drawCloudKind(pass: GPURenderPass, mesh: MeshModel, instanceOffset: u32, instanceCount: u32): void {
@@ -1291,6 +1332,7 @@ export class Sky extends Layout {
         let base = <u32>(this.clouds.length * 32);
         this.drawObjectKind(pass, this.wisp, base, this.moteInstanceCount);
         this.drawObjectKind(pass, this.citadel, base + 36 * 32, this.citadelInstanceCount);
+        this.drawObjectKind(pass, this.cloudSea, base + 47 * 32, 48);
     }
 
     // The rider family: bike, crank, rider and cloak as single instances,
@@ -1300,7 +1342,7 @@ export class Sky extends Layout {
     // computed in focal-neutral units and divided by focalScale; z is fixed.
     riderPlacement(): void {
         let fs = this.focalScale > 0 ? this.focalScale : 1;
-        let z = 7.0;
+        let z = 5.2;
         // Wheel contact at screen 0.93h: clipY -0.86 = (y/z)*focal + 0.20
         // with focal 1.28 in neutral units.
         let yw0 = -1.06 * z / 1.28;
@@ -1333,7 +1375,7 @@ export class Sky extends Layout {
             if (i == 3) {
                 ty = riderTy - drop * 0.6 + lift;
             }
-            data![o] = 0;
+            data![o] = <f32>this.carveX;
             data![o + 1] = <f32>ty;
             data![o + 2] = <f32>z;
             data![o + 3] = <f32>s;
