@@ -127,6 +127,7 @@ export class World extends Layout {
     beatShape: Path = new Path();
     barShape: Path = new Path();
     markerShape: Path = new Path();
+    tuftShape: Path = new Path();
     linkShape: Path = new Path();
     // Notes and ribbons batch per colour slot: 0-1 cool, 2-3 warm.
     noteShapes: Array<Path> = [];
@@ -147,6 +148,7 @@ export class World extends Layout {
     beatPaint: Paint = new Paint();
     barPaint: Paint = new Paint();
     markerPaint: Paint = new Paint();
+    tuftPaint: Paint = new Paint();
     linkPaint: Paint = new Paint();
     notePaints: Array<Paint> = [];
     hoopRims: Array<Paint> = [];
@@ -268,6 +270,9 @@ export class World extends Layout {
         this.barPaint.color = Color.rgba(255, 226, 190, 34);
         this.markerPaint.style = PaintStyle.fill;
         this.markerPaint.color = Color.rgba(255, 208, 150, 88);
+        this.tuftPaint.style = PaintStyle.fill;
+        this.tuftPaint.color = Color.rgba(232, 220, 244, 128);
+        this.tuftPaint.feather = 5;
         this.linkPaint.style = PaintStyle.fill;
         this.linkPaint.color = Color.rgba(255, 240, 214, 120);
 
@@ -463,6 +468,7 @@ export class World extends Layout {
         this.drawEdgeMarkers(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawLanes(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf, lanes);
         if (this.pSkyOk == null || this.pSkyOk!.value < 0.5) {
+            this.drawVectorTufts(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
             this.drawVectorRider(renderer, w, h, cx);
         }
         this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
@@ -588,6 +594,38 @@ export class World extends Layout {
             }
         }
         renderer.drawPath(this.markerShape, this.markerPaint);
+    }
+
+    // The fallback's cloud meadow: puffs flanking the road on the same
+    // projection as the edge markers, so even without the GPU world the
+    // roadside rushes past. Three soft lobes a tuft, jittered by their
+    // sequence number, recycling in song time.
+    drawVectorTufts(renderer: Renderer, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lookTicks: f64): void {
+        let belowTicks = lookTicks * (h - strikeY) / (strikeY - horizonY);
+        this.tuftShape.reset();
+        let span = 9.0; // ticks between tuft recurrences across both sides
+        let first = <i32>Math.floor((this.ticks - belowTicks) / span);
+        let last = <i32>Math.ceil((this.ticks + lookTicks) / span);
+        for (let n = first; n <= last; n++) {
+            let until = <f64>n * span - this.ticks;
+            let y = this.noteY(until, lookTicks, horizonY, strikeY);
+            if (y < horizonY + 4 || y > h + 30) {
+                continue;
+            }
+            let half = this.halfWidthExt(y, h, horizonY, strikeY, farHalf, nearHalf);
+            let k = clamp01((y - horizonY) / (h - horizonY));
+            let jitter = <f64>((n * 73) % 100) / 100.0;
+            let jitter2 = <f64>((n * 37) % 100) / 100.0;
+            let side = n % 2 == 0 ? -1.0 : 1.0;
+            let puffX = cx + side * (half + (10 + jitter * 46) * (0.4 + 0.6 * k));
+            let puffY = y + jitter2 * 12 - 6;
+            let s = (9 + jitter * 18) * (0.25 + 0.75 * k);
+            // three lobes: a wide base, a crown, a shoulder
+            ellipse(this.tuftShape, puffX, puffY, s * 1.5, s * 0.72);
+            ellipse(this.tuftShape, puffX - s * 0.5, puffY - s * 0.34, s * 0.82, s * 0.62);
+            ellipse(this.tuftShape, puffX + s * 0.55, puffY - s * 0.22, s * 0.72, s * 0.55);
+        }
+        renderer.drawPath(this.tuftShape, this.tuftPaint);
     }
 
     drawLanes(renderer: Renderer, w: f64, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lanes: i32): void {

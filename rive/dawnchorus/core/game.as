@@ -161,6 +161,11 @@ export class GameCore extends Layout {
     momentum: f64 = 0.3;
     sprintCharge: f64 = 0;
     sprintLeft: f64 = 0;
+    // Flow: long clean riding tips the world over — the dawn itself hurries
+    // toward you and every stroke is worth half again. A single miss breaks
+    // it; the peloton never judges, but the sky only burns for the steady.
+    flowStreak: i32 = 0;
+    flowValue: f64 = 0;
     nextWakeOrder: i32 = 0;
     leadDucked: bool = false;
     trigSeq: i32 = 0;
@@ -464,6 +469,8 @@ export class GameCore extends Layout {
         this.momentum = 0.3;
         this.sprintCharge = 0;
         this.sprintLeft = 0;
+        this.flowStreak = 0;
+        this.flowValue = 0;
         for (let i = 0; i < MAX_MUSICIANS; i++) {
             this.awake[i] = false;
         }
@@ -1203,8 +1210,16 @@ export class GameCore extends Layout {
                 this.sprintLeft = 4.0;
             }
         }
+        if (grade <= 2) {
+            this.flowStreak++;
+        } else {
+            this.flowStreak = 0;
+        }
         let points = grade == 0 ? 100 : grade == 1 ? 70 : grade == 2 ? 40 : 0;
         points *= this.sprintLeft > 0 ? 2 : 1;
+        if (this.flowValue > 0.5) {
+            points = <i32>(<f64>points * 1.5);
+        }
         this.score += points * this.multiplier();
         this.hitSeq++;
         this.lastLane = hit.lane;
@@ -1676,6 +1691,12 @@ export class GameCore extends Layout {
         let dawnTarget = 0.0;
         if (this.audioStarted) {
             dawnTarget = (this.awakeCount() + this.progressValue) / (this.musicianCount() + 1);
+        }
+        let flowTarget = this.flowStreak >= 24 ? 1.0 : 0.0;
+        this.flowValue += (flowTarget - this.flowValue) * Math.min(1, seconds * (flowTarget > 0.5 ? 0.8 : 4.0));
+        dawnTarget += this.flowValue * 0.22;
+        if (dawnTarget > 1.0) {
+            dawnTarget = 1.0;
         }
         this.dawnValue += (dawnTarget - this.dawnValue) * Math.min(1, seconds * 1.5);
         // Momentum coasts back toward its floor: the ride slows but never
