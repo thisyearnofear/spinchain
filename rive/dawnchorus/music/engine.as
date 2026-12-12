@@ -85,6 +85,25 @@ export class EngineArgs {
 const MAX_STEMS = 8;
 const SYNTH_VOICES = 8;
 const SYNTH_PARTIALS = 5;
+// Timbre tables indexed by kind * SYNTH_PARTIALS + partial; the audio thread
+// reads these, never an array literal (which would allocate in the block).
+//   kind 0 warm bell: inharmonic 2.76/5.4; kind 1 music box: high metallic;
+//   kind 2 soft brass: harmonic series.
+const SPEC_RATIO: StaticArray<f64> = [
+    1.0, 2.76, 5.4, 0.0, 0.0,
+    1.0, 3.99, 9.17, 15.6, 0.0,
+    1.0, 2.0, 3.0, 4.0, 5.0,
+];
+const SPEC_AMP: StaticArray<f64> = [
+    1.0, 0.42, 0.16, 0.0, 0.0,
+    1.0, 0.32, 0.15, 0.05, 0.0,
+    1.0, 0.55, 0.34, 0.2, 0.11,
+];
+const SPEC_DECAY: StaticArray<f64> = [
+    1.5, 0.6, 0.25, 1.0, 1.0,
+    2.4, 1.1, 0.5, 0.2, 1.0,
+    0.9, 0.7, 0.55, 0.45, 0.4,
+];
 const RAMP_SECONDS = 0.03; // 30 ms gain ramps: no clicks
 const CLICK_SECONDS = 0.008;
 const CLICK_HZ = 2350;
@@ -188,45 +207,19 @@ export class Engine extends AudioProcessor<EngineArgs> {
         }
     }
 
+
+
+
     partialSpec(kind: i32, index: i32): f64 {
-        // ratio in the low three bits of the index lookup; tables per voice.
-        // bell: inharmonic 2.76/5.4; music box: high metallic; brass: harmonic.
-        if (kind == 1) {
-            const r = [1.0, 3.99, 9.17, 15.6, 0.0];
-            return r[index];
-        }
-        if (kind == 2) {
-            const r = [1.0, 2.0, 3.0, 4.0, 5.0];
-            return r[index];
-        }
-        const r = [1.0, 2.76, 5.4, 0.0, 0.0];
-        return r[index];
+        return SPEC_RATIO[<i32>Math.min(2, Math.max(0, kind)) * SYNTH_PARTIALS + index];
     }
 
     partialAmp(kind: i32, index: i32): f64 {
-        if (kind == 1) {
-            const a = [1.0, 0.32, 0.15, 0.05, 0.0];
-            return a[index];
-        }
-        if (kind == 2) {
-            const a = [1.0, 0.55, 0.34, 0.2, 0.11];
-            return a[index];
-        }
-        const a = [1.0, 0.42, 0.16, 0.0, 0.0];
-        return a[index];
+        return SPEC_AMP[<i32>Math.min(2, Math.max(0, kind)) * SYNTH_PARTIALS + index];
     }
 
     partialDecay(kind: i32, index: i32): f64 {
-        if (kind == 1) {
-            const d = [2.4, 1.1, 0.5, 0.2, 1.0];
-            return d[index];
-        }
-        if (kind == 2) {
-            const d = [0.9, 0.7, 0.55, 0.45, 0.4];
-            return d[index];
-        }
-        const d = [1.5, 0.6, 0.25, 1.0, 1.0];
-        return d[index];
+        return SPEC_DECAY[<i32>Math.min(2, Math.max(0, kind)) * SYNTH_PARTIALS + index];
     }
 
     synthFrame(): f64 {

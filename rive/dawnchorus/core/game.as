@@ -139,11 +139,28 @@ export class GameCore extends Layout {
     phraseClean: bool = false;
     cleanPhrases: i32 = 0;
     failStreak: i32 = 0;
-    // The chorus: awake[i] mirrors knobs.m<i>; wakeOrder ranks musicians by
-    // when they woke so a punishment puts the most recent to sleep.
+    // The chorus, T5 model: effort accumulates per hit quality and is never
+    // removed. A musician wakes when effort crosses their threshold, so any
+    // committed play brings the band in — clean play brings it in sooner and
+    // louder (recentQuality swells the awake stems). Nothing is taken away:
+    // once awake, a musician never sleeps.
     awake: StaticArray<bool> = new StaticArray<bool>(MAX_MUSICIANS);
-    sleepUntil: StaticArray<i32> = new StaticArray<i32>(MAX_MUSICIANS);
-    wakeOrder: StaticArray<i32> = new StaticArray<i32>(MAX_MUSICIANS);
+    effort: f64 = 0;
+    recentQuality: f64 = 0.7;
+    wakeEffort: Array<f64> = [];
+    // The draft (freewheel mercy): after several misses in a row the peloton
+    // carries you — the melody ghost-plays quietly until you take a pull
+    // again. Your own hits always outring it; the music never dies.
+    missStreak: i32 = 0;
+    draft: bool = false;
+    // Momentum: the speed of the ride made visible. Hits pedal harder (by
+    // grade), misses bleed speed, and it coasts back toward a floor — the
+    // ride never stops, because even a rough ride is still a ride. Perfects
+    // charge the sprint; a full meter unleashes it: four seconds standing
+    // on the pedals, world streaking past, points doubled.
+    momentum: f64 = 0.3;
+    sprintCharge: f64 = 0;
+    sprintLeft: f64 = 0;
     nextWakeOrder: i32 = 0;
     leadDucked: bool = false;
     trigSeq: i32 = 0;
@@ -202,6 +219,9 @@ export class GameCore extends Layout {
     pHintMode: PropertyNumber? = null;
     pProgress: PropertyNumber? = null;
     pDawn: PropertyNumber? = null;
+    pSpeed: PropertyNumber? = null;
+    pSprintCharge: PropertyNumber? = null;
+    pSprinting: PropertyBoolean? = null;
     pPhraseSeq: PropertyNumber? = null;
     pPhraseClean: PropertyBoolean? = null;
     pMedals: PropertyNumber? = null;
@@ -255,6 +275,9 @@ export class GameCore extends Layout {
             this.pHintMode = vm.getNumber("hintMode");
             this.pProgress = vm.getNumber("progress");
             this.pDawn = vm.getNumber("dawn");
+            this.pSpeed = vm.getNumber("speed");
+            this.pSprintCharge = vm.getNumber("sprintCharge");
+            this.pSprinting = vm.getBoolean("sprinting");
             this.pPhraseSeq = vm.getNumber("phraseSeq");
             this.pPhraseClean = vm.getBoolean("phraseClean");
             this.pMedals = vm.getNumber("medals");
@@ -416,14 +439,31 @@ export class GameCore extends Layout {
             this.phraseHit.push(0);
             this.phraseDone.push(false);
         }
+        // Effort thresholds: a musician's wake sits at 55% of the chart notes
+        // through their scheduled phrase. Clean play crosses it a little ahead
+        // of the old schedule; honest sloppy play still arrives, just later.
+        this.wakeEffort = [];
+        for (let m = 0; m < this.song!.musicians.length; m++) {
+            let upto = this.song!.musicians[m].wakeAtPhrase;
+            let notes = 0;
+            for (let p = 0; p < upto && p < this.phraseTotal.length; p++) {
+                notes += this.phraseTotal[p];
+            }
+            this.wakeEffort.push(0.55 * <f64>notes);
+        }
         this.phraseSeq = 0;
         this.phraseClean = false;
         this.cleanPhrases = 0;
         this.failStreak = 0;
+        this.effort = 0;
+        this.recentQuality = 0.7;
+        this.missStreak = 0;
+        this.draft = false;
+        this.momentum = 0.3;
+        this.sprintCharge = 0;
+        this.sprintLeft = 0;
         for (let i = 0; i < MAX_MUSICIANS; i++) {
             this.awake[i] = false;
-            this.sleepUntil[i] = 0;
-            this.wakeOrder[i] = -1;
         }
         this.nextWakeOrder = 0;
         this.leadDucked = false;
@@ -491,7 +531,8 @@ export class GameCore extends Layout {
     publishKnobs(): void {
         this.knobValues.sky = 0.9;
         for (let i = 0; i < MAX_MUSICIANS; i++) {
-            this.knobValues.setMusician(i, this.awake[i] ? 1.0 : 0.0);
+            this.knobValues.setMusician(i, this.awake[i]
+                ? 0.5 + 0.5 * this.recentQuality : 0.0);
         }
         this.knobs.publish(this.knobValues);
     }
@@ -539,43 +580,31 @@ export class GameCore extends Layout {
         this.phraseClean = clean;
         if (clean) {
             this.cleanPhrases++;
-            this.failStreak = 0;
-        } else {
-            this.failStreak++;
-            // Two failed phrases in a row put the most recently woken
-            // musician back to sleep; it needs two clean phrases to return.
-            if (this.failStreak >= 2) {
-                this.failStreak = 0;
-                let most = -1;
-                for (let i = 0; i < this.musicianCount() && i < MAX_MUSICIANS; i++) {
-                    if (this.awake[i] && (most < 0 || this.wakeOrder[i] > this.wakeOrder[most])) {
-                        most = i;
-                    }
-                }
-                if (most >= 0) {
-                    this.awake[most] = false;
-                    this.sleepUntil[most] = this.cleanPhrases + 2;
-                }
-            }
         }
-        // Wake musicians whose clean-phrase counts are met.
-        if (this.song != null) {
-            for (let i = 0; i < this.song!.musicians.length && i < MAX_MUSICIANS; i++) {
-                if (this.awake[i]) {
-                    continue;
-                }
-                if (this.cleanPhrases < this.song!.musicians[i].wakeAtPhrase) {
-                    continue;
-                }
-                if (this.cleanPhrases < this.sleepUntil[i]) {
-                    continue;
-                }
+    }
+
+    // Effort wake: a musician joins when accumulated hit quality crosses
+    // their threshold — so the chorus answers commitment, not perfection.
+    // Once awake they never sleep: a rough patch thins the band through
+    // recentQuality but never silences it.
+    checkWakes(): void {
+        if (this.song == null) {
+            return;
+        }
+        let changed = false;
+        for (let i = 0; i < this.song!.musicians.length && i < MAX_MUSICIANS; i++) {
+            if (this.awake[i] || i >= this.wakeEffort.length) {
+                continue;
+            }
+            if (this.effort >= this.wakeEffort[i]) {
                 this.awake[i] = true;
-                this.wakeOrder[i] = this.nextWakeOrder++;
                 this.queueFlourish();
+                changed = true;
             }
         }
-        this.publishKnobs();
+        if (changed) {
+            this.publishKnobs();
+        }
     }
 
     // A musician joining is a musical event: a three-note shimmer answers
@@ -1155,7 +1184,25 @@ export class GameCore extends Layout {
             this.misses++;
             this.streak = 0;
         }
+        // Pedalling: hits push the ride faster, misses bleed speed.
+        this.momentum += grade == 0 ? 0.05 : grade == 1 ? 0.035 : grade == 2 ? 0.02 : -0.10;
+        if (this.momentum > 1.35) {
+            this.momentum = 1.35;
+        }
+        if (this.momentum < 0.15) {
+            this.momentum = 0.15;
+        }
+        // Perfects charge the sprint; a full meter unleashes itself — hands
+        // are busy in a rhythm game, so the sprint is a reward, not a chore.
+        if (this.sprintLeft <= 0) {
+            this.sprintCharge += grade == 0 ? 0.08 : grade == 1 ? 0.03 : 0.0;
+            if (this.sprintCharge >= 1.0) {
+                this.sprintCharge = 0;
+                this.sprintLeft = 4.0;
+            }
+        }
         let points = grade == 0 ? 100 : grade == 1 ? 70 : grade == 2 ? 40 : 0;
+        points *= this.sprintLeft > 0 ? 2 : 1;
         this.score += points * this.multiplier();
         this.hitSeq++;
         this.lastLane = hit.lane;
@@ -1169,6 +1216,27 @@ export class GameCore extends Layout {
                 this.howtoStreak = 0;
             }
         }
+        // Effort chorus: hits add quality-weighted effort and it is never
+        // removed; the running quality average swells or thins the awake
+        // musicians but never silences them.
+        let quality = grade == 0 ? 1.0 : grade == 1 ? 0.85 : grade == 2 ? 0.6 : 0.0;
+        this.effort += quality;
+        this.recentQuality = this.recentQuality * 0.78 + quality * 0.22;
+        if (grade <= 2) {
+            this.missStreak = 0;
+            this.draft = false;
+        } else {
+            this.missStreak++;
+            if (this.missStreak >= 4) {
+                this.draft = true;
+            }
+        }
+        // Sitting in the draft: a miss while the peloton carries you still
+        // sounds its pitch — quiet and trailing, the group pulling you along.
+        if (grade == 3 && this.draft) {
+            this.fireGhost(hit);
+        }
+        this.checkWakes();
         // The lead is the player's instrument: a hit sounds its pitch now.
         // Perfect rings full, lesser grades softer; a miss is simply silence
         // where the melody should be.
@@ -1176,6 +1244,17 @@ export class GameCore extends Layout {
             this.fireLead(hit, grade);
         }
         this.noteJudged(hit);
+    }
+
+    fireGhost(hit: Hit): void {
+        let pitch = 69;
+        let at = this.pitchAtTick.indexOf(hit.t);
+        if (at >= 0) {
+            let arr = this.pitchValues[at];
+            pitch = arr[<i32>Math.min(<f64>hit.lane, <f64>(arr.length - 1))];
+        }
+        let lenSec = Math.max(0.2, <f64>hit.len / this.ticksPerSecond());
+        this.fireTrigger(<f64>pitch, 0.3, lenSec);
     }
 
     fireLead(hit: Hit, grade: i32): void {
@@ -1251,7 +1330,7 @@ export class GameCore extends Layout {
                 break;
             }
             // Mode 3 fails whole phrases in pairs (phrases 2-3, 6-7, ...)
-            // so the chorus exercises sleep and re-wake.
+            // so the chorus exercises effort-wake through imperfect play.
             if (mode == 3 && (hit.phrase % 4) >= 2) {
                 continue;
             }
@@ -1405,6 +1484,15 @@ export class GameCore extends Layout {
         }
         if (this.pMultiplier != null) {
             this.pMultiplier!.value = this.multiplier();
+        }
+        if (this.pSpeed != null) {
+            this.pSpeed!.value = this.momentum;
+        }
+        if (this.pSprintCharge != null) {
+            this.pSprintCharge!.value = this.sprintCharge;
+        }
+        if (this.pSprinting != null) {
+            this.pSprinting!.value = this.sprintLeft > 0;
         }
         if (this.pAccuracy != null) {
             this.pAccuracy!.value = this.accuracy();
@@ -1570,6 +1658,16 @@ export class GameCore extends Layout {
             dawnTarget = (this.awakeCount() + this.progressValue) / (this.musicianCount() + 1);
         }
         this.dawnValue += (dawnTarget - this.dawnValue) * Math.min(1, seconds * 1.5);
+        // Momentum coasts back toward its floor: the ride slows but never
+        // stops. A sprint pins it high while the seconds run out.
+        if (this.sprintLeft > 0) {
+            this.sprintLeft = Math.max(0, this.sprintLeft - seconds);
+            this.momentum = Math.min(1.35, this.momentum + seconds * 2.0);
+        } else if (this.momentum > 0.3) {
+            this.momentum += (0.3 - this.momentum) * Math.min(1, seconds / 5.0);
+        } else {
+            this.momentum += (0.3 - this.momentum) * Math.min(1, seconds * 2.0);
+        }
         this.publish();
         return true;
     }

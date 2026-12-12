@@ -386,6 +386,7 @@ export class Sky extends Layout {
     dawnProp: PropertyNumber? = null;
     beatProp: PropertyNumber? = null;
     startedProp: PropertyBoolean? = null;
+    speedProp: PropertyNumber? = null;
     routeProp: PropertyNumber? = null;
     route: f64 = 1;
     ticksProp: PropertyNumber? = null;
@@ -476,6 +477,7 @@ export class Sky extends Layout {
             this.routeProp = vm.getNumber("routeId");
             this.ticksProp = vm.getNumber("songTicks");
             this.hitSeqProp = vm.getNumber("hitSeq");
+            this.speedProp = vm.getNumber("speed");
             this.hitLaneProp = vm.getNumber("hitLane");
             this.hitGradeProp = vm.getNumber("hitGrade");
             this.finishedProp = vm.getBoolean("finished");
@@ -940,7 +942,15 @@ export class Sky extends Layout {
         // The ringers light the destination citadel's windows on the beat.
         let beatPulse = Math.exp(-this.beatPhase * 5.0);
         this.citadel.gx = <f32>(this.awakeLevels[3] * beatPulse);
-        let speedTarget = this.riding ? RIDE_SPEED : IDLE_SPEED;
+        // Momentum drives the world's streaming: the floor keeps the ride
+        // gliding, perfect play pushes toward full cruise, a sprint beyond.
+        let momentum = 0.0;
+        if (this.speedProp != null) {
+            momentum = this.speedProp!.value;
+        }
+        let speedTarget = this.riding
+            ? IDLE_SPEED + momentum * (RIDE_SPEED - IDLE_SPEED)
+            : IDLE_SPEED;
         // About a second to swing between the drift and the ride.
         this.speed += (speedTarget - this.speed) * Math.min(1, seconds * 4.0);
         this.travel += this.speed * seconds;
