@@ -66,28 +66,28 @@ the punishment — presence is the reward.
 
 ### Phase 1 — floor inversion (core logic, headless-verifiable)
 
-- [ ] 1a. Musicians wake on accumulated *effort*, not clean-phrase
+- [x] 1a. Musicians wake on accumulated *effort*, not clean-phrase
       perfection. Playing badly still wakes the chorus, slower and quieter;
       perfection makes them blaze. Sleep drift softened or removed below
       a floor of ambient life.
-- [ ] 1b. Freewheel mercy: after N consecutive misses the melody ghost-
+- [x] 1b. Freewheel mercy: after N consecutive misses the melody ghost-
       plays at low volume ("sitting in the draft" — the peloton carries
       you). The instant the player hits again, their voice takes back over.
       Implement as ghost triggers in the engine, clearly quieter than the
       player's own voice.
-- [ ] 1c. Audit: no-hit render-audio run must now have a full musical bed
+- [x] 1c. Audit: no-hit render-audio run must now have a full musical bed
       (stems + ghost lead). Perfect run must be unchanged in feel.
 
 ### Phase 2 — speed is the visible score
 
-- [ ] 2a. Momentum model: speed builds on hits (by grade), bleeds on
+- [x] 2a. Momentum model: speed builds on hits (by grade), bleeds on
       misses, coasts otherwise. Drives world streaming rate, cloak flutter,
       wind audio loudness, rider pedal cadence emphasis.
-- [ ] 2b. The sprint: perfect hits charge a meter; when full the player
+- [x] 2b. The sprint: perfect hits charge a meter; when full the player
       can unleash a sprint — rider stands, world streaks, score multiplier
       blooms. Input: both-keys-together tap or dedicated gesture; must be
       phone-accessible.
-- [ ] 2c. Flow state: sustained clean riding tips the world into hyper-
+- [x] 2c. Flow state: sustained clean riding tips the world into hyper-
       saturation — dawn accelerates, birds rise, bonus scoring. OG Hero's
       double-points expressed as the world rather than a badge.
 
@@ -98,14 +98,13 @@ the punishment — presence is the reward.
       Closest-to-burrow framing the lookahead allows.
 - [ ] 3b. The road becomes a real streaming path: width, texture streaming
       under the wheels (speed-coupled), edges. No more hairline lanes.
-- [ ] 3c. Notes become gates/lanterns in the world: diegetic objects in
-      perspective at lane positions across the road. Hit line is the
-      rider. Contrast discipline (measured L*) transfers.
-- [ ] 3d. Carve/lean/wobble: rider visibly steers through gates on hits,
+- [x] 3c. (first pass landed) Notes are hoops of light standing on the road —
+      gates you ride through. Chord links and hold ribbons unchanged.
+- [x] 3d. (carve landed)  Carve/lean/wobble: rider visibly steers through gates on hits,
       wobbles on misses. Cloak responds.
-- [ ] 3e. Fields rushing past at the edges: procedural flowers/grass cards,
+- [~] 3e. (v1 landed)  Fields rushing past at the edges: procedural flowers/grass cards,
       speed-coupled parallax. The burrow speed-feel.
-- [ ] 3f. Vector fallback versions of all of the above (unsigned browser
+- [~] 3f. (fallback meadow landed)  Vector fallback versions of all of the above (unsigned browser
       testing depends on it).
 
 ### Phase 4 — spectacle unlocks (showcase what Rive can do)
@@ -128,6 +127,13 @@ the punishment — presence is the reward.
 - [ ] 5c. OWNER BLOCKER: publish-allowance route decision (ask Rive in
       the challenge feed vs second free workspace). As of Dec 11 late,
       no route chosen. Critical: no signed build can exist without this.
+
+## Progress log
+
+- Dec 12 ~01:30: Phases 1-2 complete (effort chorus, draft mercy,
+  momentum, sprint, flow). Phase 3 first pass: hoops replace note bars,
+  rider +33% and carving, cloud meadows in both GPU and fallback paths,
+  lantern posts, softened staff lines. Evidence in build/t5/.
 
 ## Evidence standards (unchanged)
 
