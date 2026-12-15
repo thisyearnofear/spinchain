@@ -75,9 +75,11 @@ export class Hud extends Layout {
     pFinished: PropertyBoolean? = null;
     pSeconds: PropertyNumber? = null;
     pCountIn: PropertyNumber? = null;
+    pClockState: PropertyNumber? = null;
     pBeat: PropertyNumber? = null;
     pLevel: PropertyNumber? = null;
-    pClock: PropertyNumber? = null;
+    pGroove: PropertyNumber? = null;
+    pTiming: PropertyString? = null;
     pResult: PropertyString? = null;
     pScreen: PropertyEnum? = null;
     pScreenPrev: PropertyEnum? = null;
@@ -122,7 +124,9 @@ export class Hud extends Layout {
     streak: Text = new Text();
     acc: Text = new Text();
     mult: Text = new Text();
-    clock: Text = new Text();
+    grooveCap: Text = new Text();
+    timing: Text = new Text();
+    chorusCap: Text = new Text();
     done: Text = new Text();
     doneScore: Text = new Text();
     doneAcc: Text = new Text();
@@ -139,6 +143,7 @@ export class Hud extends Layout {
     calibHint: Text = new Text();
     pausedLabel: Text = new Text();
     pausedSub: Text = new Text();
+    pausedSubFallback: Text = new Text();
     medalLabels: Array<Text> = [new Text(), new Text(), new Text()];
     caps: Array<Text> = [new Text(), new Text(), new Text()];
     lockNote: Text = new Text();
@@ -159,7 +164,7 @@ export class Hud extends Layout {
     smallStyle: TextRunStyle? = null;
     accStyle: TextRunStyle? = null;
     multStyle: TextRunStyle? = null;
-    clockStyle: TextRunStyle? = null;
+    timingStyle: TextRunStyle? = null;
     doneStyle: TextRunStyle? = null;
     doneScoreStyle: TextRunStyle? = null;
     doneAccStyle: TextRunStyle? = null;
@@ -173,7 +178,7 @@ export class Hud extends Layout {
     lastStreak: string = "";
     lastAcc: string = "";
     lastMult: string = "";
-    lastClock: string = "";
+    lastTiming: string = "";
     lastDoneScore: string = "";
     lastDoneAcc: string = "";
     lastResult: string = "";
@@ -201,9 +206,11 @@ export class Hud extends Layout {
             this.pFinished = vm.getBoolean("finished");
             this.pSeconds = vm.getNumber("songSeconds");
             this.pCountIn = vm.getNumber("countInSeconds");
+            this.pClockState = vm.getNumber("clockState");
             this.pBeat = vm.getNumber("beatPhase");
             this.pLevel = vm.getNumber("level");
-            this.pClock = vm.getNumber("clockState");
+            this.pGroove = vm.getNumber("groove");
+            this.pTiming = vm.getString("timing");
             this.pResult = vm.getString("resultLine");
             this.pScreen = vm.getEnum("screen");
             this.pScreenPrev = vm.getEnum("screenPrev");
@@ -260,7 +267,7 @@ export class Hud extends Layout {
         this.smallStyle = this.style(12, this.dim, 0.6);
         this.accStyle = this.style(22, this.pale, 0.3);
         this.multStyle = this.style(13, this.accent, 0.4);
-        this.clockStyle = this.style(10, this.dim, 0.8);
+        this.timingStyle = this.style(13, this.accent, 1.4);
         this.doneStyle = this.style(26, this.pale, 4);
         this.doneScoreStyle = this.style(52, this.accent, 0.5);
         this.doneAccStyle = this.style(17, this.pale, 0.3);
@@ -664,7 +671,8 @@ export class Hud extends Layout {
         } else {
             this.drawStats(renderer, w, h, alpha);
         }
-        this.drawClockTag(renderer, w, h, alpha);
+        this.drawGroove(renderer, h, alpha);
+        this.drawTiming(renderer, w, h, alpha);
         // Small pause button, top centre, outside the lane corridor.
         this.drawPauseButton(renderer, w, alpha, live);
     }
@@ -868,15 +876,51 @@ export class Hud extends Layout {
         }
     }
 
-    drawClockTag(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
-        let state = this.pClock != null ? <i32>this.pClock!.value : 0;
-        let text = state == 2 ? "frame clock" : (state == 1 ? "audio clock" : "");
+    // The groove meter: a line that fills with the share of the pulse the
+    // rider is keeping. The ring in the world reads the same value.
+    drawGroove(renderer: Renderer, h: f64, alpha: f64): void {
+        let groove = this.pGroove != null ? clamp01(this.pGroove!.value) : 0.3;
+        if (this.grooveCap.isEmpty) {
+            this.grooveCap.append("GROOVE", this.capStyle!);
+        }
+        let x = 22;
+        let y = h - 26;
+        let bw = 88;
+        this.faint.color = Color.rgba(255, 232, 198, <i32>(100 * alpha));
+        this.drawAt(renderer, this.grooveCap, x, y - 18, false);
+
+        this.progressShape.reset();
+        this.progressShape.moveTo(point(x, y));
+        this.progressShape.lineTo(point(x + bw, y));
+        this.faint.color = Color.rgba(255, 232, 198, <i32>(60 * alpha));
+        this.faint.style = PaintStyle.stroke;
+        this.faint.thickness = 3.2;
+        this.faint.cap = StrokeCap.round;
+        renderer.drawPath(this.progressShape, this.faint);
+        if (groove > 0.01) {
+            this.progressShape.reset();
+            this.progressShape.moveTo(point(x, y));
+            this.progressShape.lineTo(point(x + bw * groove, y));
+            this.accent.color = Color.rgba(255, 196, 130, <i32>((70 + 185 * groove) * alpha));
+            this.accent.style = PaintStyle.stroke;
+            this.accent.thickness = 3.2;
+            this.accent.cap = StrokeCap.round;
+            renderer.drawPath(this.progressShape, this.accent);
+        }
+        this.faint.style = PaintStyle.fill;
+        this.accent.style = PaintStyle.fill;
+    }
+
+    // Near-misses say which way they went, just under the ring.
+    drawTiming(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
+        let text = this.pTiming != null ? this.pTiming!.value : "";
         if (text == "") {
+            this.lastTiming = "";
             return;
         }
-        this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
-        this.lastClock = this.set(this.clock, text, this.lastClock, this.clockStyle!);
-        this.drawAt(renderer, this.clock, 22, h - 22, false);
+        this.accent.color = Color.rgba(255, 208, 150, <i32>(225 * alpha));
+        this.lastTiming = this.set(this.timing, text, this.lastTiming, this.timingStyle!);
+        this.drawAt(renderer, this.timing, w * 0.5, h * 0.8 + 42, true);
     }
 
     drawPause(renderer: Renderer, alpha: f64, live: bool): void {
@@ -897,10 +941,12 @@ export class Hud extends Layout {
         if (this.pausedLabel.isEmpty) {
             this.pausedLabel.append("PAUSED", this.doneStyle!);
             this.pausedSub.append("resume counts you back in", this.capStyle!);
+            this.pausedSubFallback.append("resume gives you a second", this.capStyle!);
         }
         this.drawAt(renderer, this.pausedLabel, cx, top, true);
         this.faint.color = Color.rgba(255, 232, 198, <i32>(110 * alpha));
-        this.drawAt(renderer, this.pausedSub, cx, top + 40, true);
+        let fallback = this.pClockState != null && this.pClockState!.value == 2;
+        this.drawAt(renderer, fallback ? this.pausedSubFallback : this.pausedSub, cx, top + 40, true);
 
         let bw = Math.min(w * 0.62, 260);
         let by = h * 0.44;
@@ -964,6 +1010,11 @@ export class Hud extends Layout {
                     : Color.rgba(255, 232, 198, <i32>(36 * alpha));
                 renderer.drawPath(this.medalShape, this.medalPaint);
             }
+            if (this.chorusCap.isEmpty) {
+                this.chorusCap.append("CHORUS", this.capStyle!);
+            }
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(100 * alpha));
+            this.drawAt(renderer, this.chorusCap, cx, ry + 20, true);
         }
 
         // Three medal slots strike in one after another.

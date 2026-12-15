@@ -160,10 +160,13 @@ export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool, unlock2: b
             list.push(ids[i], left, y, cardW, rowH, i < 2 || keypad);
             y += rowH + gap;
         }
-        let smallW = cardW * 0.46;
         let sy = Math.min(y + 8, h - 54);
-        list.push(BTN_HOWTO, left, sy, smallW, 40, true);
-        list.push(BTN_SYNC, left + cardW - smallW, sy, smallW, 40, true);
+        // The two small buttons are drawn apart but hit-test as abutting
+        // halves: the old dead gap between them read as an unresponsive sync
+        // button and swallowed taps aimed at either side.
+        let half = cardW * 0.5;
+        list.push(BTN_HOWTO, left, sy, half, 40, true);
+        list.push(BTN_SYNC, left + half, sy, cardW - half, 40, true);
     } else if (screen == 2) {
         list.push(BTN_SKIP, w - 92, h * 0.055, 68, 34, true);
     } else if (screen == 3) {

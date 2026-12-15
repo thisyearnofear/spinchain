@@ -123,6 +123,8 @@
         <ViewModelPropertyNumber name="coverShot" id="0:217"/>
         <ViewModelPropertyNumber name="speed" id="0:218"/>
         <ViewModelPropertyNumber name="nextLane" id="0:219"/>
+        <ViewModelPropertyNumber name="groove" id="0:240"/>
+        <ViewModelPropertyString name="timing" id="0:242"/>
     <ViewModelPropertyNumber name="forceFallback" id="0:4101"/>
         <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
@@ -188,6 +190,8 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:217" id="0:237"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:218" id="0:238"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:219" id="0:239"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:240" id="0:241"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:242" id="0:243"/>
 
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4101" id="0:4103"/>
         </ViewModelInstance>

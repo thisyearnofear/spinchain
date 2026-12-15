@@ -14,7 +14,7 @@ import { Path } from "rive/path";
 import { Paint, PaintStyle, StrokeCap, BlendMode } from "rive/paint";
 import { Color } from "rive/color";
 import { Mat2D } from "rive/mat2d";
-import { PropertyNumber, PropertyBoolean } from "rive/data";
+import { PropertyNumber, PropertyBoolean, PropertyEnum } from "rive/data";
 import { Font, Text, TextRunStyle } from "rive/text";
 
 import { board, NoteBuffer } from "../core/notes";
@@ -87,6 +87,8 @@ export class World extends Layout {
     route: f64 = 1;
     pSkyOk: PropertyNumber? = null;
     pCover: PropertyNumber? = null;
+    pScreen: PropertyEnum? = null;
+    pGroove: PropertyNumber? = null;
     riderPath: Path = new Path();
     riderPaint: Paint = new Paint();
     pAwake: Array<PropertyNumber?> = [];
@@ -122,6 +124,7 @@ export class World extends Layout {
     hazeShape: Path = new Path();
     shadeShape: Path = new Path();
     ringShape: Path = new Path();
+    ringArc: Path = new Path();
     flashShape: Path = new Path();
     beadShape: Path = new Path();
     beatShape: Path = new Path();
@@ -140,6 +143,9 @@ export class World extends Layout {
     edgePaint: Paint = new Paint();
     ringPaint: Paint = new Paint();
     ringGlow: Paint = new Paint();
+    groovePaint: Paint = new Paint();
+    grooveHalo: Paint = new Paint();
+    grooveDot: Paint = new Paint();
     noteRim: Paint = new Paint();
     beadPaint: Paint = new Paint();
     flashPaint: Paint = new Paint();
@@ -172,6 +178,8 @@ export class World extends Layout {
             this.pRoute = vm.getNumber("routeId");
             this.pSkyOk = vm.getNumber("skyOk");
             this.pCover = vm.getNumber("coverShot");
+            this.pScreen = vm.getEnum("screen");
+            this.pGroove = vm.getNumber("groove");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.pAwake.push(vm.getNumber(awakeNames[i]));
@@ -202,6 +210,15 @@ export class World extends Layout {
         this.ringGlow.style = PaintStyle.stroke;
         this.ringGlow.color = Color.rgba(255, 190, 120, 48);
         this.ringGlow.thickness = 12;
+        this.groovePaint.style = PaintStyle.stroke;
+        this.groovePaint.color = Color.rgba(255, 208, 142, 170);
+        this.groovePaint.thickness = 3;
+        this.groovePaint.cap = StrokeCap.round;
+        this.groovePaint.feather = 2;
+        this.grooveHalo.style = PaintStyle.fill;
+        this.grooveHalo.color = Color.rgba(255, 200, 120, 60);
+        this.grooveDot.style = PaintStyle.fill;
+        this.grooveDot.color = Color.rgba(255, 236, 190, 235);
         this.ringGlow.feather = 18;
         this.ringGlow.blendMode = BlendMode.additive;
 
@@ -471,8 +488,14 @@ export class World extends Layout {
             this.drawVectorTufts(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
             this.drawVectorRider(renderer, w, h, cx);
         }
-        this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
-        this.drawRing(renderer, cx, strikeY, nearHalf, pulse);
+        // The sync screen keeps the road and the ring but not the notes:
+        // falling ovals read as clutter over the calibration copy.
+        let screen = this.pScreen != null ? this.pScreen!.value : "none";
+        if (screen != "calibrate") {
+            this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
+        }
+        let groove = this.pGroove != null ? clamp01(this.pGroove!.value) : 0.3;
+        this.drawRing(renderer, cx, strikeY, nearHalf, pulse, groove);
         this.drawHints(renderer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf);
         if (this.flash < FLASH_TIME) {
             this.drawStrike(renderer, cx, strikeY, nearHalf, lanes);
@@ -750,7 +773,7 @@ export class World extends Layout {
         }
     }
 
-    drawRing(renderer: Renderer, cx: f64, strikeY: f64, nearHalf: f64, pulse: f64): void {
+    drawRing(renderer: Renderer, cx: f64, strikeY: f64, nearHalf: f64, pulse: f64, groove: f64): void {
         this.ringShape.reset();
         ellipse(this.ringShape, cx, strikeY, nearHalf * 0.98, 12 + pulse * 3);
         this.ringGlow.color = Color.rgba(255, 190, 120, 34 + <i32>(pulse * 34));
@@ -762,6 +785,38 @@ export class World extends Layout {
         ellipse(this.beadShape, cx - nearHalf, strikeY, 3.4, 3.4);
         ellipse(this.beadShape, cx + nearHalf, strikeY, 3.4, 3.4);
         renderer.drawPath(this.beadShape, this.beadPaint);
+
+        // The groove meter, diegetic: an arc of the ring fills with the
+        // share of the pulse you are keeping.
+        let rx = nearHalf * 1.07;
+        let ry = 17 + pulse * 3;
+        let span = groove * 6.2831853;
+        this.ringArc.reset();
+        for (let i = 0; i <= 24; i++) {
+            let a = -1.5707963 + span * (<f64>i / 24.0);
+            let px = cx + Math.cos(a) * rx;
+            let py = strikeY + Math.sin(a) * ry;
+            if (i == 0) {
+                this.ringArc.moveTo(point(px, py));
+            } else {
+                this.ringArc.lineTo(point(px, py));
+            }
+        }
+        this.groovePaint.color = Color.rgba(255, 208, 142, 80 + <i32>(130 * groove));
+        renderer.drawPath(this.ringArc, this.groovePaint);
+
+        // The visual metronome: a bead travels the ring once per beat and
+        // closes on the strike point as the click lands.
+        let beatA = -1.5707963 + this.beat * 6.2831853;
+        let bx = cx + Math.cos(beatA) * rx;
+        let by = strikeY + Math.sin(beatA) * ry;
+        this.beadShape.reset();
+        ellipse(this.beadShape, bx, by, 9 + pulse * 3, 9 + pulse * 3);
+        this.grooveHalo.color = Color.rgba(255, 200, 120, 40 + <i32>(40 * pulse));
+        renderer.drawPath(this.beadShape, this.grooveHalo);
+        this.beadShape.reset();
+        ellipse(this.beadShape, bx, by, 4.5 + pulse * 1.5, 4.5 + pulse * 1.5);
+        renderer.drawPath(this.beadShape, this.grooveDot);
     }
 
     // Key caps under the lanes for the first bars of a four-lane ride, then

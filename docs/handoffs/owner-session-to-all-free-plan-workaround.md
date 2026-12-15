@@ -28,7 +28,7 @@ An earlier version of this note said the submission was unmetered. That was wron
 `rive . --publish=realm --check` builds an **unsigned** file ("Its build isn't signed, so it doesn't count
 as a publish") and asks the Realm. A real `--publish=realm` signs the build, and `rive docs publish-realm`
 says of it: "it counts as a publish". With 50 of 50 used, the CLI will refuse it until Jan 1, which is
-after the deadline. The owner has to choose a route; see `docs/RIVE-REALM-DECISIONS.md`.
+after the deadline. The owner has to choose a route; see `docs/RIVE-REALM.md` (§3, owner decisions).
 
 What the dry run did show: the Realm answers **"Please confirm your email address."** The owner has to
 confirm the account's email before any title can be submitted. Nothing was submitted.

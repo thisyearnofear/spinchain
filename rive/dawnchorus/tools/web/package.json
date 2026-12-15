@@ -5,11 +5,14 @@
     "assets": "node setup-assets.cjs",
     "serve": "node server.cjs",
     "check:modes": "node modecheck.cjs",
-    "check:prod": "node prodcheck.cjs"
+    "check:prod": "node prodcheck.cjs",
+    "check:results": "node resultcheck.cjs",
+    "check:t5": "node t5check.cjs",
+    "check:prod-t5": "node prod-t5.cjs"
   },
   "dependencies": {
-    "@rive-app/webgl2": "2.57.1",
-    "@rive-app/webgl2-threads": "2.57.1",
+    "@rive-app/webgl2": "2.58.0",
+    "@rive-app/webgl2-threads": "2.58.0",
     "coi-serviceworker": "0.1.7",
     "playwright": "1.66.0"
   }

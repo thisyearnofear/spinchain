@@ -4,3 +4,4 @@ tools/web/dawnchorus.riv
 tools/web/runtime/
 tools/web/coi-serviceworker.min.js
 site/
+modecheck-*.png

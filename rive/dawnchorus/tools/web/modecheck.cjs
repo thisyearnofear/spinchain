@@ -1,8 +1,11 @@
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
+const fs = require('fs');
 
 const PORTS = { A: '8301', B: '8302', C: '8303' };
+const OUT = path.join(__dirname, '../../build/t5');
+fs.mkdirSync(OUT, { recursive: true });
 
 async function run(mode) {
   const port = PORTS[mode];
@@ -49,7 +52,7 @@ async function run(mode) {
       return { started: b('started'), score: n('score'), clock: n('clockState'), seconds: n('songSeconds'), hitSeq: n('hitSeq') };
     });
   }
-  await page.screenshot({ path: path.join(__dirname, `modecheck-${mode}.png`) });
+  await page.screenshot({ path: path.join(OUT, `modecheck-${mode}.png`) });
   console.log(mode, 'first:', JSON.stringify(first), '\n state:', JSON.stringify(st), '\n vm:', JSON.stringify(vmState));
   console.log(mode, 'logs:', JSON.stringify(logs.filter(l => !l.startsWith('warning')).slice(0, 10)));
   await browser.close();

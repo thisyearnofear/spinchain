@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@rive-app/webgl2':
-        specifier: 2.57.1
-        version: 2.57.1
+        specifier: 2.58.0
+        version: 2.58.0
       '@rive-app/webgl2-threads':
-        specifier: 2.57.1
-        version: 2.57.1
+        specifier: 2.58.0
+        version: 2.58.0
       coi-serviceworker:
         specifier: 0.1.7
         version: 0.1.7
@@ -23,11 +23,11 @@ importers:
 
 packages:
 
-  '@rive-app/webgl2-threads@2.57.1':
-    resolution: {integrity: sha512-2gnnQXdvauImjQN6UczswhOB3276ybxGe5pJ5rMcOqM+kiZR21YABP8K5VCFRnsMw+PR2GBAi5abc8SB6Sl0pg==}
+  '@rive-app/webgl2-threads@2.58.0':
+    resolution: {integrity: sha512-KEdea+ITxWy3+2FUZeiV0i9ai04rkoIDBaU71/9qJDhPqwDiYaZsyY7ZMz0836K++vssa15B/RMQkS4E2FYDnw==}
 
-  '@rive-app/webgl2@2.57.1':
-    resolution: {integrity: sha512-jwLx2aXsfaHJG3I6FEQ5dcllnrCe4fhkxc2Hc8bF2QbnY4TarOGCWYLF1mrydS2aPuExUc7DC3Ke7lO8UYGHrA==}
+  '@rive-app/webgl2@2.58.0':
+    resolution: {integrity: sha512-0J8uAu9rB28if+t+/fb1V720pZaMnFJIIWdtSUHhc6aiUVYBNrkUp6gDDkPqSBKLUjCMBR0iESx/UYg/wHaOdA==}
 
   coi-serviceworker@0.1.7:
     resolution: {integrity: sha512-bjSUqEngCPOkErY2vbyWsaIGCNRODYzlNycaREVw5s12/C8SM+RnRUUeX6pZbTtov6C52ZLY/+tvHK+BDxuUuA==}
@@ -44,9 +44,9 @@ packages:
 
 snapshots:
 
-  '@rive-app/webgl2-threads@2.57.1': {}
+  '@rive-app/webgl2-threads@2.58.0': {}
 
-  '@rive-app/webgl2@2.57.1': {}
+  '@rive-app/webgl2@2.58.0': {}
 
   coi-serviceworker@0.1.7: {}
 

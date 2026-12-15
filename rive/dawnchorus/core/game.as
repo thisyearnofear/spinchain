@@ -43,6 +43,8 @@ const OFFSET_MIN_MS = -150;
 const OFFSET_MAX_MS = 300;
 const HOWTO_HITS = 8;
 const HOWTO_PASS = 6; // hits in a row needed to graduate
+const RESUME_GRACE_SECONDS = 1.0;
+const MAX_POINTERS = 8;
 
 class Hit {
     t: i32 = 0;
@@ -79,6 +81,7 @@ export class GameCore extends Layout {
     clickEngine: bool = false; // the running engine is the click track, no stems
     useFallback: bool = false;
     hadAudioClock: bool = false;
+    fallbackSoundClock: bool = false;
     audioWait: f64 = 0;
     lastSongFrames: f64 = -1;
     stallTime: f64 = 0;
@@ -135,6 +138,18 @@ export class GameCore extends Layout {
     phraseTotal: Array<i32> = [];
     phraseHit: Array<i32> = [];
     phraseDone: Array<bool> = [];
+    // Holds: index into `hits` of the note whose tail is currently held per
+    // lane, or -1. The head is judged on press; the tail pays a bonus when
+    // held to its release point (auto-completed if the key stays down), and
+    // an early release simply forfeits the bonus — nothing is taken away.
+    holdIdx: StaticArray<i32> = new StaticArray<i32>(4);
+    // Touch holds follow the pointer that started them, not the position the
+    // finger happens to be over when it lifts. A lane value of -1 is a free
+    // slot; ids may be reused by the host.
+    pointerIds: StaticArray<f64> = new StaticArray<f64>(MAX_POINTERS);
+    pointerLanes: StaticArray<i32> = new StaticArray<i32>(MAX_POINTERS);
+    holdsDone: i32 = 0;
+
     phraseSeq: i32 = 0;
     phraseClean: bool = false;
     cleanPhrases: i32 = 0;
@@ -166,6 +181,18 @@ export class GameCore extends Layout {
     // it; the peloton never judges, but the sky only burns for the steady.
     flowStreak: i32 = 0;
     flowValue: f64 = 0;
+    // Groove: the pulse made visible. Hits fill it, misses spill it, and it
+    // seeps back to a dark idle; the dawn, the road speed, the sky pad and
+    // the lantern ring all read it live.
+    groove: f64 = 0.3;
+    timingText: string = "";
+    timingUntil: f64 = 0;
+    // After a resume, late input stays hittable briefly once input is live
+    // again. In the stem path that is after the one-bar click count-in; in
+    // the fallback mix it is immediate.
+    graceUntil: f64 = 0;
+    gracePending: bool = false;
+    resumeCountingSeen: bool = false;
     nextWakeOrder: i32 = 0;
     leadDucked: bool = false;
     trigSeq: i32 = 0;
@@ -226,6 +253,8 @@ export class GameCore extends Layout {
     pDawn: PropertyNumber? = null;
     pSpeed: PropertyNumber? = null;
     pNextLane: PropertyNumber? = null;
+    pGroove: PropertyNumber? = null;
+    pTiming: PropertyString? = null;
     pSprintCharge: PropertyNumber? = null;
     pSprinting: PropertyBoolean? = null;
     pPhraseSeq: PropertyNumber? = null;
@@ -283,6 +312,8 @@ export class GameCore extends Layout {
             this.pDawn = vm.getNumber("dawn");
             this.pSpeed = vm.getNumber("speed");
             this.pNextLane = vm.getNumber("nextLane");
+            this.pGroove = vm.getNumber("groove");
+            this.pTiming = vm.getString("timing");
             this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pSprinting = vm.getBoolean("sprinting");
             this.pPhraseSeq = vm.getNumber("phraseSeq");
@@ -479,6 +510,17 @@ export class GameCore extends Layout {
         this.medals = 0;
         this.progressValue = 0;
         this.dawnValue = 0;
+        this.groove = 0.3;
+        this.timingText = "";
+        this.timingUntil = 0;
+        this.graceUntil = 0;
+        this.gracePending = false;
+        this.resumeCountingSeen = false;
+        this.clearPointerLanes();
+        for (let i = 0; i < 4; i++) {
+            this.holdIdx[i] = -1;
+        }
+        this.holdsDone = 0;
         this.publishKnobs();
         if (this.song != null) {
             this.countInSeconds = (2 * this.song!.beatsPerBar * 60) / this.song!.bpm;
@@ -526,6 +568,55 @@ export class GameCore extends Layout {
         return 1;
     }
 
+    hitWindow(): f64 {
+        return 0.135 * this.windowMultiplier();
+    }
+
+    resumeGraceActive(): bool {
+        return this.runClock < this.graceUntil;
+    }
+
+    lateWindow(): f64 {
+        // Resume grace extends only the late side: future notes cannot be
+        // hit early, but a note already passing as input returns remains
+        // recoverable as a good hit instead of instantly becoming a miss.
+        return this.hitWindow()
+            + (this.resumeGraceActive() ? RESUME_GRACE_SECONDS : 0);
+    }
+
+    clearPointerLanes(): void {
+        for (let i = 0; i < MAX_POINTERS; i++) {
+            this.pointerLanes[i] = -1;
+        }
+    }
+
+    rememberPointerLane(id: f64, lane: i32): void {
+        for (let i = 0; i < MAX_POINTERS; i++) {
+            if (this.pointerLanes[i] >= 0 && this.pointerIds[i] == id) {
+                this.pointerLanes[i] = lane;
+                return;
+            }
+        }
+        for (let i = 0; i < MAX_POINTERS; i++) {
+            if (this.pointerLanes[i] < 0) {
+                this.pointerIds[i] = id;
+                this.pointerLanes[i] = lane;
+                return;
+            }
+        }
+    }
+
+    takePointerLane(id: f64): i32 {
+        for (let i = 0; i < MAX_POINTERS; i++) {
+            if (this.pointerLanes[i] >= 0 && this.pointerIds[i] == id) {
+                let lane = this.pointerLanes[i];
+                this.pointerLanes[i] = -1;
+                return lane;
+            }
+        }
+        return -1;
+    }
+
     lookAheadSeconds(): f64 {
         let base = this.level == 0 ? 2.4 : this.level == 1 ? 2.1 : 1.9;
         return base / this.noteSpeed;
@@ -538,7 +629,9 @@ export class GameCore extends Layout {
     }
 
     publishKnobs(): void {
-        this.knobValues.sky = 0.9;
+        // The sky pad swells with the groove: the world's brightness is
+        // audible as well as visible.
+        this.knobValues.sky = 0.65 + 0.35 * this.groove;
         for (let i = 0; i < MAX_MUSICIANS; i++) {
             this.knobValues.setMusician(i, this.awake[i]
                 ? 0.5 + 0.5 * this.recentQuality : 0.0);
@@ -870,11 +963,13 @@ export class GameCore extends Layout {
         if (this.screen != 4) {
             return;
         }
+        for (let i = 0; i < 4; i++) {
+            this.holdIdx[i] = -1;
+        }
         this.knobValues.paused = 1;
         this.publishKnobs();
         if (this.sound != null) {
-            this.sound!.stop();
-            this.sound = null;
+            this.sound!.pause();
         }
         this.setScreen(5);
     }
@@ -888,12 +983,15 @@ export class GameCore extends Layout {
         }
         this.knobValues.paused = 0;
         this.publishKnobs();
+        this.gracePending = true;
+        this.resumeCountingSeen = false;
         if (this.useFallback) {
-            // The fallback mix cannot seek; restart it and keep the run clock
-            // carrying time until it reports (hadAudioClock stays true so
-            // rawSeconds keeps advancing under the pause).
-            if (this.mix != null) {
-                this.sound = Audio.play(this.mix!);
+            if (this.sound == null) {
+                this.startFallbackMix();
+            } else {
+                // Pause preserved the position; seeking again would only risk
+                // a host rejecting an otherwise correct paused sound.
+                this.sound!.resume();
             }
         }
         this.setScreen(4);
@@ -1064,10 +1162,28 @@ export class GameCore extends Layout {
         this.clockState = 2;
         if (this.mix != null && this.sound == null) {
             this.sound = Audio.play(this.mix!);
+            this.fallbackSoundClock = this.sound != null && this.seekFallbackSound();
             if (this.ctx != null) {
                 this.ctx!.log(this.sound != null ? "core: fallback mix playing" : "core: mix did not play (silent build)");
             }
         }
+    }
+
+    seekFallbackSound(): bool {
+        if (this.sound == null) {
+            return false;
+        }
+        // The fallback mix clock counts the count-in as time zero, exactly as
+        // updateClock does. AudioSound supports pause/resume/seek, so pausing
+        // can be a real pause rather than a restart. A fresh sound already
+        // starts at zero; a mid-song fallback must actually seek there, and
+        // if the host refuses we fall back to frame time rather than trusting
+        // a clock playing from the wrong place.
+        let target = this.rawSeconds + this.countInSeconds;
+        if (target <= 0.001) {
+            return true;
+        }
+        return this.sound!.seek(target);
     }
 
     stopEngine(): void {
@@ -1086,6 +1202,7 @@ export class GameCore extends Layout {
         this.latest = new EngineState();
         this.useFallback = false;
         this.hadAudioClock = false;
+        this.fallbackSoundClock = false;
         this.audioWait = 0;
         this.lastSongFrames = -1;
         this.stallTime = 0;
@@ -1153,23 +1270,18 @@ export class GameCore extends Layout {
             this.startFallbackMix();
         }
         this.clockState = 2;
-        // Without a processor the mix file is the clock: its time 0 is the
-        // count-in start. If the engine had played already, keep advancing
-        // the last audio clock instead.
-        if (this.hadAudioClock) {
+        // sound.time() is the clock when the mix actually plays and is known
+        // to be at the right position. With no audio engine — or a host that
+        // refused a mid-song seek — advance by frame time instead. Either way
+        // the paused mix must pause the chart too.
+        let mixTime = 0.0;
+        if (this.fallbackSoundClock && this.sound != null) {
+            mixTime = this.sound!.time();
+        }
+        if (mixTime > 0) {
+            this.rawSeconds = mixTime - this.countInSeconds;
+        } else if (this.knobValues.paused <= 0) {
             this.rawSeconds += seconds;
-        } else {
-            // sound.time() is the clock when the mix actually plays; with no
-            // audio engine at all it never leaves 0, so fall to runClock.
-            let mixTime = 0.0;
-            if (this.sound != null) {
-                mixTime = this.sound!.time();
-            }
-            if (mixTime > 0) {
-                this.rawSeconds = mixTime - this.countInSeconds;
-            } else {
-                this.rawSeconds = this.runClock - this.countInSeconds;
-            }
         }
     }
 
@@ -1195,6 +1307,11 @@ export class GameCore extends Layout {
         }
         // Pedalling: hits push the ride faster, misses bleed speed.
         this.momentum += grade == 0 ? 0.05 : grade == 1 ? 0.035 : grade == 2 ? 0.02 : -0.10;
+        // The groove follows the same strokes with a longer memory: it is
+        // the signal the dawn, ring and pad ride on. Strokes fill it faster
+        // than the idle seeps it away, so steady play climbs and misses cut.
+        this.groove += grade == 0 ? 0.07 : grade == 1 ? 0.05 : grade == 2 ? 0.025 : -0.12;
+        this.groove = Math.max(0, Math.min(1, this.groove));
         if (this.momentum > 1.35) {
             this.momentum = 1.35;
         }
@@ -1307,18 +1424,28 @@ export class GameCore extends Layout {
         if (this.finished) {
             return;
         }
+        // A new stroke in a lane means the previous key was released: settle
+        // any hold tail first (it may still earn its bonus near the end).
+        this.releaseLane(lane);
         let seconds = this.clockSeconds();
-        let window = 0.135 * this.windowMultiplier();
+        let window = this.hitWindow();
+        let lateWindow = this.lateWindow();
         let best: Hit? = null;
+        let bestIndex = -1;
         let bestDelta = 1000.0;
         for (let i = 0; i < this.hits.length; i++) {
             let hit = this.hits[i];
             if (hit.judged || hit.lane != lane) {
                 continue;
             }
-            let delta = Math.abs(hit.t / this.ticksPerSecond() - seconds);
-            if (delta <= window && delta < bestDelta) {
+            let hitTime = hit.t / this.ticksPerSecond();
+            let signed = seconds - hitTime;
+            let delta = Math.abs(signed);
+            let hittable = delta <= window
+                || (signed > window && signed <= lateWindow);
+            if (hittable && delta < bestDelta) {
                 best = hit;
+                bestIndex = i;
                 bestDelta = delta;
             }
         }
@@ -1327,7 +1454,64 @@ export class GameCore extends Layout {
         }
         let mult = this.windowMultiplier();
         let grade = bestDelta <= 0.045 * mult ? 0 : bestDelta <= 0.09 * mult ? 1 : 2;
+        if (grade == 2) {
+            // The near-miss teaches the pocket: name the side of the beat the
+            // stroke fell on while it is still on screen.
+            let signed = seconds - best!.t / this.ticksPerSecond();
+            this.timingText = signed < 0 ? "early" : "late";
+            this.timingUntil = this.runClock + 0.7;
+        }
         this.judge(best!, grade);
+        // One beat or longer carries a tail; hold it to the release point.
+        if (best!.len >= 12) {
+            this.holdIdx[lane] = bestIndex;
+        }
+    }
+
+    releaseLane(lane: i32): void {
+        if (lane < 0 || lane >= 4) {
+            return;
+        }
+        let idx = this.holdIdx[lane];
+        if (idx < 0) {
+            return;
+        }
+        this.holdIdx[lane] = -1;
+        if (this.screen != 4 || this.finished) {
+            return;
+        }
+        let hit = this.hits[idx];
+        let end = (hit.t + hit.len) / this.ticksPerSecond();
+        let good = 0.135 * this.windowMultiplier();
+        if (this.clockSeconds() >= end - good) {
+            this.completeHold(hit);
+        }
+    }
+
+    // Held through the release point (or the key stayed down past it).
+    completeHold(hit: Hit): void {
+        this.holdsDone++;
+        this.score += 50 * this.multiplier();
+        this.groove = Math.min(1, this.groove + 0.03);
+        this.momentum = Math.min(1.35, this.momentum + 0.01);
+        this.effort += 0.2;
+        this.checkWakes();
+    }
+
+    completeDueHolds(): void {
+        let seconds = this.clockSeconds();
+        for (let lane = 0; lane < 4; lane++) {
+            let idx = this.holdIdx[lane];
+            if (idx < 0) {
+                continue;
+            }
+            let hit = this.hits[idx];
+            let end = (hit.t + hit.len) / this.ticksPerSecond();
+            if (seconds >= end) {
+                this.holdIdx[lane] = -1;
+                this.completeHold(hit);
+            }
+        }
     }
 
     runAutopilot(): void {
@@ -1335,6 +1519,24 @@ export class GameCore extends Layout {
             return;
         }
         let mode = this.autopilot;
+        if (mode == 4) {
+            // Real press path, including holds: a regression hook for the
+            // hold head/tail code without a device.
+            let now = this.clockSeconds();
+            for (let i = 0; i < this.hits.length; i++) {
+                let hit = this.hits[i];
+                if (hit.judged) {
+                    continue;
+                }
+                if (hit.lane >= 0 && hit.lane < 4 && this.holdIdx[hit.lane] >= 0) {
+                    continue;
+                }
+                if (hit.t / this.ticksPerSecond() <= now) {
+                    this.press(hit.lane);
+                }
+            }
+            return;
+        }
         let delay = mode == 2 ? 0.06 : mode == 3 ? 0.02 : 0;
         let seconds = this.clockSeconds();
         for (let i = 0; i < this.hits.length; i++) {
@@ -1356,7 +1558,7 @@ export class GameCore extends Layout {
     }
 
     judgeMisses(): void {
-        let window = 0.135 * this.windowMultiplier();
+        let window = this.lateWindow();
         let seconds = this.clockSeconds();
         for (let i = 0; i < this.hits.length; i++) {
             let hit = this.hits[i];
@@ -1403,7 +1605,7 @@ export class GameCore extends Layout {
                 // A held note stays on the board while it is held: state 1,
                 // ribbon length shrinking to the release point.
                 if (hit.grade >= 0 && hit.grade <= 2 && hit.len >= 12
-                    && hit.t + hit.len > now) {
+                    && hit.t + hit.len > now && this.holdIdx[hit.lane] == i) {
                     buffer.push(hit.lane, 0, hit.t + hit.len - now, 1);
                 }
                 continue;
@@ -1459,12 +1661,12 @@ export class GameCore extends Layout {
             }
         }
         this.setScreen(6);
-        this.resultLine = (<i64>this.judged).toString() + "/" + (<i64>total).toString()
-            + " notes · " + (<i64>Math.round(acc * 100)).toString() + "% · "
-            + (<i64>Math.round(this.score)).toString()
-            + " · chorus " + (<i64>awake).toString() + "/" + (<i64>musicians).toString();
+        let hitsCount = this.judged - this.misses;
+        this.resultLine = (<i64>hitsCount).toString() + " of " + (<i64>total).toString()
+            + " notes on the pulse";
         if (this.ctx != null) {
-            this.ctx!.log("core: finished " + this.resultLine);
+            this.ctx!.log("core: finished " + this.resultLine
+                + ", holds " + (<i64>this.holdsDone).toString());
         }
     }
 
@@ -1522,6 +1724,12 @@ export class GameCore extends Layout {
         }
         if (this.pSpeed != null) {
             this.pSpeed!.value = this.momentum;
+        }
+        if (this.pGroove != null) {
+            this.pGroove!.value = this.groove;
+        }
+        if (this.pTiming != null) {
+            this.pTiming!.value = this.runClock < this.timingUntil ? this.timingText : "";
         }
         if (this.pSprintCharge != null) {
             this.pSprintCharge!.value = this.sprintCharge;
@@ -1666,9 +1874,20 @@ export class GameCore extends Layout {
         }
         this.runClock += seconds;
         this.updateClock(seconds);
+        if (this.gracePending) {
+            if (this.latest.counting > 0) {
+                this.resumeCountingSeen = true;
+            } else if (this.screen == 4
+                && (this.resumeCountingSeen || this.useFallback)) {
+                this.graceUntil = this.runClock + RESUME_GRACE_SECONDS;
+                this.gracePending = false;
+                this.resumeCountingSeen = false;
+            }
+        }
         if (this.screen == 4 || this.screen == 5 || this.screen == 6) {
             this.runAutopilot();
             this.judgeMisses();
+            this.completeDueHolds();
             this.fireDueFlourish();
             this.fillBoard();
             if (!this.finished && this.song != null
@@ -1688,13 +1907,23 @@ export class GameCore extends Layout {
         if (!this.finished && this.song != null && this.screen >= 4) {
             this.progressValue = Math.max(0, Math.min(1, this.clockSeconds() / this.song!.seconds()));
         }
+        // The groove seeps back toward a dark idle between strokes; riding in
+        // the pocket outruns the seep, and the dawn reads what is left.
+        this.groove += (0.18 - this.groove) * Math.min(1, seconds * 0.25);
+        // Dawn is mostly earned, not given: the song's progress and the woken
+        // musicians light a little; riding in the pocket is what breaks it
+        // open. A sloppy ride finishes still half in the dark.
         let dawnTarget = 0.0;
         if (this.audioStarted) {
-            dawnTarget = (this.awakeCount() + this.progressValue) / (this.musicianCount() + 1);
+            let musicians = this.musicianCount();
+            let awakeShare = musicians > 0
+                ? <f64>this.awakeCount() / <f64>musicians : 0;
+            dawnTarget = 0.06 + 0.20 * this.progressValue + 0.16 * awakeShare
+                + 0.58 * this.groove;
         }
         let flowTarget = this.flowStreak >= 24 ? 1.0 : 0.0;
         this.flowValue += (flowTarget - this.flowValue) * Math.min(1, seconds * (flowTarget > 0.5 ? 0.8 : 4.0));
-        dawnTarget += this.flowValue * 0.22;
+        dawnTarget += this.flowValue * 0.10;
         if (dawnTarget > 1.0) {
             dawnTarget = 1.0;
         }
@@ -1708,6 +1937,10 @@ export class GameCore extends Layout {
             this.momentum += (0.3 - this.momentum) * Math.min(1, seconds / 5.0);
         } else {
             this.momentum += (0.3 - this.momentum) * Math.min(1, seconds * 2.0);
+        }
+        if (this.screen == 4) {
+            // Live sky gain: the pad follows the groove frame to frame.
+            this.publishKnobs();
         }
         this.publish();
         return true;
@@ -1764,6 +1997,15 @@ export class GameCore extends Layout {
     }
 
     override keyboardEvent(event: KeyboardEvent): bool {
+        if (event.phase == "up") {
+            this.seenKeypad = true;
+            let upLane = this.laneForKey(<i32>event.key);
+            if (upLane >= 0) {
+                this.releaseLane(upLane);
+                return true;
+            }
+            return false;
+        }
         if (event.phase != "down") {
             return false;
         }
@@ -1867,18 +2109,59 @@ export class GameCore extends Layout {
             if (lane >= lanes) {
                 lane = lanes - 1;
             }
+            this.rememberPointerLane(event.id, lane);
             this.press(lane);
             event.hit();
         }
     }
 
+    override pointerUp(event: PointerEvent): void {
+        let trackedLane = this.takePointerLane(event.id);
+        if (trackedLane >= 0) {
+            // A lift belongs to the finger that started the stroke. It still
+            // settles that lane even if the finger drifted across the lane
+            // boundary, and it is consumed even if pause opened underneath it.
+            if (this.screen == 4 && this.latest.counting <= 0) {
+                this.releaseLane(trackedLane);
+            }
+            event.hit();
+            return;
+        }
+        if (this.screen != 4 || this.latest.counting > 0) {
+            return;
+        }
+        let lanes = this.level < 2 ? 2 : 4;
+        let width = this.width > 0 ? this.width : 390;
+        let lane = <i32>Math.floor((event.position.x / width) * lanes);
+        if (lane < 0) {
+            lane = 0;
+        }
+        if (lane >= lanes) {
+            lane = lanes - 1;
+        }
+        if (this.holdIdx[lane] >= 0) {
+            this.releaseLane(lane);
+            event.hit();
+        }
+    }
+
     override gamepadEvent(event: GamepadEvent): bool {
-        if (event.kind != "event" || event.changeKind != "button"
-            || event.changeValue <= 0.5) {
+        if (event.kind != "event" || event.changeKind != "button") {
+            return false;
+        }
+        let name = event.intentButton;
+        if (event.changeValue <= 0.5) {
+            this.seenGamepad = true;
+            if (name != null) {
+                let upLane = this.laneForPad(name!);
+                if (upLane >= 0) {
+                    this.releaseLane(upLane);
+                    return true;
+                }
+            }
             return false;
         }
         this.seenGamepad = true;
-        let name = event.intentButton;
         if (name == null) {
             return true;
         }
