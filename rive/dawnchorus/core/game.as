@@ -53,7 +53,19 @@ class Hit {
     phrase: i32 = 0;
     judged: bool = false;
     grade: i32 = -1; // 0 perfect, 1 great, 2 good, 3 miss
+    // Chords (contract 3): chart notes carry a multi-bit laneMask, expanded
+    // per lane in loadRun; hits sharing one tick form a chord group.
+    // chordSize > 1 means this lane is judged only as part of its chord.
+    // pressAt/pressDelta record a pending chord lane's press (clockSeconds
+    // and its |delta| to the tick) until the group resolves; -1 = unpressed.
+    chordSize: i32 = 1;
+    pressAt: f64 = -1;
+    pressDelta: f64 = 0;
 }
+
+// Contract 3 chord rule: every lane of a chord must be pressed within this
+// span of the first lane's press (see press() for the full semantics).
+const CHORD_WINDOW_SECONDS = 0.06;
 
 const MAX_MUSICIANS = 6;
 // MP3 decode lead-in inside a streamed stem, measured offline with
@@ -149,6 +161,11 @@ export class GameCore extends Layout {
     pointerIds: StaticArray<f64> = new StaticArray<f64>(MAX_POINTERS);
     pointerLanes: StaticArray<i32> = new StaticArray<i32>(MAX_POINTERS);
     holdsDone: i32 = 0;
+    // Chord groups in this chart (same-tick lane sets) and how many were
+    // pressed complete (all lanes within CHORD_WINDOW_SECONDS). Logged at
+    // finish so a headless run can prove the chord path was exercised.
+    chordsTotal: i32 = 0;
+    chordsComplete: i32 = 0;
 
     phraseSeq: i32 = 0;
     phraseClean: bool = false;
@@ -410,6 +427,7 @@ export class GameCore extends Layout {
         this.loadedLevel = this.level;
         this.loadedRoute = this.routeId;
         this.chart = this.song != null ? this.song!.chartForLevel(this.level) : null;
+        this.chordsTotal = 0;
         this.hits = [];
         if (this.chart != null) {
             // Chart notes carry no phrase; recover it from the lead line,
@@ -452,6 +470,31 @@ export class GameCore extends Layout {
                         hit.lane = lane;
                         hit.phrase = phrase;
                         this.hits.push(hit);
+                    }
+                }
+            }
+            // Tag same-tick groups: a multi-bit laneMask (or simultaneous
+            // lead notes in virtuoso) expands to a chordSize > 1 group.
+            this.chordsTotal = 0;
+            this.chordsComplete = 0;
+            for (let i = 0; i < this.hits.length; i++) {
+                let count = 0;
+                for (let j = 0; j < this.hits.length; j++) {
+                    if (this.hits[j].t == this.hits[i].t) {
+                        count++;
+                    }
+                }
+                this.hits[i].chordSize = count;
+                if (count > 1) {
+                    let first = true;
+                    for (let j = 0; j < i; j++) {
+                        if (this.hits[j].t == this.hits[i].t) {
+                            first = false;
+                            break;
+                        }
+                    }
+                    if (first) {
+                        this.chordsTotal++;
                     }
                 }
             }
@@ -521,6 +564,7 @@ export class GameCore extends Layout {
             this.holdIdx[i] = -1;
         }
         this.holdsDone = 0;
+        this.chordsComplete = 0;
         this.publishKnobs();
         if (this.song != null) {
             this.countInSeconds = (2 * this.song!.beatsPerBar * 60) / this.song!.bpm;
@@ -886,6 +930,8 @@ export class GameCore extends Layout {
         this.useFallback = false;
         this.audioStarted = false;
         this.hits = this.makeHowtoHits();
+        this.chordsTotal = 0;
+        this.chordsComplete = 0;
         this.judged = 0;
         this.perfect = 0;
         this.great = 0;
@@ -1420,6 +1466,77 @@ export class GameCore extends Layout {
         this.knobs.publish(this.knobValues);
     }
 
+    gradeForDelta(delta: f64): i32 {
+        let mult = this.windowMultiplier();
+        return delta <= 0.045 * mult ? 0 : delta <= 0.09 * mult ? 1 : 2;
+    }
+
+    // ---- Chord judging (contract 3: both lanes within 60 ms) ----
+    //
+    // A chord lane press is *pending*, not judged on its own: the lane
+    // claims its hit with pressAt/pressDelta and waits for its partners.
+    // When the last lane lands within CHORD_WINDOW_SECONDS of the first
+    // press, the whole chord is judged once per lane at the pair grade —
+    // the grade of the worst (largest |delta|) lane press, so a chord is
+    // only as tight as its loosest stroke. Holds work per lane as usual:
+    // each long lane of a judged chord registers its tail.
+    //
+    // If the window lapses first (resolveStaleChords), the chord resolves
+    // incomplete, deliberately non-punitively (floor-is-a-ride): lanes that
+    // were pressed bank partial credit capped at good — never the full
+    // per-lane grade a single would have earned — and lanes never pressed
+    // miss normally. A lone press therefore cannot silently score as a
+    // single, and nothing is taken away beyond the chord bonus itself.
+
+    // Judge every lane of the same-tick group at `tick` once. In partial
+    // mode pressed lanes settle at good and unpressed lanes miss.
+    settleChordGroup(tick: i32, grade: i32, partial: bool): void {
+        for (let i = 0; i < this.hits.length; i++) {
+            let hit = this.hits[i];
+            if (hit.t != tick || hit.judged) {
+                continue;
+            }
+            let laneGrade = partial ? (hit.pressAt >= 0 ? 2 : 3) : grade;
+            this.judge(hit, laneGrade);
+            if (laneGrade <= 2 && hit.len >= 12 && hit.lane >= 0 && hit.lane < 4) {
+                this.holdIdx[hit.lane] = i;
+            }
+        }
+    }
+
+    // Incomplete chords whose 60 ms window (or the note window) has lapsed:
+    // pressed lanes take partial credit, unpressed lanes miss. Runs before
+    // judgeMisses so a pending lane is never missed out from under its own
+    // chord, and at the top of press() so a partner arriving after the
+    // window cannot retroactively complete the chord.
+    resolveStaleChords(): void {
+        let seconds = this.clockSeconds();
+        let lateWindow = this.lateWindow();
+        for (let i = 0; i < this.hits.length; i++) {
+            let hit = this.hits[i];
+            if (hit.judged || hit.chordSize <= 1 || hit.pressAt < 0) {
+                continue;
+            }
+            let earliest = hit.pressAt;
+            for (let j = 0; j < this.hits.length; j++) {
+                let other = this.hits[j];
+                if (other.t == hit.t && !other.judged && other.pressAt >= 0
+                    && other.pressAt < earliest) {
+                    earliest = other.pressAt;
+                }
+            }
+            let hitTime = hit.t / this.ticksPerSecond();
+            if (seconds - earliest > CHORD_WINDOW_SECONDS
+                || seconds > hitTime + lateWindow) {
+                if (this.ctx != null) {
+                    this.ctx!.log("core: chord incomplete at tick "
+                        + (<i64>hit.t).toString() + " (partial credit, unpressed lanes miss)");
+                }
+                this.settleChordGroup(hit.t, 3, true);
+            }
+        }
+    }
+
     press(lane: i32): void {
         if (this.finished) {
             return;
@@ -1427,6 +1544,7 @@ export class GameCore extends Layout {
         // A new stroke in a lane means the previous key was released: settle
         // any hold tail first (it may still earn its bonus near the end).
         this.releaseLane(lane);
+        this.resolveStaleChords();
         let seconds = this.clockSeconds();
         let window = this.hitWindow();
         let lateWindow = this.lateWindow();
@@ -1435,7 +1553,8 @@ export class GameCore extends Layout {
         let bestDelta = 1000.0;
         for (let i = 0; i < this.hits.length; i++) {
             let hit = this.hits[i];
-            if (hit.judged || hit.lane != lane) {
+            // pressAt >= 0: a chord lane already claimed, awaiting partners.
+            if (hit.judged || hit.lane != lane || hit.pressAt >= 0) {
                 continue;
             }
             let hitTime = hit.t / this.ticksPerSecond();
@@ -1452,8 +1571,47 @@ export class GameCore extends Layout {
         if (best == null) {
             return;
         }
-        let mult = this.windowMultiplier();
-        let grade = bestDelta <= 0.045 * mult ? 0 : bestDelta <= 0.09 * mult ? 1 : 2;
+        if (best!.chordSize > 1) {
+            // Claim this lane pending; judge only when the group completes
+            // (handled below) or lapses (resolveStaleChords).
+            best!.pressAt = seconds;
+            best!.pressDelta = bestDelta;
+            let tick = best!.t;
+            let allPressed = true;
+            let worstDelta = 0.0;
+            let worstSigned = 0.0;
+            for (let i = 0; i < this.hits.length; i++) {
+                let hit = this.hits[i];
+                if (hit.t != tick || hit.judged) {
+                    continue;
+                }
+                if (hit.pressAt < 0) {
+                    allPressed = false;
+                }
+                if (hit.pressDelta > worstDelta) {
+                    worstDelta = hit.pressDelta;
+                    worstSigned = hit.pressAt - tick / this.ticksPerSecond();
+                }
+            }
+            if (!allPressed) {
+                return;
+            }
+            // All lanes landed (resolveStaleChords above guarantees the
+            // spread is within the chord window): grade from the pair.
+            let grade = this.gradeForDelta(worstDelta);
+            if (grade == 2) {
+                this.timingText = worstSigned < 0 ? "early" : "late";
+                this.timingUntil = this.runClock + 0.7;
+            }
+            this.chordsComplete++;
+            if (this.ctx != null) {
+                this.ctx!.log("core: chord complete at tick " + (<i64>tick).toString()
+                    + " grade " + (<i64>grade).toString());
+            }
+            this.settleChordGroup(tick, grade, false);
+            return;
+        }
+        let grade = this.gradeForDelta(bestDelta);
         if (grade == 2) {
             // The near-miss teaches the pocket: name the side of the beat the
             // stroke fell on while it is still on screen.
@@ -1520,19 +1678,36 @@ export class GameCore extends Layout {
         }
         let mode = this.autopilot;
         if (mode == 4) {
-            // Real press path, including holds: a regression hook for the
-            // hold head/tail code without a device.
+            // Real press path, including holds and chords: a regression
+            // hook for the hold head/tail and chord-pair code without a
+            // device. A due chord is pressed lane-by-lane in this same
+            // call (spread 0 ms), so press() completes it through the
+            // pair path rather than the single-lane path.
             let now = this.clockSeconds();
             for (let i = 0; i < this.hits.length; i++) {
                 let hit = this.hits[i];
-                if (hit.judged) {
+                if (hit.judged || hit.pressAt >= 0) {
                     continue;
                 }
                 if (hit.lane >= 0 && hit.lane < 4 && this.holdIdx[hit.lane] >= 0) {
                     continue;
                 }
                 if (hit.t / this.ticksPerSecond() <= now) {
-                    this.press(hit.lane);
+                    if (hit.chordSize > 1) {
+                        for (let j = 0; j < this.hits.length; j++) {
+                            let mate = this.hits[j];
+                            if (mate.t != hit.t || mate.judged || mate.pressAt >= 0) {
+                                continue;
+                            }
+                            if (mate.lane >= 0 && mate.lane < 4
+                                && this.holdIdx[mate.lane] >= 0) {
+                                continue;
+                            }
+                            this.press(mate.lane);
+                        }
+                    } else {
+                        this.press(hit.lane);
+                    }
                 }
             }
             return;
@@ -1563,6 +1738,11 @@ export class GameCore extends Layout {
         for (let i = 0; i < this.hits.length; i++) {
             let hit = this.hits[i];
             if (hit.judged) {
+                continue;
+            }
+            // Pending chord lanes belong to resolveStaleChords, which runs
+            // first in advance(); never miss one out from under its chord.
+            if (hit.chordSize > 1 && hit.pressAt >= 0) {
                 continue;
             }
             if (hit.t / this.ticksPerSecond() + window < seconds) {
@@ -1666,7 +1846,9 @@ export class GameCore extends Layout {
             + " notes on the pulse";
         if (this.ctx != null) {
             this.ctx!.log("core: finished " + this.resultLine
-                + ", holds " + (<i64>this.holdsDone).toString());
+                + ", holds " + (<i64>this.holdsDone).toString()
+                + ", chords " + (<i64>this.chordsComplete).toString()
+                + "/" + (<i64>this.chordsTotal).toString());
         }
     }
 
@@ -1886,6 +2068,7 @@ export class GameCore extends Layout {
         }
         if (this.screen == 4 || this.screen == 5 || this.screen == 6) {
             this.runAutopilot();
+            this.resolveStaleChords();
             this.judgeMisses();
             this.completeDueHolds();
             this.fireDueFlourish();
