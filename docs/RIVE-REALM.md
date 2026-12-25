@@ -26,15 +26,16 @@ it). `rive . --publish=realm --check` now passes on the combined source:
 
 ```
 check passed: Rive Realm would take Dawn Chorus as a new title
-it would get: file (25,100,659 bytes), title, category, description, controls, and cover
+it would get: file (25,100,682 bytes), title, category, description, controls, and cover
 nothing was submitted
 ```
 
 Still nothing submitted (`--list-published=realm`: no titles, no ads;
 `rive.yaml` has no `realm.titleId`). `--verify` on CLI 1.16.0: 0 errors, 14
 warnings. Combined source = Dec 15 holds/pause fixes + Core chord judging +
-UI Virtuoso touch + Music r4/r5 scores (scores only, not in `songs.bin`) +
-Tools daily generator (not wired). Gates ran in a Daytona sandbox
+UI Virtuoso touch + route 1 chords in the shipped charts (see §9) + Music
+r4/r5 scores (scores only, not in `songs.bin`) + Tools daily generator (not
+wired). Gates ran in a Daytona sandbox
 (`dawn-chorus-lead`, node22, 4 cpu, rive CLI 1.16.0 installed there) per §5
 rule 5; evidence pulled to `rive/dawnchorus/build/` (`verify.log`, `tests.log`,
 `realm-check.log`, `core-chords/`). Node tests 20/20 pass there.
@@ -255,7 +256,8 @@ for a duck; the current contract says a woken musician never sleeps — see §5)
 Ordered by depth points per day of work:
 
 1. **Holds** (landed Dec 13, pending signed-build pass) and **two-lane
-   chords** (to do). Chart data already carries `len` and `laneMask`; the board
+   chords** (judging landed Dec 25, proven on a fixture and live on route 1
+   from Dec 25 — see §9). Chart data already carries `len` and `laneMask`; the board
    draws ribbons and chord links. Holds judge the head on press and pay a
    small bonus when the tail is held to its release point (auto-completed if
    the key stays down; an early release just forfeits the bonus — nothing is
@@ -616,14 +618,20 @@ Dec 25 to match (it previously described an unsigned preview).
   is pinned to `papa` (1415095) via `pages.workspaceId`, not to 1755191. Every
   signed build, push and Realm submission is metered; `--publish=realm --check`
   is not (unsigned, `allowance: null` in the JSON envelope).
-- **Chords are unreachable in shipped content (Dec 25):** all five songs
-  (r1–r3 in `songs.bin`, r4/r5 scores) produce zero `chord` entries in
-  `buildVirtuoso`, so Core's 60 ms two-lane rule never fires in a real ride and
-  `autopilot=4` reports `chords 0/0`. It is proven only on an injected fixture.
-  Either a score ships simultaneous lead pitches (r4/r5 already have the
-  chord-slot vocabulary) or the chord code stays dormant — decide with the
-  Music stream before the freeze, and do not claim chords as a feature on the
-  submission until a shipped chart contains one.
+- **Chords (Dec 25, closed for route 1):** the score notation had no way to
+  write a chord, which is why all five songs produced zero `chord`-eligible
+  entries. `tools/compose.mjs` now accepts `A4+E5` (a `+` joins notes sounded
+  together; `-` holds every note of the chord; a same-tick group keeps its own
+  length), and `r1-first-light.score.mjs` carries four chords on the section
+  turns — bar 12 `A4+C5`, bar 20 `E5+G5`, bar 24 `A5+E5`, bar 28 `A5+C6`,
+  each a pair already inside its phrase's A-minor pentatonic. `songs.bin`
+  rebuilt (11,310 bytes); `checkSong` 0 errors; headless `autopilot=4` on the
+  shipped charts: virtuoso 153/153 `chords 4/4`, rhythm 122/122 `chords 4/4`,
+  cruise 100/100 `chords 4/4` (logs in
+  `rive/dawnchorus/build/core-chords/r1-*-shipped-chords.log`). A test in
+  `tools/build-songs.test.mjs` locks the four chords at all three levels.
+  **r2–r5 still carry none** — the same notation is ready for them; do not
+  claim chords beyond route 1 until a route actually has one.
 - **Spike findings (Dec 11):** S1 artboard textures work in the 3D scene
   (one shared 1024² atlas is cheapest: 0.83 ms for five); S2 synth clock is
   drift-free over 60 s with onsets within 0.07 ms, but needs the threaded
