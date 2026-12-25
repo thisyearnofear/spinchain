@@ -1,5 +1,8 @@
 // Route 2 — Tailwind. 124 BPM, D minor, 40 bars. Lead on the D minor
 // pentatonic (D F G A C) over a nu-disco backing.
+// Four two-lane chords mark the section turns (bars 8, 16, 24, 28), each a
+// pitch pair already inside its own phrase's pentatonic: D5+A4, F5+C5,
+// D5+A5, D5+F5.
 export default {
   id: "r2-tailwind",
   title: "Tailwind",
@@ -13,7 +16,7 @@ export default {
       "A4 - - - . . G4 A4",
     ] },
     { name: "the whale hums", terrain: "flat", gate: true, bars: [
-      "D5 . D5 C5 . A4 . C5",
+      "D5+A4 . D5 C5 . A4 . C5",
       "D5 - . A4 C5 . A4 .",
       "F4 . G4 A4 . C5 . A4",
       "G4 - . . F4 G4 A4 .",
@@ -23,7 +26,7 @@ export default {
       "A4 - - - . . C5 D5",
     ] },
     { name: "tailwind", terrain: "descent", gate: true, bars: [
-      "F5 . D5 C5 D5 . A4 .",
+      "F5+C5 . D5 C5 D5 . A4 .",
       "C5 D5 . C5 A4 . G4 .",
       "F5 . D5 C5 D5 . F5 .",
       "G5 - . F5 D5 . C5 .",
@@ -39,11 +42,11 @@ export default {
       "F5 - G5 - A5 - - -",
     ] },
     { name: "full chorus", terrain: "ridge", gate: true, bars: [
-      "D5 . A5 G5 . F5 G5 A5",
+      "D5+A5 . A5 G5 . F5 G5 A5",
       "D5 - . . C5 D5 F5 D5",
       "C5 . A4 C5 . D5 F5 G5",
       "A5 - - . G5 - F5 -",
-      "D5 . A5 G5 . F5 G5 A5",
+      "D5+F5 . A5 G5 . F5 G5 A5",
       "C6 - . A5 G5 . F5 .",
       "G5 F5 D5 F5 G5 F5 D5 C5",
       "D5 - - - . . A4 C5",

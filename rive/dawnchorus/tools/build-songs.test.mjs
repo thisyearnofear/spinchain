@@ -135,20 +135,26 @@ test("an unreadable key is reported", () => {
   assert.throws(() => checkSong(broken, broken.charts), /unreadable key/);
 });
 
-test("route 1 ships chords that survive every level", () => {
-  const r1 = JSON.parse(
-    readFileSync(join(root, "music", "songs", "r1-first-light.song.json"), "utf8"),
-  );
-  r1.charts = { virtuoso: buildVirtuoso(r1) };
-  r1.charts.rhythm = reduceRhythm(r1, r1.charts.virtuoso);
-  r1.charts.cruise = reduceCruise(r1, r1.charts.rhythm);
-  assert.deepEqual(checkSong(r1, r1.charts), []);
-  for (const level of ["virtuoso", "rhythm", "cruise"]) {
-    const chords = r1.charts[level].notes.filter((entry) => entry.chord);
-    assert.equal(chords.length, 4, `${level}: 4 chords`);
-    for (const entry of chords) {
-      assert.equal(entry.chord.length, 2, `${level} @${entry.t}`);
-      assert.equal(new Set(entry.chord).size, 2, `${level} @${entry.t}: distinct lanes`);
+test("the shipped routes carry chords that survive every level", () => {
+  // Cruise keeps a chord only when both lanes survive its reduction.
+  const expected = {
+    "r1-first-light": { virtuoso: 4, rhythm: 4, cruise: 4 },
+    "r2-tailwind": { virtuoso: 4, rhythm: 4, cruise: 3 },
+    "r3-stormbreak": { virtuoso: 5, rhythm: 5, cruise: 4 },
+  };
+  for (const [id, counts] of Object.entries(expected)) {
+    const song = JSON.parse(readFileSync(join(root, "music", "songs", `${id}.song.json`), "utf8"));
+    song.charts = { virtuoso: buildVirtuoso(song) };
+    song.charts.rhythm = reduceRhythm(song, song.charts.virtuoso);
+    song.charts.cruise = reduceCruise(song, song.charts.rhythm);
+    assert.deepEqual(checkSong(song, song.charts), [], id);
+    for (const level of ["virtuoso", "rhythm", "cruise"]) {
+      const chords = song.charts[level].notes.filter((entry) => entry.chord);
+      assert.equal(chords.length, counts[level], `${id} ${level}: ${counts[level]} chords`);
+      for (const entry of chords) {
+        assert.equal(entry.chord.length, 2, `${id} ${level} @${entry.t}`);
+        assert.equal(new Set(entry.chord).size, 2, `${id} ${level} @${entry.t}: distinct lanes`);
+      }
     }
   }
 });

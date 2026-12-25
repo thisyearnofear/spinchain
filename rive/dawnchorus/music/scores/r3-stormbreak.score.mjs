@@ -1,5 +1,8 @@
 // Route 3 — Stormbreak. 136 BPM, E minor, 44 bars. Lead on the E minor
 // pentatonic (E G A B D); the chorus leans on its G major side.
+// Five two-lane chords mark the section turns (bars 4, 12, 20, 24, 28), each
+// a pitch pair already inside its own phrase's pentatonic: E5+B4, G5+E5,
+// G5+E5, B5+E5, B5+G5.
 export default {
   id: "r3-stormbreak",
   title: "Stormbreak",
@@ -13,7 +16,7 @@ export default {
       "B4 - - - - - . .",
     ] },
     { name: "headwind", terrain: "storm", gate: true, bars: [
-      "E5 . E5 . D5 . B4 .",
+      "E5+B4 . E5 . D5 . B4 .",
       "E5 . E5 . G5 . E5 .",
       "D5 . D5 . B4 . A4 .",
       "B4 - - . A4 . B4 .",
@@ -23,7 +26,7 @@ export default {
       "B4 - - - . . D5 E5",
     ] },
     { name: "the flock holds", terrain: "storm", gate: true, bars: [
-      "G5 . E5 D5 E5 . B4 .",
+      "G5+E5 . E5 D5 E5 . B4 .",
       "D5 E5 . D5 B4 . A4 .",
       "G5 . E5 D5 E5 . G5 .",
       "A5 - . G5 E5 . D5 .",
@@ -33,17 +36,17 @@ export default {
       "E5 - - - . B4 D5 E5",
     ] },
     { name: "climb through", terrain: "climb", gate: true, bars: [
-      "G5 E5 G5 A5 . G5 E5 D5",
+      "G5+E5 E5 G5 A5 . G5 E5 D5",
       "E5 D5 E5 G5 . E5 D5 B4",
       "D5 E5 G5 A5 B5 A5 G5 E5",
       "G5 - A5 - B5 - - -",
     ] },
     { name: "stormbreak", terrain: "ridge", gate: true, bars: [
-      "B5 . A5 G5 . E5 G5 A5",
+      "B5+E5 . A5 G5 . E5 G5 A5",
       "B5 - - . A5 G5 E5 D5",
       "E5 . G5 E5 . D5 B4 D5",
       "E5 - - . G5 - A5 -",
-      "B5 . A5 G5 . E5 G5 A5",
+      "B5+G5 . A5 G5 . E5 G5 A5",
       "B5 - - . D6 B5 A5 G5",
       "E5 G5 A5 G5 E5 D5 B4 D5",
       "E5 - - - . . G5 A5",

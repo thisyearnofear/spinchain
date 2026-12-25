@@ -107,6 +107,13 @@
    "accent": true
   },
   {
+   "t": 192,
+   "len": 5,
+   "pitch": 71,
+   "phrase": 3,
+   "accent": true
+  },
+  {
    "t": 204,
    "len": 5,
    "pitch": 76,
@@ -334,6 +341,13 @@
    "t": 576,
    "len": 5,
    "pitch": 79,
+   "phrase": 7,
+   "accent": true
+  },
+  {
+   "t": 576,
+   "len": 5,
+   "pitch": 76,
    "phrase": 7,
    "accent": true
   },
@@ -632,6 +646,13 @@
    "accent": true
   },
   {
+   "t": 960,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 11,
+   "accent": true
+  },
+  {
    "t": 966,
    "len": 5,
    "pitch": 76,
@@ -807,6 +828,13 @@
    "accent": true
   },
   {
+   "t": 1152,
+   "len": 5,
+   "pitch": 76,
+   "phrase": 13,
+   "accent": true
+  },
+  {
    "t": 1164,
    "len": 5,
    "pitch": 81,
@@ -943,6 +971,13 @@
    "t": 1344,
    "len": 5,
    "pitch": 83,
+   "phrase": 15,
+   "accent": true
+  },
+  {
+   "t": 1344,
+   "len": 5,
+   "pitch": 79,
    "phrase": 15,
    "accent": true
   },
