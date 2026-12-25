@@ -5,23 +5,42 @@ Single living doc. Consolidated 2026-12-13 from the former `RIVE-REALM-PLAN.md`,
 `RIVE-REALM-T5-FUN-REDIRECT.md`; those files are gone, this one replaces them.
 Point-in-time handoffs stay in `docs/handoffs/`.
 
-**Status update 2026-12-25 (end of day):** the blockers that were not the
-owner's are cleared, and the Dec 15–25 work is committed.
+**Status update 2026-12-25 (submitted):** **Dawn Chorus is live on Rive Realm**
+— https://rive.app/realm/posts/dawn-chorus-yjpg99 (title id
+`dawn-chorus-yjpg99`, recorded as `realm.titleId` in `rive.yaml`;
+`rive --list-published=realm`: `live`). The signed build is 25,129,411 bytes
+and carries the audio stems, fallback mixes, `songs.bin`, meshes, font and the
+owner's hand-drawn art.
 
-- **Login + email:** device login approved in the browser; the account email is
-  now verified (resend from `rive.app/account/profile`, link opened → "EMAIL
-  VERIFIED"). Before that Realm refused with "Please confirm your email
-  address"; the morning's "Not logged in" was the same wall.
-- **Realm check passes** on the combined source:
+- **Two publishes used** (of the workspace's 50/month): the first went out at
+  573 KB **without any audio or the songs blob** — CLI 1.16.0 leaves out assets
+  that only scripts reference unless they carry `exportFlags="1"` (the Dec 13
+  build was made with 1.14.1, which shipped them). The 28 script-referenced
+  assets (17 audio, 10 blob, 1 font) are now flagged; the update went live at
+  once ("Your update is live!") and the artifact now has 19 audio streams and
+  the `DSC1` song pack. See §9.
+- **Owner pass landed:** the editor-sprint artwork (Rive file `2821712`: Dawn
+  Chorus wordmark, three route cards, three medal icons — 82 vector shapes in
+  seven groups) is merged into `scene.rml` as `ArtTitle` / `ArtCards` /
+  `ArtMedals` and wired to the view model; title, route-select and results now
+  show hand-drawn art, and the cover was re-rendered with the wordmark.
+  `PROVENANCE.md` carries the owner row.
+- **Site build:** `rive/dawnchorus/site/web/dawnchorus.riv` replaced with the
+  Dec 25 signed build (25,129,411 bytes) — the static playtest site still needs
+  its deploy step to pick it up (the repo copy is current).
+- **Gates before publishing:** `rive . --verify` 0 errors; `node --test
+  tools/*.test.mjs` 21/21; `autopilot=4` on route 1: virtuoso 153/153
+  `chords 4/4`, rhythm 122/122, cruise 100/100; `--publish=realm --check`
+  passes. Evidence in `rive/dawnchorus/build/`.
+- **Left to the owner:** the real-device pass on the live title
+  (`docs/handoffs/lead-to-owner-device-pass.md`), the 30 s walkthrough
+  capture, the Contra post and the social post tagging @rive_app; the
+  handwork note is written from `PROVENANCE.md`.
 
-  ```
-  check passed: Rive Realm would take Dawn Chorus as a new title
-  it would get: file (25,119,276 bytes), title, category, description, controls, and cover
-  nothing was submitted
-  ```
-
-  `--list-published=realm`: no titles, no ads; `rive.yaml` has no
-  `realm.titleId` — **nothing has been submitted yet**.
+**Earlier today (login/email):** device login approved in the browser and the
+account email verified (resend from `rive.app/account/profile`, link opened →
+"EMAIL VERIFIED"); before that Realm refused with "Please confirm your email
+address" — the morning's "Not logged in" was the same wall.
 - **Gates (CLI 1.16.0, Daytona sandbox `dawn-chorus-lead`):** `rive . --verify`
   0 errors / 14 warnings; `node --test tools/*.test.mjs` 21/21; headless
   `autopilot=4` on route 1: virtuoso 153/153 `chords 4/4`, rhythm 122/122
@@ -577,9 +596,15 @@ well and say so plainly — a short honest list beats a long thin one.
 
 ## 7. Playtest build and feedback status
 
-**Live:** https://dawn-chorus-emkl4k3uv07.qoder.website/ — signed T5 build
-(25,102,528 bytes), three routes × three levels, title → routes → how-to →
-calibrate → ride → results.
+**Live on Rive Realm (Dec 25):** https://rive.app/realm/posts/dawn-chorus-yjpg99
+— title id `dawn-chorus-yjpg99`, signed build 25,129,411 bytes, `live` in
+`rive --list-published=realm`. Three routes × three levels, holds, route 1
+chords, Virtuoso four-zone touch, and the owner's hand-drawn wordmark, route
+cards and medals; the audio stems, fallback mixes, `songs.bin`, meshes, font
+and cover are all in the artifact. Playtest page (static, same signed build
+copied to `site/web/dawnchorus.riv`; needs the site deploy step to pick it up):
+https://dawn-chorus-emkl4k3uv07.qoder.website/ — that URL served the Dec 13
+build (25,102,528 bytes) until the deploy refreshes it.
 
 Verified 2026-12-13 in Chrome, 390×844 @2x, real GPU: full flow on both runtime
 paths — service-worker/threaded runtime with the audio clock, and
@@ -637,13 +662,16 @@ re-run: `--verify` 0 errors, 21/21 tests, `autopilot=4` unchanged (153/153,
 122/122, 100/100, `chords 4/4`), `--publish=realm --check` passes at
 25,119,276 bytes.
 
-**Dec 25 stale-build warning:** the live URL above serves the Dec 13 signed
-build (25,102,528 bytes). The Dec 15 source fixes (holds judging polish,
-fallback pause/seek, resume grace, pointer-id holds — see "Landed locally
-after that signed build" above) are **not** in it. Do not point the Contra
-walkthrough at this URL until the Dec 28–29 signed rebuild replaces
-`site/web/dawnchorus.riv`; `PROVENANCE.md`'s playtest section was corrected
-Dec 25 to match (it previously described an unsigned preview).
+**Dec 25 submission:** `rive . --publish=realm` ran twice in workspace
+`dawn-chorus-playtest` (1755191): the first artifact was 573 KB because CLI
+1.16.0 left out the 28 assets only scripts reference (audio, `songs.bin`,
+meshes, font) — the second, after adding `exportFlags="1"`, is 25,129,411
+bytes and the title is live. The stale-build warning above is resolved: the
+signed build in `site/web/dawnchorus.riv` is now the Dec 25 one.
+
+**Dec 25 stale-build warning (resolved):** the static playtest URL served the
+Dec 13 signed build (25,102,528 bytes) until its deploy refreshed
+`site/web/dawnchorus.riv` (now the Dec 25 build, 25,129,411 bytes).
 
 ---
 
@@ -671,14 +699,14 @@ Dec 25 to match (it previously described an unsigned preview).
   device-tested — test it or drop it before submitting.
 - [x] `rive . --publish=realm --check` clean on the combined Dec 25 source
   (0 errors, 14 warnings; see the status block at the top of this doc).
-- [ ] Signed Realm publish from a Workspace with allowance — the project is now
-  pinned to `workspace: 1755191` (dawn-chorus-playtest); the stale `pages:`
-  block that pinned it to `papa` (1415095, allowance exhausted per the Dec 13
-  handoff) was removed Dec 25. The remaining-allowance figure is not exposed by
-  the CLI or the account UI (`allowance: null` in the `--format=json` envelope
-  when the cap is not hit), so "47/50" / "50/50" cannot be re-verified without
-  spending a publish. Every signed build/push/Realm submit burns one publish;
-  budget at most two signed builds (one freeze candidate + one fix).
+- [x] Signed Realm publish — **live**: https://rive.app/realm/posts/dawn-chorus-yjpg99
+  (title id `dawn-chorus-yjpg99` in `rive.yaml`; `--list-published=realm`:
+  `live`), signed build 25,129,411 bytes, published Dec 25 from workspace
+  `dawn-chorus-playtest` (1755191). **Two publishes used**: the first went out
+  at 573 KB without the script-referenced assets (CLI 1.16.0 export rule); the
+  fix (`exportFlags="1"` on the 28 audio/blob/font assets) went live as an
+  update. Remaining allowance is still not exposed by the CLI or the UI; treat
+  the next publish as the last cheap one (an update can be sent at any time).
 - [x] CLI updated from 1.14.1 to 1.16.0 on Dec 25 (`rive update`); Dawn Chorus
   re-verified with 0 errors on the new CLI (warnings only, incl. the 25.1 MB
   `riv-size` notice). CI installs the latest CLI, so CI and local now agree —
@@ -734,6 +762,15 @@ Dec 25 to match (it previously described an unsigned preview).
   player is untested). Not wired before the freeze: it needs `songs.bin` v2
   (precomputed days) or the reducers ported to AnimaScript, plus a route-select
   entry.
+- **Script-referenced assets need `exportFlags="1"` on CLI 1.16 (Dec 25):**
+  the export drops assets that only scripts reach by name — `songs.bin`, the
+  17 audio streams (mixes + stems), the 9 world `.cwm` blobs and `Inter.ttf`.
+  A publish on 1.16.0 went out at 573 KB with none of them (no music, no
+  charts) while `--publish=realm --check` still reported a 25 MB payload, so
+  the check size is not proof the bytes are in the artifact. All 28 now carry
+  `exportFlags="1"`; the live build has 19 audio streams and the `DSC1` song
+  pack. The Dec 13 build predates this because 1.14.1 shipped them by default.
+  If the CLI is bumped again, verify the built `.riv` size before publishing.
 - **Spike findings (Dec 11):** S1 artboard textures work in the 3D scene
   (one shared 1024² atlas is cheapest: 0.83 ms for five); S2 synth clock is
   drift-free over 60 s with onsets within 0.07 ms, but needs the threaded

@@ -1393,34 +1393,34 @@
         </ViewModelInstance>
     </ViewModel>
 
-    <BlobAsset file="music/songs.bin" name="songs" id="0:810"/>
-    <AudioAsset file="music/mix/r1-first-light.mp3" name="mix1" id="0:811"/>
-    <AudioAsset file="music/audio/r1_sky.mp3" name="r1_sky" id="0:812"/>
-    <AudioAsset file="music/audio/r1_lead.mp3" name="r1_lead" id="0:813"/>
-    <AudioAsset file="music/audio/r1_drums.mp3" name="r1_drums" id="0:814"/>
-    <AudioAsset file="music/audio/r1_bass.mp3" name="r1_bass" id="0:815"/>
-    <AudioAsset file="music/mix/r2-tailwind.mp3" name="mix2" id="0:816"/>
-    <AudioAsset file="music/audio/r2_sky.mp3" name="r2_sky" id="0:817"/>
-    <AudioAsset file="music/audio/r2_lead.mp3" name="r2_lead" id="0:818"/>
-    <AudioAsset file="music/audio/r2_drums.mp3" name="r2_drums" id="0:819"/>
-    <AudioAsset file="music/audio/r2_bass.mp3" name="r2_bass" id="0:820"/>
-    <AudioAsset file="music/audio/r2_guitar.mp3" name="r2_guitar" id="0:821"/>
-    <AudioAsset file="music/audio/r2_piano.mp3" name="r2_piano" id="0:822"/>
-    <AudioAsset file="music/mix/r3-stormbreak.mp3" name="mix3" id="0:823"/>
-    <AudioAsset file="music/audio/r3_sky.mp3" name="r3_sky" id="0:824"/>
-    <AudioAsset file="music/audio/r3_lead.mp3" name="r3_lead" id="0:825"/>
-    <AudioAsset file="music/audio/r3_drums.mp3" name="r3_drums" id="0:826"/>
-    <AudioAsset file="music/audio/r3_bass.mp3" name="r3_bass" id="0:827"/>
-    <FontAsset file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
-    <BlobAsset file="world/cloud-tower.cwm" name="cloud-tower" id="0:3011"/>
-    <BlobAsset file="world/cloud-sea.cwm" name="cloud-sea" id="0:3012"/>
-    <BlobAsset file="world/cloud-island.cwm" name="cloud-island" id="0:3013"/>
-    <BlobAsset file="world/wisp.cwm" name="wisp" id="0:3014"/>
-    <BlobAsset file="world/citadel.cwm" name="citadel" id="0:3015"/>
-    <BlobAsset file="world/rider.cwm" name="rider" id="0:3016"/>
-    <BlobAsset file="world/bike.cwm" name="bike" id="0:3017"/>
-    <BlobAsset file="world/crank.cwm" name="crank" id="0:3018"/>
-    <BlobAsset file="world/cloak.cwm" name="cloak" id="0:3019"/>
+    <BlobAsset exportFlags="1" file="music/songs.bin" name="songs" id="0:810"/>
+    <AudioAsset exportFlags="1" file="music/mix/r1-first-light.mp3" name="mix1" id="0:811"/>
+    <AudioAsset exportFlags="1" file="music/audio/r1_sky.mp3" name="r1_sky" id="0:812"/>
+    <AudioAsset exportFlags="1" file="music/audio/r1_lead.mp3" name="r1_lead" id="0:813"/>
+    <AudioAsset exportFlags="1" file="music/audio/r1_drums.mp3" name="r1_drums" id="0:814"/>
+    <AudioAsset exportFlags="1" file="music/audio/r1_bass.mp3" name="r1_bass" id="0:815"/>
+    <AudioAsset exportFlags="1" file="music/mix/r2-tailwind.mp3" name="mix2" id="0:816"/>
+    <AudioAsset exportFlags="1" file="music/audio/r2_sky.mp3" name="r2_sky" id="0:817"/>
+    <AudioAsset exportFlags="1" file="music/audio/r2_lead.mp3" name="r2_lead" id="0:818"/>
+    <AudioAsset exportFlags="1" file="music/audio/r2_drums.mp3" name="r2_drums" id="0:819"/>
+    <AudioAsset exportFlags="1" file="music/audio/r2_bass.mp3" name="r2_bass" id="0:820"/>
+    <AudioAsset exportFlags="1" file="music/audio/r2_guitar.mp3" name="r2_guitar" id="0:821"/>
+    <AudioAsset exportFlags="1" file="music/audio/r2_piano.mp3" name="r2_piano" id="0:822"/>
+    <AudioAsset exportFlags="1" file="music/mix/r3-stormbreak.mp3" name="mix3" id="0:823"/>
+    <AudioAsset exportFlags="1" file="music/audio/r3_sky.mp3" name="r3_sky" id="0:824"/>
+    <AudioAsset exportFlags="1" file="music/audio/r3_lead.mp3" name="r3_lead" id="0:825"/>
+    <AudioAsset exportFlags="1" file="music/audio/r3_drums.mp3" name="r3_drums" id="0:826"/>
+    <AudioAsset exportFlags="1" file="music/audio/r3_bass.mp3" name="r3_bass" id="0:827"/>
+    <FontAsset exportFlags="1" file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
+    <BlobAsset exportFlags="1" file="world/cloud-tower.cwm" name="cloud-tower" id="0:3011"/>
+    <BlobAsset exportFlags="1" file="world/cloud-sea.cwm" name="cloud-sea" id="0:3012"/>
+    <BlobAsset exportFlags="1" file="world/cloud-island.cwm" name="cloud-island" id="0:3013"/>
+    <BlobAsset exportFlags="1" file="world/wisp.cwm" name="wisp" id="0:3014"/>
+    <BlobAsset exportFlags="1" file="world/citadel.cwm" name="citadel" id="0:3015"/>
+    <BlobAsset exportFlags="1" file="world/rider.cwm" name="rider" id="0:3016"/>
+    <BlobAsset exportFlags="1" file="world/bike.cwm" name="bike" id="0:3017"/>
+    <BlobAsset exportFlags="1" file="world/crank.cwm" name="crank" id="0:3018"/>
+    <BlobAsset exportFlags="1" file="world/cloak.cwm" name="cloak" id="0:3019"/>
     <ShaderAsset file="world/cloudway.wgsl" name="cloudway" id="0:3020"/>
     <ShaderAsset file="world/mesh.wgsl" name="mesh" id="0:3021"/>
     <ShaderAsset file="world/worldpost.wgsl" name="worldpost" id="0:3022"/>

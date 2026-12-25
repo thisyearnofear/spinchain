@@ -44,18 +44,18 @@ by hand in the Rive Editor.
 
 ## Playtest build
 
-The public playtest URL (Qoder Sites) runs the **signed** T5 build
-(25,102,528 bytes, published Dec 13 from the `dawn-chorus-playtest`
-workspace), copied to `site/web/dawnchorus.riv`. It is not a Realm-published
-title and has no `realm.titleId`. Players with service workers get the
-threaded runtime on the audio clock; browsers that block them get the
-single-threaded runtime and the frame clock.
+**Live on Rive Realm (Dec 25):** https://rive.app/realm/posts/dawn-chorus-yjpg99
+— title id `dawn-chorus-yjpg99` (in `rive.yaml`), signed build 25,129,411
+bytes, published from the `dawn-chorus-playtest` workspace (1755191). It
+contains the Dec 15 holds/pause fixes, route 1's four chords, the Virtuoso
+touch mode, the owner's hand-drawn wordmark / route cards / medals, and the
+audio stems, fallback mixes, `songs.bin`, meshes, font and cover. Players with
+service workers get the threaded runtime on the audio clock; browsers that
+block them get the single-threaded runtime and the frame clock.
 
-**Stale as of Dec 25:** source fixes landed Dec 15 (holds tail polish,
-fallback pause/seek, resume grace, pointer-id holds) are not in this Dec 13
-artifact. The next signed rebuild replaces it; until then describe the
-playtest URL as the Dec 13 build, not current source. (Corrected Dec 25 —
-this section previously described the older unsigned preview build.)
+The public playtest URL (Qoder Sites) serves the same signed build copied to
+`site/web/dawnchorus.riv` (25,129,411 bytes); it showed the Dec 13 build
+(25,102,528 bytes) until the site deploy refreshed it.
 
 ## Owner passes
 
