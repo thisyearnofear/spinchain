@@ -18,7 +18,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
-    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY, BTN_ENCORE,
 } from "./buttons";
 
 const CORNER: f64 = 0.5523;
@@ -100,6 +100,7 @@ export class Hud extends Layout {
     pOffset: PropertyNumber? = null;
     pRouteId: PropertyNumber? = null;
     pDailyOn: PropertyNumber? = null;
+    pEncoreLoop: PropertyNumber? = null;
     pHintMode: PropertyNumber? = null;
     pUnlocked2: PropertyNumber? = null;
     pUnlocked3: PropertyNumber? = null;
@@ -192,6 +193,8 @@ export class Hud extends Layout {
     lastMult: string = "";
     lastTiming: string = "";
     sprintLabel: Text = new Text();
+    encore: Text = new Text();
+    lastEncore: string = "";
     lastDoneScore: string = "";
     lastDoneAcc: string = "";
     lastResult: string = "";
@@ -245,6 +248,7 @@ export class Hud extends Layout {
             this.pOffset = vm.getNumber("audioOffsetMs");
             this.pRouteId = vm.getNumber("routeId");
             this.pDailyOn = vm.getNumber("dailyOn");
+            this.pEncoreLoop = vm.getNumber("encoreLoop");
             this.pHintMode = vm.getNumber("hintMode");
             this.pUnlocked2 = vm.getNumber("unlocked2");
             this.pUnlocked3 = vm.getNumber("unlocked3");
@@ -883,6 +887,12 @@ export class Hud extends Layout {
             this.lastStreak = this.set(this.streak, (<i64>streak).toString() + " STREAK", this.lastStreak, this.smallStyle!);
             this.drawAt(renderer, this.streak, 26, top + 36, false);
         }
+        let encoreLoop = this.pEncoreLoop != null ? <i32>this.pEncoreLoop!.value : 0;
+        if (encoreLoop > 0) {
+            this.lastEncore = this.set(this.encore, "ENCORE ×" + (<i64>encoreLoop).toString(), this.lastEncore, this.smallStyle!);
+            this.accent.color = Color.rgba(255, 200, 130, <i32>(210 * alpha));
+            this.drawAt(renderer, this.encore, 26, top + 56, false);
+        }
 
         let pct = Math.round(acc * 1000) / 10;
         this.lastAcc = this.set(this.acc, pct.toString() + "%", this.lastAcc, this.accStyle!);
@@ -1211,9 +1221,12 @@ export class Hud extends Layout {
             }
         }
 
-        let bw = Math.min(w * 0.4, 180);
+        let bw = Math.min(w * 0.29, 140);
+        let gap = 8;
+        let x0 = cx - (bw * 3 + gap * 2) * 0.5;
         let by = h * 0.78;
-        this.drawButton(renderer, BTN_AGAIN, cx - bw - 10, by, bw, 46, "again", true, alpha, live);
-        this.drawButton(renderer, BTN_LEVELS, cx + 10, by, bw, 46, "levels", true, alpha, live);
+        this.drawButton(renderer, BTN_AGAIN, x0, by, bw, 46, "again", true, alpha, live);
+        this.drawButton(renderer, BTN_ENCORE, x0 + bw + gap, by, bw, 46, "encore", true, alpha, live);
+        this.drawButton(renderer, BTN_LEVELS, x0 + (bw + gap) * 2, by, bw, 46, "levels", true, alpha, live);
     }
 }

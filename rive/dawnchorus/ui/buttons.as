@@ -18,6 +18,7 @@ export const BTN_RESTART: i32 = 32;
 export const BTN_QUIT: i32 = 33;
 export const BTN_AGAIN: i32 = 40;
 export const BTN_LEVELS: i32 = 41;
+export const BTN_ENCORE: i32 = 42;
 export const BTN_ROUTE1: i32 = 50;
 export const BTN_ROUTE2: i32 = 51;
 export const BTN_ROUTE3: i32 = 52;
@@ -189,10 +190,13 @@ export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool, unlock2: b
         list.push(BTN_RESTART, cx - bw * 0.5, by + bh + 12, bw, bh, true);
         list.push(BTN_QUIT, cx - bw * 0.5, by + (bh + 12) * 2, bw, bh, true);
     } else if (screen == 6) {
-        let bw = Math.min(w * 0.4, 180);
+        let bw = Math.min(w * 0.29, 140);
+        let gap = 8;
+        let x0 = cx - (bw * 3 + gap * 2) * 0.5;
         let by = h * 0.78;
-        list.push(BTN_AGAIN, cx - bw - 10, by, bw, 46, true);
-        list.push(BTN_LEVELS, cx + 10, by, bw, 46, true);
+        list.push(BTN_AGAIN, x0, by, bw, 46, true);
+        list.push(BTN_ENCORE, x0 + bw + gap, by, bw, 46, true);
+        list.push(BTN_LEVELS, x0 + (bw + gap) * 2, by, bw, 46, true);
     }
     if (list.focus >= list.count) {
         list.focus = -1;

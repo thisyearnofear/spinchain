@@ -17,7 +17,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
-    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY, BTN_ENCORE,
 } from "../ui/buttons";
 
 const KEY_SPACE = 32;
@@ -108,6 +108,9 @@ export class GameCore extends Layout {
     // the routes screen. Off = the normal route chart.
     dailyMode: bool = false;
     dailyDate: string = "";
+    // Encore: each encore restarts the same chart keeping the score and the
+    // streak; the loop count shows on the HUD.
+    encoreLoop: i32 = 0;
     loadedLevel: i32 = -1;
     loadedRoute: i32 = -1;
     audioOffsetMs: f64 = 0;
@@ -309,6 +312,7 @@ export class GameCore extends Layout {
     pArtMedal2: PropertyNumber? = null;
     pArtMedal3: PropertyNumber? = null;
     pDailyOn: PropertyNumber? = null;
+    pEncoreLoop: PropertyNumber? = null;
     pAwake: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(MAX_MUSICIANS);
 
     override init(context: Context): bool {
@@ -382,6 +386,7 @@ export class GameCore extends Layout {
             this.pArtMedal2 = vm.getNumber("artMedal2");
             this.pArtMedal3 = vm.getNumber("artMedal3");
             this.pDailyOn = vm.getNumber("dailyOn");
+            this.pEncoreLoop = vm.getNumber("encoreLoop");
             this.pTiming = vm.getString("timing");
             this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pSprinting = vm.getBoolean("sprinting");
@@ -1135,6 +1140,30 @@ export class GameCore extends Layout {
         this.setScreen(4);
     }
 
+    // Encore: play the same chart again with the score and streak carried over
+    // (the audio clock is fixed-BPM, so the song loops at its tempo rather than
+    // speeding up; each encore is a fresh pass on the same chart).
+    startEncore(): void {
+        if (!this.finished) {
+            return;
+        }
+        this.encoreLoop++;
+        let keepScore = this.score;
+        let keepStreak = this.streak;
+        this.stopEngine();
+        this.clickEngine = false;
+        this.useFallback = false;
+        this.audioStarted = false;
+        this.loadRun();
+        this.score = keepScore;
+        this.streak = keepStreak;
+        this.knobValues.click = 0;
+        this.knobValues.paused = 0;
+        this.publishKnobs();
+        this.beginAudio();
+        this.setScreen(4);
+    }
+
     restartRide(): void {
         this.stopEngine();
         this.clickEngine = false;
@@ -1149,6 +1178,7 @@ export class GameCore extends Layout {
     }
 
     quitToLevels(): void {
+        this.encoreLoop = 0;
         this.stopEngine();
         this.clickEngine = false;
         this.useFallback = false;
@@ -1223,10 +1253,13 @@ export class GameCore extends Layout {
             this.pauseRide();
         } else if (id == BTN_RESUME) {
             this.resumeRide();
+        } else if (id == BTN_ENCORE) {
+            this.startEncore();
         } else if (id == BTN_RESTART || id == BTN_AGAIN) {
             if (this.finished && this.runClock - this.finishedAt <= 0.8) {
                 return;
             }
+            this.encoreLoop = 0;
             this.restartRide();
         } else if (id == BTN_QUIT || id == BTN_LEVELS) {
             this.quitToLevels();
@@ -2132,6 +2165,9 @@ export class GameCore extends Layout {
         }
         if (this.pDailyOn != null) {
             this.pDailyOn!.value = this.dailyMode ? 1 : 0;
+        }
+        if (this.pEncoreLoop != null) {
+            this.pEncoreLoop!.value = this.encoreLoop;
         }
         if (this.pProgress != null) {
             this.pProgress!.value = this.progressValue;
