@@ -5,6 +5,51 @@ Single living doc. Consolidated 2026-12-13 from the former `RIVE-REALM-PLAN.md`,
 `RIVE-REALM-T5-FUN-REDIRECT.md`; those files are gone, this one replaces them.
 Point-in-time handoffs stay in `docs/handoffs/`.
 
+**Status update 2026-12-25 (critical review):** no `rive/dawnchorus` commits
+landed Dec 15–25, so the §4 schedule below did not execute as written. Verified
+today: `rive rive/dawnchorus --verify` passes with 0 errors (size warning only:
+25.1 MB), but `--publish=realm --check` refuses with "Not logged in"
+(Dec 13: "Please confirm your email address") and `rive.yaml` carries no
+`realm.titleId` — **nothing has been submitted yet**. Owner passes in the
+editor are still zero (`PROVENANCE.md`), the public site build
+(`site/web/dawnchorus.riv`, Dec 13) predates the Dec 15 holds/pause fixes, and
+Dawn Chorus had no CI gate. The Dec 25–30 accelerated plan in §4 replaces the
+missed schedule; blockers that only the owner can clear (login/email,
+editor handwork, real-device pass) are listed in §8.
+
+**Status update 2026-12-25 (later the same day — login/email cleared, Realm
+check passes):** the owner approved the CLI device login in the browser and
+the account email is now verified (resend from `rive.app/account/profile`,
+link opened → "EMAIL VERIFIED"; before that Realm refused with "Please confirm
+your email address" — the Dec 25 session's earlier "logged in" did not include
+it). `rive . --publish=realm --check` now passes on the combined source:
+
+```
+check passed: Rive Realm would take Dawn Chorus as a new title
+it would get: file (25,100,659 bytes), title, category, description, controls, and cover
+nothing was submitted
+```
+
+Still nothing submitted (`--list-published=realm`: no titles, no ads;
+`rive.yaml` has no `realm.titleId`). `--verify` on CLI 1.16.0: 0 errors, 14
+warnings. Combined source = Dec 15 holds/pause fixes + Core chord judging +
+UI Virtuoso touch + Music r4/r5 scores (scores only, not in `songs.bin`) +
+Tools daily generator (not wired). Gates ran in a Daytona sandbox
+(`dawn-chorus-lead`, node22, 4 cpu, rive CLI 1.16.0 installed there) per §5
+rule 5; evidence pulled to `rive/dawnchorus/build/` (`verify.log`, `tests.log`,
+`realm-check.log`, `core-chords/`). Node tests 20/20 pass there.
+
+**Allowance caveat (unresolved — owner call before the signed build):** the CLI
+pins this project to Workspace `papa` (1415095) because the hosted page
+`dawnchorus-playtest` lives there (`rive workspace 1755191` refuses: "the page
+… is in papa"). The Workspace literally named `dawn-chorus-playtest` (1755191)
+is a separate, empty Free workspace. Neither the CLI (`--format=json` envelope
+returns `allowance: null` when the cap is not hit) nor the account UI exposes a
+remaining-allowance counter, so "47/50" / "50/50" cannot be confirmed without
+spending a publish. If `papa` really is at 50/50, the freeze publish exits 9
+until Jan 1 unless the project is moved to 1755191 (remove `pages:` from
+`rive.yaml`, then `rive workspace 1755191`) or the plan is topped up.
+
 **Deadline: January 1, 2027, 11:59pm PT** — extended from Dec 15. Sources, both
 after the original date: Rive's Contra post (Dec 11), "Rive Realm Challenge
 Deadline Extended to January 1st!"; Guido Rosso on Threads (Dec 12), "Enter the
@@ -65,6 +110,13 @@ measured lead was ~0.45 s, so calibration is required).
 - Charts are reductions of the lead by fixed rules, so the keys you press are
   always the music you hear.
 - Five routes, each with its own palette, weather, landmark and 3–4 musicians.
+  Routes 4–5 scores landed Dec 25 (accelerated plan): r4 Highwater
+  (142 BPM, G minor, 48 bars) and r5 First Sun (148 BPM, C major, 52 bars) in
+  `music/scores/r4-highwater.score.mjs` / `r5-first-sun.score.mjs`, compiled
+  charts pass `checkSong` with 0 errors (evidence `build/music-r45/`). Stems,
+  fallback mixes, `songs.bin` and `scene.rml` integration are Lead-owned and
+  pending the ElevenLabs licence check (§9) — routes 4–5 are **not** in the
+  playable build yet.
 - Depth: three medals per route and level (finish, 90 % accuracy, full chorus),
   streak/multiplier, sprint, ghost of the best session run, **daily ride**
   (date-seeded chart from composed phrases), **encore** (endless, rising tempo),
@@ -145,16 +197,21 @@ behaviour and phone GPU cost must be attacked before full embedding.
 execution and polish 5. "Human touch" = work made or refined by hand in the
 Rive Editor and listed in the submission.
 
-Estimate at the T5 playtest build: **~15–18 / 40**. Frontrunners (The Last
-Light, Museum Heist, DRIVE, Snow Day, Tell, Quietwork) look like 28–34.
+Estimate at the T5 playtest build: **~15–18 / 40**. Re-estimated 2026-12-25
+after external critical review (Tavily vs Contra guidelines + local
+`rive docs publish-realm`): **~18–21 / 40** — depth/polish nudged up by the
+landed holds and unlock chain, human touch unchanged at ~1. Frontrunners
+(The Last Light, Museum Heist, DRIVE, Snow Day, Tell, Quietwork) look like
+28–34; those names are the team's own Dec 13 observation, not independently
+re-verified Dec 25.
 
 | Criterion | Now | Gap |
 |---|---|---|
-| Human touch | ~1 / 10 | Still nothing in the build made in the editor. Only the owner/artist can close this. |
-| Depth | ~4 / 10 | One song per route × 3 routes; holds are in core locally, chord judging is still absent; no daily/encore/ghost, no unlocks. |
-| Concept | ~5 / 10 | Instrument ride is differentiated; two live entries already own "flow" and rhythm-brings-a-song. |
-| Motion design | ~3 / 5 | Groove, beat bead, wake flourishes; no authored transitions or character states yet. |
-| Polish | ~3 / 5 | Labelled results, early/late, hidden notes on sync; weak rider mesh, no god rays, audio unjudged. |
+| Human touch | ~1 / 10 | Still nothing in the build made in the editor (`PROVENANCE.md`: "Owner passes: None yet"). Only the owner/artist can close this. |
+| Depth | ~5 / 10 | 3 routes × 3 levels real; holds landed locally (Dec 15, not yet in the signed site build); chord judging still absent (chords draw, judge lane-by-lane); no daily/encore/ghost-of-best, unlocks limited to route 2/3 gates. |
+| Concept | ~5–6 / 10 | Instrument ride is differentiated; two live entries already own "flow" and rhythm-brings-a-song. |
+| Motion design | ~3 / 5 | Groove, beat bead, wake flourishes; no authored transitions or character states yet. The state machine is a dummy (`scene.rml` Main = one empty 60 s animation) — all motion is scripted. |
+| Polish | ~3–4 / 5 | Labelled results, early/late, hidden notes on sync; weak rider mesh, no god rays, audio unjudged by a human on device, 25.1 MB load. |
 
 **Ranked work orders, highest value first: 1) human touch (critical path — editor
 hours), 2) depth, 3) motion/polish, 4) submission.**
@@ -238,9 +295,30 @@ before/after captures feed the submission list. See §6.
 | Dec 28–30 | Freeze: device QA at 390×844 / 844×390 / 1600×700, cover tile, walkthrough capture, handwork note, **Realm submission** | `--publish=realm --check` clean; owner plays the frozen build |
 | Dec 31–Jan 1 | Buffer only. Never depend on Jan 1 (holiday, review, allowance reset) | — |
 
-**Cut order if behind:** encore → daily → route 5 → unlocks → sprint → Virtuoso
-on routes 4–5. **Never cut:** the handwork, the title-to-results loop, three
-finished routes, calibration, the fallback clock, honest provenance.
+The Dec 13–27 rows above did **not** land (last Dawn Chorus commit Dec 15).
+Superseded Dec 25 by the accelerated parallel plan below — several developers
+working owned streams concurrently (§5), owner-only blockers first because
+everything else depends on a submittable build:
+
+| Window | Stream | Goal | Gate |
+|---|---|---|---|
+| Dec 25 (today) | Lead/owner | `rive login` + confirm account email; verify playtest-workspace publish allowance (the `papa` 50/50 resets Jan 1, deadline day — do not depend on it); `rive update` to current CLI (1.16.x available; local is 1.14.1), then re-`--verify` once | `--publish=realm --check` reaches Realm and passes, or names the exact remaining refusal |
+| Dec 26–27 | Owner (editor) | Handwork sprint, scoped to fit: rider+bike pose/pass, title lettering, one musician. Update `PROVENANCE.md` same-day | Before/after capture in `build/`; provenance row written |
+| Dec 26–28 | Core | Two-lane chord judging (both lanes within 60 ms, §3 Contract 3) on the real press path, `autopilot=4` extended to chords | Headless run green at all levels; no regression to holds |
+| Dec 26–28 | UI | Virtuoso as a real 4-zone touch mode (lane labels/thumb targets, route screen no longer implies keyboard) | Phone-size capture; touch-only full loop headless |
+| Dec 26–28 | Tools/QA | CI gate landed Dec 25 (`rive:verify` + CI job now cover dawnchorus); daily-ride chart generator (date-seeded phrases through the existing checker); size trim pass that does not remove the fallback mixes | Checker green; daily chart byte-identical for a fixed date across runs |
+| Dec 26–29 | Music | Routes 4–5 only if stems can be generated+aligned through the existing pipeline without new spend beyond the approved ElevenLabs use; score files committed either way | Chart checker green per song; alignment measurement logged in `GENERATIONS.md` |
+| Dec 28–29 | Lead | One signed build (holds + chords + touch included), replace the stale Dec 13 site build, fix `PROVENANCE.md` playtest section, real-device pass (iOS Safari + Android Chrome, sound on; gamepad tested or dropped from `controls`) | Owner plays the frozen signed build on a phone |
+| Dec 29–30 | Lead/owner | Realm submission (in-review titles take updates at once — submit early, refine after), 30 s+ walkthrough video, Contra post, social post tagging @rive_app | Title in review before Dec 31 |
+| Dec 31–Jan 1 | — | Buffer only. Never depend on Jan 1 (holiday, review, allowance reset) | — |
+
+**Cut order if behind:** encore → ghost-of-best → route 5 → route 4 extras →
+unlock cosmetics. **Never cut:** login/submission unblock, the handwork
+(rider + lettering minimum), the title-to-results loop, three finished
+routes, calibration, the fallback clock, honest provenance. Encore and
+ghost are the first sacrifices because both need new clock/state machinery;
+daily is cheap (existing phrase data + checker) and stays unless it destabilises
+the chart pipeline.
 
 **How we keep the bar honest:** each screen has a named reference frame from a
 live Realm entry beside our capture; a person plays every daily build on a real
@@ -465,18 +543,63 @@ low-contrast (known polish).
 Caveats: Free plan watermark on the signed build; ~25 MB first load (trim
 toward 10 MB); sound required; Qoder badge bottom-right.
 
+**Dec 25 headless evidence (Daytona sandbox, CLI 1.16.0, combined source):**
+`autopilot=4` on First Light virtuoso finishes 149/149 notes on the pulse,
+10 holds, `chords 0/0` — because **no shipped song contains a chord** (see §9).
+The chord path was therefore proven on a fixture: three simultaneous lead
+notes injected into r1, charts rebuilt with the existing compiler, then
+`autopilot=4` → `chord complete at tick 24/120/216 grade 0`, `finished 152 of
+152 … chords 3/3`; the same fixture with the autopilot patched to press only
+the lowest lane of each chord → `chord incomplete at tick 24/120/216 (partial
+credit, unpressed lanes miss)`, `finished 149 of 152 … chords 0/3`. Logs in
+`rive/dawnchorus/build/core-chords/` (`fixture-virtuoso-autopilot4.log`,
+`fixture-partial-autopilot4.log`). UI Virtuoso touch capture:
+`build/ui-virtuoso/virtuoso-touch.png` (pointer-only, `keypadSeen=false`).
+
+**Dec 25 stale-build warning:** the live URL above serves the Dec 13 signed
+build (25,102,528 bytes). The Dec 15 source fixes (holds judging polish,
+fallback pause/seek, resume grace, pointer-id holds — see "Landed locally
+after that signed build" above) are **not** in it. Do not point the Contra
+walkthrough at this URL until the Dec 28–29 signed rebuild replaces
+`site/web/dawnchorus.riv`; `PROVENANCE.md`'s playtest section was corrected
+Dec 25 to match (it previously described an unsigned preview).
+
 ---
 
 ## 8. Submission checklist
 
-- [ ] **Owner: confirm the Rive account email** (link sent to
-  papaandthejimjams@gmail.com). `--publish=realm --check` currently refuses
-  with "Please confirm your email address."
+- [x] **Owner: `rive login` + confirm the Rive account email** — done
+  2026-12-25 (device login approved in the browser; verification email resent
+  from the account profile and the link opened → "EMAIL VERIFIED").
+  `--publish=realm --check` then passes: "Rive Realm would take Dawn Chorus as
+  a new title" (25,100,659 bytes; file, title, category, description,
+  controls, cover; nothing submitted). Evidence:
+  `rive/dawnchorus/build/realm-check.log`.
+- [ ] **Owner: editor handwork** — rider+bike pass and title lettering
+  minimum (§6), each with before/after capture and a `PROVENANCE.md` row.
+  Still zero as of Dec 25.
 - [ ] Cover (240–4096 px/side, ≤ 5 MB), category (Game), controls (Keyboard and
-  mouse, Gamepad, Touch) — metadata drafted in `rive.yaml`.
-- [ ] `rive . --publish=realm --check` clean; fix every reported issue.
-- [ ] Signed Realm publish from a Workspace with allowance (playtest Workspace
-  has 47/50 left; `papa` is 50/50 and resets Jan 1, 2027).
+  mouse, Gamepad, Touch) — metadata drafted in `rive.yaml`. Cover is ready
+  (1024×1024, 1.1 MB). Gamepad is claimed in `controls` but has never been
+  device-tested — test it or drop it before submitting.
+- [x] `rive . --publish=realm --check` clean on the combined Dec 25 source
+  (0 errors, 14 warnings; see the status block at the top of this doc).
+- [ ] Signed Realm publish from a Workspace with allowance — **the project is
+  pinned to `papa` (1415095)**, not to the `dawn-chorus-playtest` Workspace
+  (1755191): the hosted page `dawnchorus-playtest` lives in `papa`, so
+  `rive workspace 1755191` refuses. The remaining-allowance figure is not
+  exposed by the CLI or the account UI (`allowance: null` in the `--format=json`
+  envelope when the cap is not hit), so the older "papa 50/50 used, resets
+  Jan 1" / "dawn-chorus-playtest 47/50" notes cannot be re-verified without
+  spending a publish. Decide before the freeze: publish as-is against `papa`,
+  or move the project (remove `pages:` from `rive.yaml`, then
+  `rive workspace 1755191`) so it counts against the empty 1755191 Workspace.
+  Every signed build/push/Realm submit burns one publish; budget at most two
+  signed builds (one freeze candidate + one fix).
+- [x] CLI updated from 1.14.1 to 1.16.0 on Dec 25 (`rive update`); Dawn Chorus
+  re-verified with 0 errors on the new CLI (warnings only, incl. the 25.1 MB
+  `riv-size` notice). CI installs the latest CLI, so CI and local now agree —
+  re-run `--verify` again after any CLI bump before a signed build.
 - [ ] Handwork note written from `PROVENANCE.md`; walkthrough capture; Contra
   submission post; social post tagging @rive_app.
 - [ ] Free-plan facts accepted: watermark, and "allow remixes" cannot be turned
@@ -486,9 +609,21 @@ toward 10 MB); sound required; Qoder badge bottom-right.
 
 ## 9. Facts, risks, open questions
 
-- **Publish allowance:** `papa` 50/50 used until Jan 1, 2027; `dawn-chorus-
-  playtest` at 47/50. Every signed build, push and Realm submission is metered;
-  `--publish=realm --check` is not (unsigned).
+- **Publish allowance:** the CLI caps pushes + publishes per Workspace per
+  month (Free: 50, resetting on the 1st UTC — `rive docs publishing`). Older
+  notes: `papa` 50/50 used until Jan 1, 2027; `dawn-chorus-playtest` 47/50.
+  Neither number can be re-read from the CLI or the account UI, and the project
+  is pinned to `papa` (1415095) via `pages.workspaceId`, not to 1755191. Every
+  signed build, push and Realm submission is metered; `--publish=realm --check`
+  is not (unsigned, `allowance: null` in the JSON envelope).
+- **Chords are unreachable in shipped content (Dec 25):** all five songs
+  (r1–r3 in `songs.bin`, r4/r5 scores) produce zero `chord` entries in
+  `buildVirtuoso`, so Core's 60 ms two-lane rule never fires in a real ride and
+  `autopilot=4` reports `chords 0/0`. It is proven only on an injected fixture.
+  Either a score ships simultaneous lead pitches (r4/r5 already have the
+  chord-slot vocabulary) or the chord code stays dormant — decide with the
+  Music stream before the freeze, and do not claim chords as a feature on the
+  submission until a shipped chart contains one.
 - **Spike findings (Dec 11):** S1 artboard textures work in the 3D scene
   (one shared 1024² atlas is cheapest: 0.83 ms for five); S2 synth clock is
   drift-free over 60 s with onsets within 0.07 ms, but needs the threaded
@@ -501,6 +636,21 @@ toward 10 MB); sound required; Qoder badge bottom-right.
   the heavier shader work.
 - **Open:** title; composer; streak-break ducking vs never-sleep; whether a
   rejected submission leaves any update path (assume no).
+- **Dec 25 additions:** (a) ElevenLabs stem licensing for a royalty-earning
+  Realm title is logged in `music/GENERATIONS.md` as generation provenance
+  only — commercial-use rights are not yet documented; check before
+  submitting, do not assume. (b) "Dawn Chorus" is also an existing itch.io
+  visual novel — Contra/Realm search collisions will bury discoverability;
+  consider whether the Realm title needs a distinguishing suffix. (c) File
+  size: current CLI warns over 10 MB (advice, not a refusal; Realm's limit is
+  fetched per submit — the Dec 11 "100 MB" editor-panel figure is stale
+  hearsay, do not plan around it). The 25.1 MB build embeds stems *and*
+  fallback mixes for all routes plus a 2.9 MB rider mesh blob; the mixes are
+  load-bearing for the non-threaded fallback, so trim meshes/bitrates before
+  touching audio redundancy. (d) Harvest honesty: the main app's
+  `@rive-app/react-canvas` runtime cannot load scripting `.riv` files — §1
+  phase 3 ("through the app's existing Rive React runtime") means porting
+  patterns to the current webgl2 runtime, not embedding this file.
 - **After the deadline:** the Realm pays royalties on play time, so depth keeps
   paying — more routes, a route editor with share codes, weekly rides, and (if
   network is allowed) a leaderboard on our own service.

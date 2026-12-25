@@ -42,11 +42,18 @@ by hand in the Rive Editor.
 
 ## Playtest build
 
-The public playtest URL (Qoder Sites) runs the unsigned preview build from
-`build/tools/web/dawnchorus.riv` — the same build the tone-test link served —
-not a published Rive build. Players with service workers get the threaded
-runtime on the audio clock; browsers that block them get the single-threaded
-runtime and the frame clock.
+The public playtest URL (Qoder Sites) runs the **signed** T5 build
+(25,102,528 bytes, published Dec 13 from the `dawn-chorus-playtest`
+workspace), copied to `site/web/dawnchorus.riv`. It is not a Realm-published
+title and has no `realm.titleId`. Players with service workers get the
+threaded runtime on the audio clock; browsers that block them get the
+single-threaded runtime and the frame clock.
+
+**Stale as of Dec 25:** source fixes landed Dec 15 (holds tail polish,
+fallback pause/seek, resume grace, pointer-id holds) are not in this Dec 13
+artifact. The next signed rebuild replaces it; until then describe the
+playtest URL as the Dec 13 build, not current source. (Corrected Dec 25 —
+this section previously described the older unsigned preview build.)
 
 ## Owner passes
 
