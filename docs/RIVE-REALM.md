@@ -53,11 +53,18 @@ address" — the morning's "Not logged in" was the same wall.
   `chords 4/4`, cruise 100/100 `chords 4/4`. Evidence in
   `rive/dawnchorus/build/` (`verify.log`, `tests.log`, `realm-check.log`,
   `core-chords/`).
-- **What the source now contains:** Dec 15 holds/pause fixes + Core chord
-  judging (60 ms, both lanes) + route 1 chords in the shipped charts + UI
-  Virtuoso four-zone touch + Music r4/r5 scores (scores only, not in
-  `songs.bin`) + Tools daily generator (not wired) + a CI gate that now covers
-  `rive rive/dawnchorus --verify`.
+- **What the source now contains (Dec 25, after the top-tier streams):** holds
+  and pause fixes; chord judging with chords on routes 1–3 (4/4/5 chords);
+  **routes 4–5 playable** with synth mixes (5 songs × 3 levels = 15 charts,
+  `songs.bin` v2 with 90 precomputed daily rides); **daily ride** toggle on the
+  routes screen; **encore** (score/streak carried, `ENCORE ×N`); **ghost of the
+  best run** (pace delta); Virtuoso four-zone touch; motion pass (hit pop,
+  timing spring, sprint burst, results count-up); size trim **25.1 → ~21.4 MB**
+  (lead stems dropped, audio 96 kbps, r4/r5 mixes); owner art (wordmark, three
+  route cards, three medals); CI gate covering `rive rive/dawnchorus --verify`.
+  Pending: the walkthrough video is stale (captured before routes 4–5 and the
+  routes-screen layout change) and needs a re-capture; owner sprint #2
+  (musicians), Cadet, device pass, voiceover.
 - **Workspace pin:** `rive.yaml` now pins `workspace: 1755191`
   (dawn-chorus-playtest, the workspace the Dec 13 handoff chose) after removing
   a stale `pages:` block that pinned the project to `papa` (1415095, allowance
