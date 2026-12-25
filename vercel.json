@@ -1,3 +1,0 @@
-{
-  "ignoredBuildStep": "case \"$VERCEL_GIT_COMMIT_REF\" in dependabot/*) exit 0;; esac; FILES=$(git diff --name-only ${VERCEL_GIT_PREVIOUS_SUCCESSFUL_COMMIT:-HEAD~1} $VERCEL_GIT_COMMIT_SHA 2>/dev/null); [ -z \"$FILES\" ] && exit 1; echo \"$FILES\" | grep -qvE '\\.md$' && exit 1; echo \"$FILES\" | grep -qE '^public/' && exit 1; exit 0"
-}
