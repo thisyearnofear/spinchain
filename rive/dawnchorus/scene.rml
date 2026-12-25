@@ -267,6 +267,8 @@
             <DataBindContext sourcePathIds="0:100-0:244" propertyKey="18" id="0:8919"/>
             <DataBindContext sourcePathIds="0:100-0:258" propertyKey="13" id="0:8920"/>
             <DataBindContext sourcePathIds="0:100-0:259" propertyKey="14" id="0:8921"/>
+            <DataBindContext sourcePathIds="0:100-0:278" propertyKey="16" id="0:8927"/>
+            <DataBindContext sourcePathIds="0:100-0:279" propertyKey="17" id="0:8928"/>
             <Node x="0" y="0" name="Lettering" id="0:8554">
                 <Node x="124.45" y="35.25" name="Tail" id="0:8555">
                     <Shape drawingPass="32767" x="-48.700001" y="-2.1500001" name="tail-star" id="0:8556">
@@ -1296,6 +1298,8 @@
         <ViewModelPropertyNumber name="artMedalsY" id="0:265"/>
         <ViewModelPropertyNumber name="artCards" id="0:266"/>
         <ViewModelPropertyNumber name="artMedals" id="0:267"/>
+        <ViewModelPropertyNumber name="artTitleSX" id="0:278"/>
+        <ViewModelPropertyNumber name="artTitleSY" id="0:279"/>
         <ViewModelPropertyNumber name="groove" id="0:240"/>
         <ViewModelPropertyString name="timing" id="0:242"/>
     <ViewModelPropertyNumber name="forceFallback" id="0:4101"/>
@@ -1384,6 +1388,8 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:265" id="0:275"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:266" id="0:276"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:267" id="0:277"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:278" id="0:280"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:279" id="0:281"/>
         </ViewModelInstance>
     </ViewModel>
 

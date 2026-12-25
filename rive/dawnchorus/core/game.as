@@ -283,9 +283,12 @@ export class GameCore extends Layout {
     // these numbers so the art shows only on its own screen and follows the
     // same layout the HUD uses; the child Nodes carry the picked/locked and
     // earned/unearned dimming.
+    pCover: PropertyNumber? = null;
     pArtTitle: PropertyNumber? = null;
     pArtTitleX: PropertyNumber? = null;
     pArtTitleY: PropertyNumber? = null;
+    pArtTitleSX: PropertyNumber? = null;
+    pArtTitleSY: PropertyNumber? = null;
     pArtCards: PropertyNumber? = null;
     pArtCardsX: PropertyNumber? = null;
     pArtCardsY: PropertyNumber? = null;
@@ -352,9 +355,12 @@ export class GameCore extends Layout {
             this.pSpeed = vm.getNumber("speed");
             this.pNextLane = vm.getNumber("nextLane");
             this.pGroove = vm.getNumber("groove");
+            this.pCover = vm.getNumber("coverShot");
             this.pArtTitle = vm.getNumber("artTitle");
             this.pArtTitleX = vm.getNumber("artTitleX");
             this.pArtTitleY = vm.getNumber("artTitleY");
+            this.pArtTitleSX = vm.getNumber("artTitleSX");
+            this.pArtTitleSY = vm.getNumber("artTitleSY");
             this.pArtCards = vm.getNumber("artCards");
             this.pArtCardsX = vm.getNumber("artCardsX");
             this.pArtCardsY = vm.getNumber("artCardsY");
@@ -2009,8 +2015,18 @@ export class GameCore extends Layout {
         if (this.pArtTitleX != null) {
             this.pArtTitleX!.value = acx;
         }
+        let coverShot = this.pCover != null && this.pCover!.value > 0.5;
         if (this.pArtTitleY != null) {
-            this.pArtTitleY!.value = ah * 0.235 + 9.2;
+            this.pArtTitleY!.value = coverShot ? ah * 0.26 : ah * 0.235 + 9.2;
+        }
+        // The cover render is a square at 1024: the fixed-coordinate art has to
+        // be scaled up to sit on it; every other viewport keeps scale 1.
+        let titleScale = coverShot ? aw / 620.0 : 1.0;
+        if (this.pArtTitleSX != null) {
+            this.pArtTitleSX!.value = titleScale;
+        }
+        if (this.pArtTitleSY != null) {
+            this.pArtTitleSY!.value = titleScale;
         }
         let cardW = Math.min(aw * 0.82, 480);
         let cardsY = Math.max(ah * 0.24, ah * 0.14 + 64);
