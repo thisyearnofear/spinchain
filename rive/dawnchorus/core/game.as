@@ -130,6 +130,13 @@ export class GameCore extends Layout {
     seenPointer: bool = false;
     seenGamepad: bool = false;
     bestMedals: StaticArray<f64> = new StaticArray<f64>(9); // route * 3 + level
+    // Ghost of the best run (session-only): the best score per route x level
+    // and its score curve sampled at 32 progress steps, so the HUD can show
+    // the best and a live delta against it.
+    bestScore: StaticArray<i32> = new StaticArray<i32>(9);
+    ghostCurve: Array<i32> = [];
+    runSamples: Array<i32> = [];
+    lastSampleStep: i32 = -1;
     howtoStreak: i32 = 0;
     howtoJudged: i32 = 0;
     howtoStart: f64 = 0;
@@ -313,6 +320,8 @@ export class GameCore extends Layout {
     pArtMedal3: PropertyNumber? = null;
     pDailyOn: PropertyNumber? = null;
     pEncoreLoop: PropertyNumber? = null;
+    pGhostBest: PropertyNumber? = null;
+    pGhostDelta: PropertyNumber? = null;
     pAwake: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(MAX_MUSICIANS);
 
     override init(context: Context): bool {
@@ -387,6 +396,8 @@ export class GameCore extends Layout {
             this.pArtMedal3 = vm.getNumber("artMedal3");
             this.pDailyOn = vm.getNumber("dailyOn");
             this.pEncoreLoop = vm.getNumber("encoreLoop");
+            this.pGhostBest = vm.getNumber("ghostBest");
+            this.pGhostDelta = vm.getNumber("ghostDelta");
             this.pTiming = vm.getString("timing");
             this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pSprinting = vm.getBoolean("sprinting");
@@ -623,6 +634,8 @@ export class GameCore extends Layout {
         this.leadDucked = false;
         this.medals = 0;
         this.progressValue = 0;
+        this.runSamples = [];
+        this.lastSampleStep = -1;
         this.dawnValue = 0;
         this.groove = 0.3;
         this.timingText = "";
@@ -1966,6 +1979,19 @@ export class GameCore extends Layout {
             if (this.medals > this.bestMedals[slot]) {
                 this.bestMedals[slot] = this.medals;
             }
+            // Ghost: keep the best run's score curve for this route x level.
+            if (this.score > <f64>this.bestScore[slot]) {
+                this.bestScore[slot] = <i32>Math.round(this.score);
+                while (this.runSamples.length < 32) {
+                    this.runSamples.push(<i32>Math.round(this.score));
+                }
+                while (this.ghostCurve.length < 9 * 32) {
+                    this.ghostCurve.push(0);
+                }
+                for (let k = 0; k < 32; k++) {
+                    this.ghostCurve[slot * 32 + k] = this.runSamples[k];
+                }
+            }
         }
         this.setScreen(6);
         let hitsCount = this.judged - this.misses;
@@ -2169,6 +2195,24 @@ export class GameCore extends Layout {
         if (this.pEncoreLoop != null) {
             this.pEncoreLoop!.value = this.encoreLoop;
         }
+        let ghostSlot = (this.routeId - 1) * 3 + this.level;
+        let ghostBest = (ghostSlot >= 0 && ghostSlot < 9) ? this.bestScore[ghostSlot] : 0;
+        let ghostDelta = 0;
+        if (ghostBest > 0 && this.ghostCurve.length >= 9 * 32) {
+            let gp = Math.max(0, Math.min(1, this.progressValue)) * 31;
+            let gi = <i32>Math.floor(gp);
+            let gf = gp - <f64>gi;
+            let ga = this.ghostCurve[ghostSlot * 32 + gi];
+            let gb = this.ghostCurve[ghostSlot * 32 + (gi < 31 ? gi + 1 : 31)];
+            let expected = <f64>ga + (<f64>gb - <f64>ga) * gf;
+            ghostDelta = <i32>(<f64>this.score - expected);
+        }
+        if (this.pGhostBest != null) {
+            this.pGhostBest!.value = ghostBest;
+        }
+        if (this.pGhostDelta != null) {
+            this.pGhostDelta!.value = ghostDelta;
+        }
         if (this.pProgress != null) {
             this.pProgress!.value = this.progressValue;
         }
@@ -2301,6 +2345,15 @@ export class GameCore extends Layout {
         // toward its target so the sunrise does not snap.
         if (!this.finished && this.song != null && this.screen >= 4) {
             this.progressValue = Math.max(0, Math.min(1, this.clockSeconds() / this.song!.seconds()));
+            if (!this.finished && this.lastSampleStep < 32) {
+                let step = <i32>(Math.floor(this.progressValue * 32));
+                if (step > this.lastSampleStep) {
+                    for (let k = this.lastSampleStep + 1; k <= step && k < 32; k++) {
+                        this.runSamples.push(<i32>Math.round(this.score));
+                    }
+                    this.lastSampleStep = step;
+                }
+            }
         }
         // The groove seeps back toward a dark idle between strokes; riding in
         // the pocket outruns the seep, and the dawn reads what is left.

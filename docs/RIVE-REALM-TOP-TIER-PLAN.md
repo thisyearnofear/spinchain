@@ -23,7 +23,8 @@ Ross Plaskow (Creative Technologist, Rive).
 | C2 daily ride wired | **done** | `songs.bin` v2 with 90 daily rides (Dec 25 → Mar 24); `rive/os` date; `daily` toggle on the routes screen (bottom row: how to play \| daily \| sync); headless: daily 2026-12-25 → r1 96-note virtuoso, 98/98, `chords 2/2` |
 | B2 motion pass | **done** | score pop on hit, timing word spring+fade, SPRINT ×2 badge + ring burst on entry, results score/accuracy count-up, breathing title prompt (captures `build/motion/`) |
 | C3 encore | **done (loop variant)** | results row is again \| encore \| levels; encore restarts the same chart keeping score + streak and shows `ENCORE ×N` on the HUD (tempo stays fixed — the audio clock and fallback mix are BPM-bound, so no ×1.06 speed-up). Headless: after one encore score 124,300, streak 160, `encoreLoop` 1 |
-| C4 ghost, C5 routes 4–5 | pending | cut order §5 |
+| C4 ghost of best run | **done (pace ghost)** | best run's score curve sampled at 32 progress steps per route×level (session-only); HUD shows `BEST <score>` and a live `±delta` under the progress line. Headless: second ride after a 121,500 run shows ghostBest 121500, delta -138 → +200 |
+| C5 routes 4–5 | pending | cut order §5 — needs `render-mix` key fix, 2 new songs in `songs.bin`, palettes/weather, route cards, musician glyphs |
 | Owner: sprint #2 (musicians), Cadet, device pass, voiceover | waiting on owner | `docs/handoffs/lead-to-owner-editor-sprint-2.md` |
 
 Gates after each: `rive . --verify` 0 errors, `node --test tools/*.test.mjs`

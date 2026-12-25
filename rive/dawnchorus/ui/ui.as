@@ -101,6 +101,8 @@ export class Hud extends Layout {
     pRouteId: PropertyNumber? = null;
     pDailyOn: PropertyNumber? = null;
     pEncoreLoop: PropertyNumber? = null;
+    pGhostBest: PropertyNumber? = null;
+    pGhostDelta: PropertyNumber? = null;
     pHintMode: PropertyNumber? = null;
     pUnlocked2: PropertyNumber? = null;
     pUnlocked3: PropertyNumber? = null;
@@ -195,6 +197,10 @@ export class Hud extends Layout {
     sprintLabel: Text = new Text();
     encore: Text = new Text();
     lastEncore: string = "";
+    ghostBest: Text = new Text();
+    ghostDelta: Text = new Text();
+    lastGhostBest: string = "";
+    lastGhostDelta: string = "";
     lastDoneScore: string = "";
     lastDoneAcc: string = "";
     lastResult: string = "";
@@ -249,6 +255,8 @@ export class Hud extends Layout {
             this.pRouteId = vm.getNumber("routeId");
             this.pDailyOn = vm.getNumber("dailyOn");
             this.pEncoreLoop = vm.getNumber("encoreLoop");
+            this.pGhostBest = vm.getNumber("ghostBest");
+            this.pGhostDelta = vm.getNumber("ghostDelta");
             this.pHintMode = vm.getNumber("hintMode");
             this.pUnlocked2 = vm.getNumber("unlocked2");
             this.pUnlocked3 = vm.getNumber("unlocked3");
@@ -950,6 +958,23 @@ export class Hud extends Layout {
         renderer.drawPath(this.progressShape, this.accent);
         this.faint.style = PaintStyle.fill;
         this.accent.style = PaintStyle.fill;
+
+        // Ghost of the best run: best score on the left, live delta on the right.
+        let ghostBest = this.pGhostBest != null ? <i64>this.pGhostBest!.value : 0;
+        if (ghostBest > 0 && this.pScreen != null && this.pScreen!.value == "ride") {
+            let delta = this.pGhostDelta != null ? <i32>this.pGhostDelta!.value : 0;
+            let gbestText = "BEST " + ghostBest.toString();
+            this.lastGhostBest = this.set(this.ghostBest, gbestText, this.lastGhostBest, this.capStyle!);
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(120 * alpha));
+            this.drawAt(renderer, this.ghostBest, w * 0.2, 12, false);
+            let sign = delta >= 0 ? "+" : "";
+            let dtext = sign + (<i64>delta).toString();
+            this.lastGhostDelta = this.set(this.ghostDelta, dtext, this.lastGhostDelta, this.capStyle!);
+            this.accent.color = delta >= 0
+                ? Color.rgba(255, 200, 130, <i32>(200 * alpha))
+                : Color.rgba(255, 232, 198, <i32>(120 * alpha));
+            this.drawRight(renderer, this.ghostDelta, w * 0.8, 12);
+        }
 
         this.drawChorus(renderer, w, h, alpha, this.frameSeconds);
     }
