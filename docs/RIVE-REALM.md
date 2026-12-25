@@ -291,6 +291,14 @@ for a duck; the current contract says a woken musician never sleeps — see §5)
 
 ## 4. Plan to January 1
 
+**Current plan (Dec 25): the top-tier push —**
+[`docs/RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md). Written after
+the competition review (`docs/handoffs/lead-to-owner-competition-review.md`):
+rubric **~21–24 → ~31–34 / 40** via hand-drawn sky musicians + title reveal
+(owner), authored motion, daily/encore/ghost/routes 4–5 (agents), Cadet +
+size trim + device pass (polish), voiceover + submission (concept). The
+sections below are the earlier Dec 13/Dec 25 plan, kept for the record.
+
 ### Depth track (started Dec 13 — current focus)
 
 Ordered by depth points per day of work:

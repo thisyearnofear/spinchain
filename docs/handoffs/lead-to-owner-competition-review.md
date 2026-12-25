@@ -95,6 +95,9 @@ art, style, and motion sensibility to make it uniquely yours."*
   250 / Free plan. Cadet is $9/seat/mo (also removes the splash screen and
   raises publishes to 500/month).
 
+**Plan:** the actions below are written up as an implementation plan with
+ratings now vs target — `docs/RIVE-REALM-TOP-TIER-PLAN.md`.
+
 ## What would move the needle in the next 7 days
 
 1. **Submit + post the social entry today** (required: post on X/LinkedIn/
