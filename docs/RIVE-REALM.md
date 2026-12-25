@@ -40,16 +40,18 @@ wired). Gates ran in a Daytona sandbox
 rule 5; evidence pulled to `rive/dawnchorus/build/` (`verify.log`, `tests.log`,
 `realm-check.log`, `core-chords/`). Node tests 20/20 pass there.
 
-**Allowance caveat (unresolved — owner call before the signed build):** the CLI
-pins this project to Workspace `papa` (1415095) because the hosted page
-`dawnchorus-playtest` lives there (`rive workspace 1755191` refuses: "the page
-… is in papa"). The Workspace literally named `dawn-chorus-playtest` (1755191)
-is a separate, empty Free workspace. Neither the CLI (`--format=json` envelope
-returns `allowance: null` when the cap is not hit) nor the account UI exposes a
-remaining-allowance counter, so "47/50" / "50/50" cannot be confirmed without
-spending a publish. If `papa` really is at 50/50, the freeze publish exits 9
-until Jan 1 unless the project is moved to 1755191 (remove `pages:` from
-`rive.yaml`, then `rive workspace 1755191`) or the plan is topped up.
+**Allowance / workspace pin (resolved 2026-12-25):** `rive.yaml` pinned the
+project to `papa` (1415095) through a stale `pages:` block naming a
+`dawnchorus-playtest` page — `rive . --list-published=web` in that workspace
+lists only `flowstate-playtest`, so the page no longer exists. That stale pin is
+what blocked `rive workspace 1755191` and put the publish against the exhausted
+`papa` allowance. The `pages:` block is removed and the project is now pinned to
+`workspace: 1755191` (dawn-chorus-playtest, the workspace the Dec 13 handoff
+already chose for exactly this reason). `--verify` 0 errors and
+`--publish=realm --check` still passes there (25,100,682 bytes). The CLI and
+account UI still expose no remaining-allowance counter, so the "3 left" figure
+remains unverified — but the freeze publish now counts against the right
+Workspace, not `papa`.
 
 **Deadline: January 1, 2027, 11:59pm PT** — extended from Dec 15. Sources, both
 after the original date: Rive's Contra post (Dec 11), "Rive Realm Challenge
@@ -490,6 +492,16 @@ checked with `--publish=realm --check` at each gate; cover 240–4096 px a side,
 
 ## 6. Human touch — the submission list
 
+**Dec 25 correction:** the list below was written for a 2D rig in the editor.
+`scene.rml`'s artboard holds one gradient fill and five `ScriptedLayout` nodes —
+no vector art, no bones, no keyed animation — so the Rive Editor shows nothing
+to draw on and items 1–2 (rider/bike/musicians) cannot be hand-made without a
+rig rewrite. The realistic hand-made pass is **title lettering, route cards and
+medals** (and optionally the cover), drawn in a scratch Rive file and merged in
+by the Lead; exact steps in
+`docs/handoffs/lead-to-owner-editor-sprint.md`. The cover
+(`art/cover/cover.png`) is a capture of the game, not hand art.
+
 Made by hand in the Rive Editor, each with a before/after capture:
 
 1. Rider and bike: drawn, boned, skinned; hand-keyed pedal cycle, sprint, glide
@@ -586,18 +598,14 @@ Dec 25 to match (it previously described an unsigned preview).
   device-tested — test it or drop it before submitting.
 - [x] `rive . --publish=realm --check` clean on the combined Dec 25 source
   (0 errors, 14 warnings; see the status block at the top of this doc).
-- [ ] Signed Realm publish from a Workspace with allowance — **the project is
-  pinned to `papa` (1415095)**, not to the `dawn-chorus-playtest` Workspace
-  (1755191): the hosted page `dawnchorus-playtest` lives in `papa`, so
-  `rive workspace 1755191` refuses. The remaining-allowance figure is not
-  exposed by the CLI or the account UI (`allowance: null` in the `--format=json`
-  envelope when the cap is not hit), so the older "papa 50/50 used, resets
-  Jan 1" / "dawn-chorus-playtest 47/50" notes cannot be re-verified without
-  spending a publish. Decide before the freeze: publish as-is against `papa`,
-  or move the project (remove `pages:` from `rive.yaml`, then
-  `rive workspace 1755191`) so it counts against the empty 1755191 Workspace.
-  Every signed build/push/Realm submit burns one publish; budget at most two
-  signed builds (one freeze candidate + one fix).
+- [ ] Signed Realm publish from a Workspace with allowance — the project is now
+  pinned to `workspace: 1755191` (dawn-chorus-playtest); the stale `pages:`
+  block that pinned it to `papa` (1415095, allowance exhausted per the Dec 13
+  handoff) was removed Dec 25. The remaining-allowance figure is not exposed by
+  the CLI or the account UI (`allowance: null` in the `--format=json` envelope
+  when the cap is not hit), so "47/50" / "50/50" cannot be re-verified without
+  spending a publish. Every signed build/push/Realm submit burns one publish;
+  budget at most two signed builds (one freeze candidate + one fix).
 - [x] CLI updated from 1.14.1 to 1.16.0 on Dec 25 (`rive update`); Dawn Chorus
   re-verified with 0 errors on the new CLI (warnings only, incl. the 25.1 MB
   `riv-size` notice). CI installs the latest CLI, so CI and local now agree —
@@ -614,10 +622,11 @@ Dec 25 to match (it previously described an unsigned preview).
 - **Publish allowance:** the CLI caps pushes + publishes per Workspace per
   month (Free: 50, resetting on the 1st UTC — `rive docs publishing`). Older
   notes: `papa` 50/50 used until Jan 1, 2027; `dawn-chorus-playtest` 47/50.
-  Neither number can be re-read from the CLI or the account UI, and the project
-  is pinned to `papa` (1415095) via `pages.workspaceId`, not to 1755191. Every
-  signed build, push and Realm submission is metered; `--publish=realm --check`
-  is not (unsigned, `allowance: null` in the JSON envelope).
+  Neither number can be re-read from the CLI or the account UI. Since Dec 25
+  the project is pinned to `workspace: 1755191` (dawn-chorus-playtest) after
+  removing the stale `pages:` block that pinned it to `papa`. Every signed
+  build, push and Realm submission is metered; `--publish=realm --check` is not
+  (unsigned, `allowance: null` in the JSON envelope).
 - **Chords (Dec 25, closed for route 1):** the score notation had no way to
   write a chord, which is why all five songs produced zero `chord`-eligible
   entries. `tools/compose.mjs` now accepts `A4+E5` (a `+` joins notes sounded

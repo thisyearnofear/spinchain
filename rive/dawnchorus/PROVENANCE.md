@@ -28,6 +28,8 @@ by hand in the Rive Editor.
 | `world/rider.cwm`, `bike.cwm`, `crank.cwm` | Baked mesh packs copied from `rive/flowstate` (project-generated geometry, Meshy-generated rider mesh) |
 | `world/cloak.cwm` | Baked by `tools/bake-cloak.mjs` from scratch: grid sheet cut as part of a circle, pleats, numeric normals. The method (a cloth sheet on a cyclist, collar-to-hem waves) was inspired by a public write-up of a baked-cloth cyclist whose licence is non-commercial; no code or assets from that project were used or adapted — everything here is derived independently |
 | `tools/bake-cloak.mjs` | Authored generator script |
+| `art/cover/cover.png` | Rendered by the game's own `coverShot` flag (`rive . --screenshot` at 1024×1024: dawn held at 0.8, citadel part-way in, prompts hidden) — a capture of the agent-authored scene, **not** drawn by hand |
+| `music/scores/r1-first-light.score.mjs`, `r2-tailwind`, `r3-stormbreak`, `r4-highwater`, `r5-first-sun` | Authored score notation (bars of note tokens, `+` for a two-note chord); r4/r5 are scores only — no audio generated |
 | `tools/web/` browser harness | Copied from `rive/spikes/s2-song-clock/web/` and adapted |
 | `site/` production staging | Assembled by copying the preview build, vendored runtime and page from `tools/web/` |
 
@@ -59,3 +61,10 @@ this section previously described the older unsigned preview build.)
 
 None yet. When the owner adds a pass (lettering, rider art, mixing), add a
 row here saying what they made and that it was made in the editor.
+
+**Note (Dec 25):** the artboard in `scene.rml` holds one gradient fill and five
+`ScriptedLayout` nodes — every visible thing in the game is drawn by script
+(`ui/ui.as`, `world/*.as`) or is a 3D mesh blob, so the Rive Editor shows no
+rider, bike, card or lettering to draw on. See
+`docs/handoffs/lead-to-owner-editor-sprint.md` for what a hand-made pass can
+realistically be and how it lands in the game.
