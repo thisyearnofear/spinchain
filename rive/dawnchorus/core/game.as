@@ -278,6 +278,28 @@ export class GameCore extends Layout {
     pPhraseClean: PropertyBoolean? = null;
     pMedals: PropertyNumber? = null;
     pStalls: PropertyNumber? = null;
+    // Hand-made artboard art (scene.rml ArtTitle / ArtCards / ArtMedals):
+    // each parent group's opacity, position and scale is bound to one of
+    // these numbers so the art shows only on its own screen and follows the
+    // same layout the HUD uses; the child Nodes carry the picked/locked and
+    // earned/unearned dimming.
+    pArtTitle: PropertyNumber? = null;
+    pArtTitleX: PropertyNumber? = null;
+    pArtTitleY: PropertyNumber? = null;
+    pArtCards: PropertyNumber? = null;
+    pArtCardsX: PropertyNumber? = null;
+    pArtCardsY: PropertyNumber? = null;
+    pArtCardsSX: PropertyNumber? = null;
+    pArtCardsSY: PropertyNumber? = null;
+    pArtCard1: PropertyNumber? = null;
+    pArtCard2: PropertyNumber? = null;
+    pArtCard3: PropertyNumber? = null;
+    pArtMedals: PropertyNumber? = null;
+    pArtMedalsX: PropertyNumber? = null;
+    pArtMedalsY: PropertyNumber? = null;
+    pArtMedal1: PropertyNumber? = null;
+    pArtMedal2: PropertyNumber? = null;
+    pArtMedal3: PropertyNumber? = null;
     pAwake: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(MAX_MUSICIANS);
 
     override init(context: Context): bool {
@@ -330,6 +352,23 @@ export class GameCore extends Layout {
             this.pSpeed = vm.getNumber("speed");
             this.pNextLane = vm.getNumber("nextLane");
             this.pGroove = vm.getNumber("groove");
+            this.pArtTitle = vm.getNumber("artTitle");
+            this.pArtTitleX = vm.getNumber("artTitleX");
+            this.pArtTitleY = vm.getNumber("artTitleY");
+            this.pArtCards = vm.getNumber("artCards");
+            this.pArtCardsX = vm.getNumber("artCardsX");
+            this.pArtCardsY = vm.getNumber("artCardsY");
+            this.pArtCardsSX = vm.getNumber("artCardsSX");
+            this.pArtCardsSY = vm.getNumber("artCardsSY");
+            this.pArtCard1 = vm.getNumber("artCard1");
+            this.pArtCard2 = vm.getNumber("artCard2");
+            this.pArtCard3 = vm.getNumber("artCard3");
+            this.pArtMedals = vm.getNumber("artMedals");
+            this.pArtMedalsX = vm.getNumber("artMedalsX");
+            this.pArtMedalsY = vm.getNumber("artMedalsY");
+            this.pArtMedal1 = vm.getNumber("artMedal1");
+            this.pArtMedal2 = vm.getNumber("artMedal2");
+            this.pArtMedal3 = vm.getNumber("artMedal3");
             this.pTiming = vm.getString("timing");
             this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pSprinting = vm.getBoolean("sprinting");
@@ -1956,6 +1995,75 @@ export class GameCore extends Layout {
         }
         if (this.pStalls != null) {
             this.pStalls!.value = this.latest.stalls;
+        }
+        // Artboard art: one screen at a time, faded in with the screen, laid
+        // out with the same numbers the HUD uses (ui.as drawTitle/drawLevels/
+        // drawResults), and dimmed for a locked route and an unearned medal.
+        let artFade = this.fadeT < 1 ? this.fadeT : 1;
+        let aw = this.width > 0 ? this.width : 390;
+        let ah = this.height > 0 ? this.height : 844;
+        let acx = aw * 0.5;
+        if (this.pArtTitle != null) {
+            this.pArtTitle!.value = this.screen == 0 ? artFade : 0;
+        }
+        if (this.pArtTitleX != null) {
+            this.pArtTitleX!.value = acx;
+        }
+        if (this.pArtTitleY != null) {
+            this.pArtTitleY!.value = ah * 0.235 + 9.2;
+        }
+        let cardW = Math.min(aw * 0.82, 480);
+        let cardsY = Math.max(ah * 0.24, ah * 0.14 + 64);
+        let routeH = Math.max(40, Math.min(62, ah * 0.075));
+        let routeGap = Math.min(10, cardW * 0.03);
+        let routeW = (cardW - routeGap * 2) / 3;
+        if (this.pArtCards != null) {
+            this.pArtCards!.value = this.screen == 1 ? artFade : 0;
+        }
+        if (this.pArtCardsX != null) {
+            this.pArtCardsX!.value = acx;
+        }
+        if (this.pArtCardsY != null) {
+            this.pArtCardsY!.value = cardsY + routeH * 0.5;
+        }
+        if (this.pArtCardsSX != null) {
+            this.pArtCardsSX!.value = routeW / 100;
+        }
+        if (this.pArtCardsSY != null) {
+            this.pArtCardsSY!.value = routeH / 62;
+        }
+        if (this.pArtCard1 != null) {
+            this.pArtCard1!.value = this.routeId == 1 ? 1 : 0.78;
+        }
+        if (this.pArtCard2 != null) {
+            this.pArtCard2!.value = this.routeId == 2 ? 1
+                : (this.routeFinished(1) ? 0.78 : 0.3);
+        }
+        if (this.pArtCard3 != null) {
+            this.pArtCard3!.value = this.routeId == 3 ? 1
+                : (this.routeFinished(2) ? 0.78 : 0.3);
+        }
+        let resultsT = this.finished ? this.runClock - this.finishedAt : 0;
+        if (this.pArtMedals != null) {
+            this.pArtMedals!.value = this.screen == 6 ? 1 : 0;
+        }
+        if (this.pArtMedalsX != null) {
+            this.pArtMedalsX!.value = acx;
+        }
+        if (this.pArtMedalsY != null) {
+            this.pArtMedalsY!.value = ah * 0.22 + 230;
+        }
+        if (this.pArtMedal1 != null) {
+            this.pArtMedal1!.value = resultsT > 0.15
+                ? ((this.medals & 1) != 0 ? 1 : 0.22) : 0;
+        }
+        if (this.pArtMedal2 != null) {
+            this.pArtMedal2!.value = resultsT > 0.45
+                ? ((this.medals & 2) != 0 ? 1 : 0.22) : 0;
+        }
+        if (this.pArtMedal3 != null) {
+            this.pArtMedal3!.value = resultsT > 0.75
+                ? ((this.medals & 4) != 0 ? 1 : 0.22) : 0;
         }
         if (this.pProgress != null) {
             this.pProgress!.value = this.progressValue;

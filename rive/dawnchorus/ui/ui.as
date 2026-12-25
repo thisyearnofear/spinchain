@@ -457,12 +457,8 @@ export class Hud extends Layout {
         let h = this.height;
         let cx = w * 0.5;
         let top = h * 0.235;
-        if (this.title.isEmpty) {
-            this.title.append("DAWN CHORUS", this.titleStyle!);
-        }
-        this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
-        this.drawAt(renderer, this.title, cx, top, true);
-
+        // The wordmark is hand-drawn art now: the Lettering Node in scene.rml
+        // (bound to artTitle), so the script no longer sets the title text.
         let cover = this.pCover != null && this.pCover!.value > 0.5;
         if (!cover) {
             if (this.sub.isEmpty) {
@@ -524,8 +520,9 @@ export class Hud extends Layout {
         let routeGap = Math.min(10, cardW * 0.03);
         let routeW = (cardW - routeGap * 2) / 3;
 
-        // The route row: three cards, the picked one lit, locked ones dimmed
-        // with what unlocks them.
+        // The route row: three hand-drawn card frames (the Card1..3 Nodes in
+        // scene.rml, bound to artCard1..3) sit behind this screen; the script
+        // draws only the text and the hit region, so the art is never covered.
         let routeIds = [BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3];
         for (let i = 0; i < 3; i++) {
             let open = i == 0 || (i == 1 && unlock2) || (i == 2 && unlock3);
@@ -534,20 +531,6 @@ export class Hud extends Layout {
             if (live) {
                 buttons().push(routeIds[i], x, cardsY, routeW, routeH, open);
             }
-            this.rect.reset();
-            roundRect(this.rect, x, cardsY, routeW, routeH, Math.min(10, routeH * 0.3));
-            if (picked) {
-                this.btnFill.color = Color.rgba(64, 44, 88, <i32>(220 * alpha));
-            } else {
-                this.btnFill.color = open
-                    ? Color.rgba(30, 22, 52, <i32>(170 * alpha))
-                    : Color.rgba(18, 15, 32, <i32>(140 * alpha));
-            }
-            renderer.drawPath(this.rect, this.btnFill);
-            this.btnEdge.color = picked
-                ? Color.rgba(255, 205, 130, <i32>(200 * alpha))
-                : Color.rgba(255, 217, 160, <i32>((open ? 60 : 24) * alpha));
-            renderer.drawPath(this.rect, this.btnEdge);
 
             let cardTitle = this.routeInfo(i, 0);
             if (this.routeCaps[i].isEmpty && cardTitle.length > 0) {
@@ -555,15 +538,15 @@ export class Hud extends Layout {
             }
             let textAlpha = open ? (picked ? 235 : 150) : 60;
             this.pale.color = Color.rgba(255, 232, 198, <i32>(textAlpha * alpha));
-            this.drawAt(renderer, this.routeCaps[i], x + routeW * 0.5, cardsY + routeH * 0.16, true);
+            this.drawAt(renderer, this.routeCaps[i], x + routeW * 0.5, cardsY + routeH * 0.30, true);
             let detail = open
                 ? this.routeInfo(i, 1) + " · " + this.routeInfo(i, 2)
                 : (i == 1 ? "finish route 1" : "finish route 2");
             if (this.routeDetails[i].isEmpty && detail.length > 0) {
                 this.routeDetails[i].append(detail, this.capStyle!);
             }
-            this.faint.color = Color.rgba(255, 232, 198, <i32>((open ? 110 : 70) * alpha));
-            this.drawAt(renderer, this.routeDetails[i], x + routeW * 0.5, cardsY + routeH * 0.58, true);
+            this.faint.color = Color.rgba(255, 232, 198, <i32>((open ? 150 : 90) * alpha));
+            this.drawAt(renderer, this.routeDetails[i], x + routeW * 0.5, cardsY + routeH * 0.56, true);
         }
 
         let y = cardsY + routeH + Math.min(14, h * 0.02) * 1.5;
@@ -1101,28 +1084,21 @@ export class Hud extends Layout {
             this.drawAt(renderer, this.chorusCap, cx, ry + 20, true);
         }
 
-        // Three medal slots strike in one after another.
+        // Three hand-drawn medal slots strike in one after another: the art is
+        // the Medal1..3 Nodes in scene.rml (bound to artMedal1..3, 110 apart to
+        // match the drawn spacing), so the script only sets the labels.
         let medals = this.pMedals != null ? <i32>this.pMedals!.value : 0;
         let t = this.pResultsT != null ? this.pResultsT!.value : 0;
         let names = ["finished", "90% clean", "full chorus"];
         for (let i = 0; i < 3; i++) {
             let strike = t > 0.15 + <f64>i * 0.3;
             let earned = (medals & (1 << i)) != 0;
-            let mx = cx + (<f64>i - 1) * 64;
-            let my = top + 216;
-            this.medalShape.reset();
-            let r = strike && earned ? 14 + Math.max(0, 1 - (t - 0.15 - <f64>i * 0.3) * 6) * 4 : 14;
-            ellipse(this.medalShape, mx, my, r, r);
-            this.medalPaint.color = !strike
-                ? Color.rgba(255, 232, 198, <i32>(20 * alpha))
-                : earned
-                    ? Color.rgba(255, 200, 120, <i32>(230 * alpha))
-                    : Color.rgba(255, 232, 198, <i32>(40 * alpha));
-            renderer.drawPath(this.medalShape, this.medalPaint);
+            let mx = cx + (<f64>i - 1) * 110;
+            let my = top + 230;
             if (strike) {
                 this.medalLabels[i].clear();
                 this.medalLabels[i].append(names[i], this.capStyle!);
-                this.drawAt(renderer, this.medalLabels[i], mx, my + 22, true);
+                this.drawAt(renderer, this.medalLabels[i], mx, my + 30, true);
             }
         }
 
