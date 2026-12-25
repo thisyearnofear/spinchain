@@ -121,6 +121,7 @@ export class Hud extends Layout {
     touchLabelPaint: Paint = new Paint();
 
     title: Text = new Text();
+    eyebrow: Text = new Text();
     sub: Text = new Text();
     level: Text = new Text();
     getReady: Text = new Text();
@@ -162,6 +163,7 @@ export class Hud extends Layout {
     btnLabels: StaticArray<Text> = new StaticArray<Text>(64);
 
     titleStyle: TextRunStyle? = null;
+    eyebrowStyle: TextRunStyle? = null;
     subStyle: TextRunStyle? = null;
     levelStyle: TextRunStyle? = null;
     readyStyle: TextRunStyle? = null;
@@ -269,6 +271,7 @@ export class Hud extends Layout {
         this.font = font;
 
         this.titleStyle = this.style(40, this.pale, 5);
+        this.eyebrowStyle = this.style(12, this.dim, 4.2);
         this.subStyle = this.style(15, this.dim, 0.4);
         this.levelStyle = this.style(12, this.faint, 1.6);
         this.readyStyle = this.style(17, this.accent, 3);
@@ -461,6 +464,14 @@ export class Hud extends Layout {
         // (bound to artTitle), so the script no longer sets the title text.
         let cover = this.pCover != null && this.pCover!.value > 0.5;
         if (!cover) {
+            // SpinChain eyebrow above the hand-drawn wordmark: the game is a
+            // SpinChain experiment, and the Realm title reads
+            // "SpinChain - Dawn Chorus".
+            if (this.eyebrow.isEmpty) {
+                this.eyebrow.append("SPINCHAIN", this.eyebrowStyle!);
+            }
+            this.dim.color = Color.rgba(255, 232, 198, <i32>(175 * alpha));
+            this.drawAt(renderer, this.eyebrow, cx, top - 66, true);
             if (this.sub.isEmpty) {
                 this.sub.append("press anywhere to begin", this.subStyle!);
             }

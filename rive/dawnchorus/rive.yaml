@@ -7,7 +7,7 @@ logs:
   problems: build/problems.log
 realm:
   titleId: "dawn-chorus-yjpg99"
-  title: "Dawn Chorus"
+  title: "SpinChain - Dawn Chorus"
   category: game
   description: "Ride the cloud road before sunrise. Every stroke you land plays the lead of the song, and each clean phrase wakes another musician in the sky."
   controls: [keyboard, gamepad, touch]

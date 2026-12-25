@@ -5,14 +5,16 @@ Single living doc. Consolidated 2026-12-13 from the former `RIVE-REALM-PLAN.md`,
 `RIVE-REALM-T5-FUN-REDIRECT.md`; those files are gone, this one replaces them.
 Point-in-time handoffs stay in `docs/handoffs/`.
 
-**Status update 2026-12-25 (submitted):** **Dawn Chorus is live on Rive Realm**
-— https://rive.app/realm/posts/dawn-chorus-yjpg99 (title id
+**Status update 2026-12-25 (submitted):** **SpinChain - Dawn Chorus is live on
+Rive Realm** — https://rive.app/realm/posts/dawn-chorus-yjpg99 (title id
 `dawn-chorus-yjpg99`, recorded as `realm.titleId` in `rive.yaml`;
-`rive --list-published=realm`: `live`). The signed build is 25,129,411 bytes
+`rive --list-published=realm`: `live`). The signed build is 25,129,772 bytes
 and carries the audio stems, fallback mixes, `songs.bin`, meshes, font and the
-owner's hand-drawn art.
+owner's hand-drawn art. The title screen shows a tracked **SPINCHAIN** eyebrow
+above the hand-drawn wordmark; the Realm title is `SpinChain - Dawn Chorus`
+(renamed from `Dawn Chorus` on 2026-12-25, same link and title id).
 
-- **Two publishes used** (of the workspace's 50/month): the first went out at
+- **Three publishes used** (of the workspace's 50/month): the first went out at
   573 KB **without any audio or the songs blob** — CLI 1.16.0 leaves out assets
   that only scripts reference unless they carry `exportFlags="1"` (the Dec 13
   build was made with 1.14.1, which shipped them). The 28 script-referenced
@@ -93,7 +95,9 @@ rejected title can only be resubmitted.
 
 ## 1. The game
 
-Working title **Dawn Chorus**. You ride a cloud road before sunrise. The road is
+Working title **SpinChain - Dawn Chorus** (the Realm title; the in-game
+wordmark is hand-drawn and reads DAWN CHORUS, with a SPINCHAIN eyebrow above
+it). You ride a cloud road before sunrise. The road is
 the score: notes travel down it toward your wheels, and every stroke lands the
 lead line of the song. Play wakes the sky's musicians one by one; the ride ends
 at the citadel where the whole chorus awake brings the sun up.
@@ -694,10 +698,11 @@ Realm title is the single live link.
 - [x] Signed Realm publish — **live**: https://rive.app/realm/posts/dawn-chorus-yjpg99
   (title id `dawn-chorus-yjpg99` in `rive.yaml`; `--list-published=realm`:
   `live`), signed build 25,129,411 bytes, published Dec 25 from workspace
-  `dawn-chorus-playtest` (1755191). **Two publishes used**: the first went out
+  `dawn-chorus-playtest` (1755191). **Three publishes used**: the first went out
   at 573 KB without the script-referenced assets (CLI 1.16.0 export rule); the
-  fix (`exportFlags="1"` on the 28 audio/blob/font assets) went live as an
-  update. Remaining allowance is still not exposed by the CLI or the UI; treat
+  second (`exportFlags="1"` on the 28 audio/blob/font assets) went live; the
+  third (Dec 25) renamed the title to `SpinChain - Dawn Chorus` and added the
+  SPINCHAIN eyebrow above the wordmark. Remaining allowance is still not exposed by the CLI or the UI; treat
   the next publish as the last cheap one (an update can be sent at any time).
 - [x] CLI updated from 1.14.1 to 1.16.0 on Dec 25 (`rive update`); Dawn Chorus
   re-verified with 0 errors on the new CLI (warnings only, incl. the 25.1 MB
@@ -785,8 +790,8 @@ Realm title is the single live link.
   Realm title is logged in `music/GENERATIONS.md` as generation provenance
   only — commercial-use rights are not yet documented; check before
   submitting, do not assume. (b) "Dawn Chorus" is also an existing itch.io
-  visual novel — Contra/Realm search collisions will bury discoverability;
-  consider whether the Realm title needs a distinguishing suffix. (c) File
+  visual novel — the Realm title is now **SpinChain - Dawn Chorus** (Dec 25)
+  so the search name is distinct; keep the prefix in posts and listings. (c) File
   size: current CLI warns over 10 MB (advice, not a refusal; Realm's limit is
   fetched per submit — the Dec 11 "100 MB" editor-panel figure is stale
   hearsay, do not plan around it). The 25.1 MB build embeds stems *and*

@@ -1,4 +1,4 @@
-# Review pack: Contra submission + social post (Dawn Chorus)
+# Review pack: Contra submission + social post (SpinChain - Dawn Chorus)
 
 **For the owner to review before posting.** Everything here is drafted and
 checked against the live title; nothing in this pack has been posted.
@@ -7,10 +7,10 @@ checked against the live title; nothing in this pack has been posted.
 
 | | |
 |---|---|
-| Live title | https://rive.app/realm/posts/dawn-chorus-yjpg99 |
+| Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 |
 | Title id | `dawn-chorus-yjpg99` (`rive.yaml` → `realm.titleId`) |
 | Status | `live` (`rive --list-published=realm`), published 2026-12-25 |
-| Signed build | 25,129,411 bytes (audio stems, fallback mixes, `songs.bin`, meshes, font, hand-drawn art, cover) |
+| Signed build | 25,129,772 bytes (audio stems, fallback mixes, `songs.bin`, meshes, font, hand-drawn art, cover) |
 | Category / controls | game · keyboard, gamepad, touch |
 | Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024, 260 KB, hand-drawn wordmark over the game's dawn road) |
 | Challenge | Rive Realm Challenge — deadline 1 Jan 2027, 11:59pm PT |
@@ -50,6 +50,10 @@ project build.
 **Third-party:** Inter (SIL OFL 1.1), `@rive-app/webgl2` 2.57.1 (MIT),
 `coi-serviceworker` 0.1.7 (MIT).
 
+The title screen also shows a small tracked **SPINCHAIN** eyebrow above the
+hand-drawn wordmark — that one line is script-set text, not part of the
+hand-drawn art.
+
 **Say plainly:** the handwork is the wordmark, three route cards and three
 medals — not the rider, bike or musicians (they are 3D mesh packs). Do not
 claim hand-keyed animation; the state machine's only animation is an empty 60 s
@@ -79,17 +83,18 @@ Stills if a video is not wanted: `rive/dawnchorus/build/art-integration/title.pn
 
 ## 4. Contra submission post (draft)
 
-**Title:** Dawn Chorus — a rhythm ride you play as an instrument
+**Title:** SpinChain - Dawn Chorus — a rhythm ride you play as an instrument
 
 **Short description (one or two lines):**
-Dawn Chorus is a one-minute rhythm ride through a cloud road before sunrise.
+SpinChain - Dawn Chorus is a one-minute rhythm ride through a cloud road before sunrise.
 The road is the score: every stroke lands the lead line of the song, and each
 clean phrase wakes another musician in the sky until the chorus brings the sun
 up.
 
 **Long description:**
 
-Dawn Chorus is a small rhythm game built for the Rive Realm Challenge. You
+SpinChain - Dawn Chorus is a small rhythm game built for the Rive Realm Challenge — a
+standalone experiment that grew out of SpinChain. You
 ride a cloud road before sunrise; notes travel down the road toward your
 lantern ring and every stroke you land plays the lead line of the song. Nothing
 is taken away for missing — the floor is a ride, not silence: the backing
@@ -127,9 +132,9 @@ and medals; the walkthrough is a headless capture.
 
 **X / Twitter (single post, 278 chars / 254 weighted — safely under 280):**
 
-> Dawn Chorus is live on Rive Realm 🌅 a one-minute rhythm ride where the road
-> is the score and every stroke plays the lead line of the song. One Rive file:
-> scripted 3D sky, synth lead, hand-drawn wordmark. Play:
+> SpinChain - Dawn Chorus is live on Rive Realm 🌅 a one-minute rhythm ride where
+> the road is the score and every stroke plays the lead of the song. One Rive
+> file: scripted 3D sky, synth lead, hand-drawn wordmark.
 > https://rive.app/realm/posts/dawn-chorus-yjpg99 @rive_app #RiveRealm
 
 **Thread version (optional, three posts):**
@@ -161,9 +166,9 @@ the platform doesn't resolve it, keep the link first.
 - [ ] **ElevenLabs licence** (`docs/RIVE-REALM.md` §9a): stems were generated
       with Eleven Music; commercial-use terms for a royalty-earning Realm title
       are not documented. Check before promoting the title commercially.
-- [ ] **Name collision:** "Dawn Chorus" is also an itch.io visual novel;
-      consider a suffix if search discoverability matters (renaming the Realm
-      title is a `--publish=realm --title=...` update).
+- [x] **Name collision:** the Realm title is now **SpinChain - Dawn Chorus**
+      (renamed 2026-12-25, same link and title id) — distinct from the itch.io
+      visual novel of the same short name. Keep the prefix in posts and listings.
 - [ ] Read the Contra copy once for voice and claims (§2 is the honesty
       guardrail).
 - [ ] Post the Contra submission, then the social post (tagging @rive_app).
