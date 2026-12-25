@@ -53,9 +53,9 @@ audio stems, fallback mixes, `songs.bin`, meshes, font and cover. Players with
 service workers get the threaded runtime on the audio clock; browsers that
 block them get the single-threaded runtime and the frame clock.
 
-The public playtest URL (Qoder Sites) serves the same signed build copied to
-`site/web/dawnchorus.riv` (25,129,411 bytes); it showed the Dec 13 build
-(25,102,528 bytes) until the site deploy refreshed it.
+This Realm link is the only live URL. The static harness in `site/web/` holds
+the same Dec 25 signed build (`dawnchorus.riv`, 25,129,411 bytes) as the
+reference for a first-party host; it is not deployed.
 
 ## Owner passes
 

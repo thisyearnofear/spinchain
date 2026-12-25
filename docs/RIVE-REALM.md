@@ -25,9 +25,12 @@ owner's hand-drawn art.
   `ArtMedals` and wired to the view model; title, route-select and results now
   show hand-drawn art, and the cover was re-rendered with the wordmark.
   `PROVENANCE.md` carries the owner row.
-- **Site build:** `rive/dawnchorus/site/web/dawnchorus.riv` replaced with the
-  Dec 25 signed build (25,129,411 bytes) — the static playtest site still needs
-  its deploy step to pick it up (the repo copy is current).
+- **Site build / links:** the Realm title is the only live URL. The static
+  harness in `rive/dawnchorus/site/web/` (same Dec 25 signed build, webgl2
+  runtime + coi-serviceworker) is kept as the reference for a first-party host,
+  not deployed. The SpinChain nav (rider mode) has a **Dawn Chorus** item that
+  opens the Realm title in a new tab (`DAWN_CHORUS_URL` in `app/config.ts`);
+  Rive sends `X-Frame-Options: DENY`, so it cannot be an iframe.
 - **Gates before publishing:** `rive . --verify` 0 errors; `node --test
   tools/*.test.mjs` 21/21; `autopilot=4` on route 1: virtuoso 153/153
   `chords 4/4`, rhythm 122/122, cruise 100/100; `--publish=realm --check`
@@ -601,10 +604,10 @@ well and say so plainly — a short honest list beats a long thin one.
 `rive --list-published=realm`. Three routes × three levels, holds, route 1
 chords, Virtuoso four-zone touch, and the owner's hand-drawn wordmark, route
 cards and medals; the audio stems, fallback mixes, `songs.bin`, meshes, font
-and cover are all in the artifact. Playtest page (static, same signed build
-copied to `site/web/dawnchorus.riv`; needs the site deploy step to pick it up):
-https://dawn-chorus-emkl4k3uv07.qoder.website/ — that URL served the Dec 13
-build (25,102,528 bytes) until the deploy refreshes it.
+and cover are all in the artifact. **This is the only live URL**: the Dec 13
+static playtest page is retired (the `site/web` harness is kept in the repo as
+the reference for a first-party host, not deployed), and the SpinChain app
+links to the Realm title from its nav (`Dawn Chorus`).
 
 Verified 2026-12-13 in Chrome, 390×844 @2x, real GPU: full flow on both runtime
 paths — service-worker/threaded runtime with the audio clock, and
@@ -636,7 +639,7 @@ rays/shimmer, rig lean/wheelie/birds, lite mode, haptics, stereo pan, 2 dB
 duck, late-note quantize. Locked route rows are low-contrast (known polish).
 
 Caveats: Free plan watermark on the signed build; ~25 MB first load (trim
-toward 10 MB); sound required; Qoder badge bottom-right.
+toward 10 MB); sound required.
 
 **Dec 25 headless evidence (Daytona sandbox, CLI 1.16.0, combined source):**
 `autopilot=4` on route 1: virtuoso 153/153 `chords 4/4`, rhythm 122/122
@@ -666,12 +669,8 @@ re-run: `--verify` 0 errors, 21/21 tests, `autopilot=4` unchanged (153/153,
 `dawn-chorus-playtest` (1755191): the first artifact was 573 KB because CLI
 1.16.0 left out the 28 assets only scripts reference (audio, `songs.bin`,
 meshes, font) — the second, after adding `exportFlags="1"`, is 25,129,411
-bytes and the title is live. The stale-build warning above is resolved: the
-signed build in `site/web/dawnchorus.riv` is now the Dec 25 one.
-
-**Dec 25 stale-build warning (resolved):** the static playtest URL served the
-Dec 13 signed build (25,102,528 bytes) until its deploy refreshed
-`site/web/dawnchorus.riv` (now the Dec 25 build, 25,129,411 bytes).
+bytes and the title is live. The Dec 13 static playtest page is retired; the
+Realm title is the single live link.
 
 ---
 

@@ -1,10 +1,17 @@
 # Handoff: Dawn Chorus playtest link is live
 
+> **Superseded 2026-12-25.** The static playtest page described below is
+> retired. Dawn Chorus is live on Rive Realm:
+> https://rive.app/realm/posts/dawn-chorus-yjpg99 (title id
+> `dawn-chorus-yjpg99`) — the same signed build, updated Dec 25 with holds,
+> route 1 chords, Virtuoso touch and the owner's hand-drawn art. The text
+> below is kept as the Dec 13 record.
+
 **For the owner.** The signed, full T5 build is public and verified.
 
 ## URL
 
-https://dawn-chorus-emkl4k3uv07.qoder.website/
+(retired static playtest URL)
 
 Anyone with the link can open it — no account, no install. Phones and desktops.
 Please try it once yourself before forwarding it.
@@ -97,7 +104,6 @@ chorus is the reward). Say which way it should go before the next audio pass.
 - **25 MB first load.** Biggest assets: rider mesh 2.9 MB plus ten stems.
   Wifi is fine; cellular first-load is slow. The next build should trim it
   toward 10 MB.
-- **Qoder badge** bottom-right; dismissible, does not block the lanes.
 - **Sound on** is required; sync screen exists but there is no volume slider.
 - Known polish, deliberately not rebuilt before this playtest: locked route
   rows are low-contrast.
@@ -128,7 +134,7 @@ chorus is the reward). Say which way it should go before the next audio pass.
 3. copy `tools/web/index.html`, `tools/web/dawnchorus.riv`,
    `tools/web/coi-serviceworker.min.js` and `tools/web/runtime/` into
    `site/web/`
-4. publish `site/web` through Qoder Sites
+4. publish to Realm (`rive . --publish=realm` from `rive/dawnchorus`) — the static harness is no longer hosted
 
 The page and checks live in `rive/dawnchorus/tools/web/` (`modecheck.cjs`,
 `t5check.cjs`, `resultcheck.cjs`, `prod-t5.cjs`; package scripts
