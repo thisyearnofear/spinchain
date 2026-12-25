@@ -366,6 +366,7 @@ jobs:
           rive rive/effort-aura --verify
           rive rive/coach-orb --verify
           rive rive/flow-badge --verify
+          rive rive/dawnchorus --verify
 
       # Headless drive check: proves the view-model properties the wrappers
       # set are addressable and flip the state machines.
