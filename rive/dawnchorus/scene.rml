@@ -1299,6 +1299,7 @@
         <ViewModelPropertyNumber name="artCards" id="0:266"/>
         <ViewModelPropertyNumber name="artMedals" id="0:267"/>
         <ViewModelPropertyNumber name="artTitleSX" id="0:278"/>
+        <ViewModelPropertyNumber name="dailyOn" id="0:282"/>
         <ViewModelPropertyNumber name="artTitleSY" id="0:279"/>
         <ViewModelPropertyNumber name="groove" id="0:240"/>
         <ViewModelPropertyString name="timing" id="0:242"/>
@@ -1389,6 +1390,7 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:266" id="0:276"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:267" id="0:277"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:278" id="0:280"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:282" id="0:284"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:279" id="0:281"/>
         </ViewModelInstance>
     </ViewModel>

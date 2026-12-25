@@ -1,9 +1,10 @@
 // Encoder/decoder for music/songs.bin, the one blob Core and Music read.
 // Little-endian throughout; strings are ULEB128 length + UTF-8.
-// Version 1 layout is documented in docs/handoffs/lead-to-core-music-tools-songs-bin.md.
+// Version 1 layout is documented in docs/handoffs/lead-to-core-music-tools-songs-bin.md;
+// version 2 appends the precomputed daily-ride charts (date, song index, 3 levels).
 
 export const MAGIC = 0x31435344; // "DSC1"
-export const VERSION = 1;
+export const VERSION = 2;
 export const LEVEL_ORDER = ["virtuoso", "rhythm", "cruise"];
 
 const TERRAIN = ["flat", "hills", "descent", "climb", "ridge", "storm"];
@@ -168,7 +169,7 @@ function enumName(list, index, label) {
   return list[index];
 }
 
-export function encodeSongpack(songs) {
+export function encodeSongpack(songs, dailies = []) {
   const writer = new Writer();
   writer.u32(MAGIC);
   writer.u16(VERSION);
@@ -232,10 +233,30 @@ export function encodeSongpack(songs) {
     }
   }
 
+  // v2: precomputed daily rides (tools/daily.mjs), one per calendar date.
+  writer.u16(dailies.length);
+  for (const daily of dailies) {
+    writer.string(daily.date);
+    writer.u8(daily.songIndex);
+    writer.u8(LEVEL_ORDER.length);
+    for (const levelName of LEVEL_ORDER) {
+      const chart = daily.charts[levelName];
+      if (!chart) fail(`daily ${daily.date} is missing the ${levelName} chart`);
+      writer.string(levelName);
+      writer.u8(chart.lanes);
+      writer.u16(chart.notes.length);
+      for (const entry of chart.notes) {
+        writer.u16(entry.t);
+        writer.u8(maskOf(entry));
+        writer.u16(entry.len);
+      }
+    }
+  }
+
   return writer.finish();
 }
 
-export function decodeSongpack(buffer) {
+export function decodeSongpackFile(buffer) {
   const reader = new Reader(buffer);
   if (reader.u32() !== MAGIC) fail("bad magic (not a Dawn Chorus song pack)");
   const version = reader.u16();
@@ -318,6 +339,33 @@ export function decodeSongpack(buffer) {
     songs.push(song);
   }
 
+  const dailyCount = reader.u16();
+  const dailies = [];
+  for (let d = 0; d < dailyCount; d++) {
+    const date = reader.string();
+    const songIndex = reader.u8();
+    const levelCount = reader.u8();
+    const charts = {};
+    for (let i = 0; i < levelCount; i++) {
+      const name = reader.string();
+      const lanes = reader.u8();
+      const noteCount = reader.u16();
+      const notes = [];
+      for (let n = 0; n < noteCount; n++) {
+        const t = reader.u16();
+        const mask = reader.u8();
+        const len = reader.u16();
+        notes.push(entryFromMask(t, mask, len));
+      }
+      charts[name] = { lanes, notes };
+    }
+    dailies.push({ date, songIndex, charts });
+  }
+
   if (!reader.done) fail(`${buffer.length - reader.offset} trailing bytes`);
-  return songs;
+  return { songs, dailies };
+}
+
+export function decodeSongpack(buffer) {
+  return decodeSongpackFile(buffer).songs;
 }

@@ -6,6 +6,7 @@ import { Layout, Context } from "rive/host";
 import { KeyboardEvent, PointerEvent, GamepadEvent } from "rive/events";
 import { Audio, AudioHandle, AudioSource, AudioSound, AudioStream } from "rive/audio";
 import { Snapshot } from "rive/shared";
+import { date, time } from "rive/os";
 import { PropertyBoolean, PropertyEnum, PropertyNumber, PropertyString } from "rive/data";
 
 import { SongPack, Song, Chart } from "./songpack";
@@ -16,7 +17,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
-    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY,
 } from "../ui/buttons";
 
 const KEY_SPACE = 32;
@@ -103,6 +104,10 @@ export class GameCore extends Layout {
 
     level: i32 = 1;
     routeId: i32 = 1;
+    // Daily ride (songs.bin v2): today's precomputed chart set, toggled from
+    // the routes screen. Off = the normal route chart.
+    dailyMode: bool = false;
+    dailyDate: string = "";
     loadedLevel: i32 = -1;
     loadedRoute: i32 = -1;
     audioOffsetMs: f64 = 0;
@@ -303,6 +308,7 @@ export class GameCore extends Layout {
     pArtMedal1: PropertyNumber? = null;
     pArtMedal2: PropertyNumber? = null;
     pArtMedal3: PropertyNumber? = null;
+    pDailyOn: PropertyNumber? = null;
     pAwake: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(MAX_MUSICIANS);
 
     override init(context: Context): bool {
@@ -375,6 +381,7 @@ export class GameCore extends Layout {
             this.pArtMedal1 = vm.getNumber("artMedal1");
             this.pArtMedal2 = vm.getNumber("artMedal2");
             this.pArtMedal3 = vm.getNumber("artMedal3");
+            this.pDailyOn = vm.getNumber("dailyOn");
             this.pTiming = vm.getString("timing");
             this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pSprinting = vm.getBoolean("sprinting");
@@ -391,7 +398,12 @@ export class GameCore extends Layout {
         if (!this.pack.load(context)) {
             context.log("core: the songs blob failed to load");
         } else {
-            context.log("core: song pack loaded, " + (<i64>this.pack.songs.length).toString() + " song(s)");
+            context.log("core: song pack loaded, " + (<i64>this.pack.songs.length).toString() + " song(s)"
+                + ", " + (<i64>this.pack.dailies.length).toString() + " daily ride(s)");
+            this.dailyDate = date("!%Y-%m-%d", time());
+            let today = this.pack.dailyFor(this.dailyDate);
+            context.log("core: daily " + this.dailyDate + " -> "
+                + (today != null ? this.pack.songs[today.songIndex].title : "none"));
             // The routes row reads one packed string: title|bpm|m:ss per song.
             let info = "";
             for (let i = 0; i < this.pack.songs.length; i++) {
@@ -472,6 +484,15 @@ export class GameCore extends Layout {
         this.loadedLevel = this.level;
         this.loadedRoute = this.routeId;
         this.chart = this.song != null ? this.song!.chartForLevel(this.level) : null;
+        if (this.dailyMode && this.pack != null) {
+            let today = this.pack.dailyFor(this.dailyDate);
+            if (today != null) {
+                let dailyChart = today.chartForLevel(this.level);
+                if (dailyChart != null) {
+                    this.chart = dailyChart;
+                }
+            }
+        }
         this.chordsTotal = 0;
         this.hits = [];
         if (this.chart != null) {
@@ -876,6 +897,31 @@ export class GameCore extends Layout {
         }
     }
 
+    // Daily ride: switch today's precomputed chart set on or off. The daily
+    // entry names the route its charts derive from, so the ride plays that
+    // route's song, mix and stems.
+    toggleDaily(): void {
+        let today = this.pack != null ? this.pack.dailyFor(this.dailyDate) : null;
+        if (today == null) {
+            if (this.ctx != null) {
+                this.ctx!.log("core: no daily ride for " + this.dailyDate);
+            }
+            return;
+        }
+        this.dailyMode = !this.dailyMode;
+        if (this.dailyMode) {
+            this.routeId = today.songIndex + 1;
+            if (this.pRouteId != null) {
+                this.pRouteId!.value = this.routeId;
+            }
+        }
+        this.loadRun();
+        if (this.ctx != null) {
+            this.ctx!.log("core: daily ride " + (this.dailyMode ? "on" : "off")
+                + " " + this.dailyDate + " (route " + (<i64>this.routeId).toString() + ")");
+        }
+    }
+
     // A level button picked: the visit's first ride goes through how-to and
     // calibration; later picks ride at once.
     pickLevel(level: i32): void {
@@ -912,6 +958,7 @@ export class GameCore extends Layout {
         if (route < 1 || route > 3 || route == this.routeId) {
             return;
         }
+        this.dailyMode = false;
         this.routeId = route;
         if (this.pRouteId != null) {
             this.pRouteId!.value = route;
@@ -1159,6 +1206,8 @@ export class GameCore extends Layout {
         } else if (id == BTN_HOWTO) {
             this.flowFromPick = false;
             this.enterHowto();
+        } else if (id == BTN_DAILY) {
+            this.toggleDaily();
         } else if (id == BTN_SYNC) {
             this.flowFromPick = false;
             this.enterCalibrate();
@@ -2080,6 +2129,9 @@ export class GameCore extends Layout {
         if (this.pArtMedal3 != null) {
             this.pArtMedal3!.value = resultsT > 0.75
                 ? ((this.medals & 4) != 0 ? 1 : 0.22) : 0;
+        }
+        if (this.pDailyOn != null) {
+            this.pDailyOn!.value = this.dailyMode ? 1 : 0;
         }
         if (this.pProgress != null) {
             this.pProgress!.value = this.progressValue;

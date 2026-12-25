@@ -116,8 +116,37 @@ function readText(reader: BinaryReader): string {
     return reader.readString(reader.readVarUint32());
 }
 
+// A precomputed daily ride (songs.bin v2): a date, the route it derives from
+// and one chart per level. Core picks the entry matching today's date.
+export class DailyEntry {
+    date: string = "";
+    songIndex: i32 = 0;
+    charts: Array<Chart> = [];
+
+    chart(name: string): Chart? {
+        for (let i = 0; i < this.charts.length; i++) {
+            if (this.charts[i].name == name) {
+                return this.charts[i];
+            }
+        }
+        return null;
+    }
+
+    // Level: 0 cruise, 1 rhythm, 2 virtuoso (the view model's `level`).
+    chartForLevel(level: i32): Chart? {
+        if (level <= 0) {
+            return this.chart("cruise");
+        }
+        if (level == 1) {
+            return this.chart("rhythm");
+        }
+        return this.chart("virtuoso");
+    }
+}
+
 export class SongPack {
     songs: Array<Song> = [];
+    dailies: Array<DailyEntry> = [];
     loaded: bool = false;
 
     load(context: Context): bool {
@@ -133,7 +162,7 @@ export class SongPack {
             return false;
         }
         let version = reader.readUint16();
-        if (version != 1) {
+        if (version != 1 && version != 2) {
             context.log("songpack: unsupported version " + (<i32>version).toString());
             return false;
         }
@@ -207,12 +236,45 @@ export class SongPack {
 
             this.songs.push(song);
         }
+        if (version >= 2) {
+            let dailyCount = <i32>reader.readUint16();
+            for (let d = 0; d < dailyCount; d++) {
+                let entry = new DailyEntry();
+                entry.date = readText(reader);
+                entry.songIndex = <i32>reader.readByte();
+                let dailyLevels = <i32>reader.readByte();
+                for (let l = 0; l < dailyLevels; l++) {
+                    let chart = new Chart();
+                    chart.name = readText(reader);
+                    chart.lanes = <i32>reader.readByte();
+                    let noteCount = <i32>reader.readUint16();
+                    for (let n = 0; n < noteCount; n++) {
+                        let note = new ChartNote();
+                        note.t = <i32>reader.readUint16();
+                        note.laneMask = <i32>reader.readByte();
+                        note.len = <i32>reader.readUint16();
+                        chart.notes.push(note);
+                    }
+                    entry.charts.push(chart);
+                }
+                this.dailies.push(entry);
+            }
+        }
         if (reader.didOverflow) {
             context.log("songpack: blob overflow");
             return false;
         }
         this.loaded = this.songs.length > 0;
         return this.loaded;
+    }
+
+    dailyFor(date: string): DailyEntry? {
+        for (let i = 0; i < this.dailies.length; i++) {
+            if (this.dailies[i].date == date) {
+                return this.dailies[i];
+            }
+        }
+        return null;
     }
 
     find(id: string): Song? {

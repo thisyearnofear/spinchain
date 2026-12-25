@@ -18,7 +18,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
-    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY,
 } from "./buttons";
 
 const CORNER: f64 = 0.5523;
@@ -96,6 +96,7 @@ export class Hud extends Layout {
     pProgress: PropertyNumber? = null;
     pOffset: PropertyNumber? = null;
     pRouteId: PropertyNumber? = null;
+    pDailyOn: PropertyNumber? = null;
     pHintMode: PropertyNumber? = null;
     pUnlocked2: PropertyNumber? = null;
     pUnlocked3: PropertyNumber? = null;
@@ -236,6 +237,7 @@ export class Hud extends Layout {
             this.pProgress = vm.getNumber("progress");
             this.pOffset = vm.getNumber("audioOffsetMs");
             this.pRouteId = vm.getNumber("routeId");
+            this.pDailyOn = vm.getNumber("dailyOn");
             this.pHintMode = vm.getNumber("hintMode");
             this.pUnlocked2 = vm.getNumber("unlocked2");
             this.pUnlocked3 = vm.getNumber("unlocked3");
@@ -585,10 +587,14 @@ export class Hud extends Layout {
             y += rowH + gap;
         }
 
-        let smallW = cardW * 0.46;
         let sy = Math.min(y + 8, h - 54);
-        this.drawButton(renderer, BTN_HOWTO, left, sy, smallW, 40, "how to play", true, alpha, live);
-        this.drawButton(renderer, BTN_SYNC, left + cardW - smallW, sy, smallW, 40, "sync", true, alpha, live);
+        let third = cardW / 3;
+        let dailyOn = this.pDailyOn != null && this.pDailyOn!.value > 0.5;
+        this.drawButton(renderer, BTN_HOWTO, left, sy, third, 40, "how to play", true, alpha, live);
+        this.drawButton(renderer, BTN_DAILY, left + third, sy, third, 40,
+            dailyOn ? "daily · on" : "daily", true, alpha, live);
+        this.drawButton(renderer, BTN_SYNC, left + third * 2, sy, cardW - third * 2, 40,
+            "sync", true, alpha, live);
     }
 
     drawMedalRow(renderer: Renderer, x: f64, cy: f64, medals: i32, alpha: f64): void {

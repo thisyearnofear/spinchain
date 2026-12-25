@@ -109,8 +109,8 @@ test("the decoder rejects a foreign file and an unknown version", () => {
   foreign.writeUInt32LE(0xdeadbeef, 0);
   assert.throws(() => decodeSongpack(foreign), /bad magic/);
   const future = Buffer.from(blob);
-  future.writeUInt16LE(2, 4);
-  assert.throws(() => decodeSongpack(future), /version 2/);
+  future.writeUInt16LE(3, 4);
+  assert.throws(() => decodeSongpack(future), /version 3/);
 });
 
 test("a rhythm note that is not in virtuoso is reported", () => {
