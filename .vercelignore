@@ -39,6 +39,9 @@
 !README.md
 /docs/
 
+# Raw source GLBs (only scripts/meshy/* use these; runtime uses public/props/)
+/assets/
+
 # Keep scripts/ — postinstall (copy-rive-wasm) runs on Vercel install
 *.log
 .env*
