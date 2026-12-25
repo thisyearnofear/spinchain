@@ -4,6 +4,10 @@
 // A score lists bars as strings of 8 (eighth notes) or 16 (sixteenths) tokens:
 // a note name (A4, C5, F#4), "-" to hold the previous note, "." for a rest.
 // A "!" after a note name marks an accent. Phrases are two bars long.
+// A "+" joins notes sounded together (a chord): "A4+E5", "C5+E5+G5"; the
+// accent goes once at the end and a "-" hold extends every note in the chord.
+// Chart builders expand a same-tick group into a chord (charts.mjs
+// groupByTick/lanesForChord), and Core judges both lanes within 60 ms.
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -27,29 +31,37 @@ for (const section of score.sections) {
     const tokens = text.trim().split(/\s+/);
     if (tokens.length !== 8 && tokens.length !== 16) throw new Error(`bar ${bar}: ${tokens.length} tokens (need 8 or 16)`);
     const step = ticksPerBar / tokens.length;
-    let open = null;
+    let open = [];
     tokens.forEach((token, i) => {
       const t = bar * ticksPerBar + i * step;
       if (token === "-") {
-        if (!open) throw new Error(`bar ${bar}: hold with nothing to hold`);
-        open.len += step;
+        if (open.length === 0) throw new Error(`bar ${bar}: hold with nothing to hold`);
+        for (const note of open) note.len += step;
         return;
       }
-      open = null;
+      open = [];
       if (token === ".") return;
       const accent = token.endsWith("!");
-      const note = { t, len: step, pitch: midi(accent ? token.slice(0, -1) : token), phrase: Math.floor(bar / 2) + 1, accent: accent || i === 0 };
-      lead.push(note);
-      open = note;
+      const parts = (accent ? token.slice(0, -1) : token).split("+");
+      for (const part of parts) {
+        const note = { t, len: step, pitch: midi(part), phrase: Math.floor(bar / 2) + 1, accent: accent || i === 0 };
+        lead.push(note);
+        open.push(note);
+      }
     });
     bar++;
   }
 }
 // A sounded note stops a little before the next one so repeated pitches re-attack.
-for (let i = 0; i < lead.length; i++) {
-  const next = lead[i + 1];
-  if (next && lead[i].t + lead[i].len >= next.t) lead[i].len = Math.max(1, next.t - lead[i].t - 1);
-  else lead[i].len = Math.max(1, lead[i].len - 1);
+// Notes at the same tick (a chord) share the next distinct tick, so a chord's
+// notes keep their own length instead of collapsing onto each other.
+const ticks = [...new Set(lead.map((note) => note.t))].sort((a, b) => a - b);
+const nextTick = new Map();
+for (let i = 0; i < ticks.length; i++) nextTick.set(ticks[i], i + 1 < ticks.length ? ticks[i + 1] : null);
+for (const note of lead) {
+  const next = nextTick.get(note.t);
+  if (next != null && note.t + note.len >= next) note.len = Math.max(1, next - note.t - 1);
+  else note.len = Math.max(1, note.len - 1);
 }
 const song = {
   id: score.id, title: score.title, bpm: score.bpm, beatsPerBar: 4, key: score.key, bars: bar,

@@ -134,3 +134,21 @@ test("an unreadable key is reported", () => {
   broken.key = "H dorian";
   assert.throws(() => checkSong(broken, broken.charts), /unreadable key/);
 });
+
+test("route 1 ships chords that survive every level", () => {
+  const r1 = JSON.parse(
+    readFileSync(join(root, "music", "songs", "r1-first-light.song.json"), "utf8"),
+  );
+  r1.charts = { virtuoso: buildVirtuoso(r1) };
+  r1.charts.rhythm = reduceRhythm(r1, r1.charts.virtuoso);
+  r1.charts.cruise = reduceCruise(r1, r1.charts.rhythm);
+  assert.deepEqual(checkSong(r1, r1.charts), []);
+  for (const level of ["virtuoso", "rhythm", "cruise"]) {
+    const chords = r1.charts[level].notes.filter((entry) => entry.chord);
+    assert.equal(chords.length, 4, `${level}: 4 chords`);
+    for (const entry of chords) {
+      assert.equal(entry.chord.length, 2, `${level} @${entry.t}`);
+      assert.equal(new Set(entry.chord).size, 2, `${level} @${entry.t}: distinct lanes`);
+    }
+  }
+});
