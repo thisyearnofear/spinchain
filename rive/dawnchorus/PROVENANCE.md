@@ -29,7 +29,7 @@ by hand in the Rive Editor.
 | `world/cloak.cwm` | Baked by `tools/bake-cloak.mjs` from scratch: grid sheet cut as part of a circle, pleats, numeric normals. The method (a cloth sheet on a cyclist, collar-to-hem waves) was inspired by a public write-up of a baked-cloth cyclist whose licence is non-commercial; no code or assets from that project were used or adapted — everything here is derived independently |
 | `tools/bake-cloak.mjs` | Authored generator script |
 | `art/cover/cover.png` | Rendered by the game's own `coverShot` flag (`rive . --screenshot` at 1024×1024: dawn held at 0.8, citadel part-way in, prompts hidden) — a capture of the agent-authored scene, **not** drawn by hand |
-| `music/scores/r1-first-light.score.mjs`, `r2-tailwind`, `r3-stormbreak`, `r4-highwater`, `r5-first-sun` | Authored score notation (bars of note tokens, `+` for a two-note chord); r4/r5 are scores only — no audio generated |
+| `music/scores/r1-first-light.score.mjs`, `r2-tailwind`, `r3-stormbreak`, `r4-highwater`, `r5-first-sun` | Authored score notation (bars of note tokens, `+` for a two-note chord); r1 carries four chords (bars 12, 20, 24, 28), r2–r5 none yet; r4/r5 are scores only — no audio generated |
 | `tools/web/` browser harness | Copied from `rive/spikes/s2-song-clock/web/` and adapted |
 | `site/` production staging | Assembled by copying the preview build, vendored runtime and page from `tools/web/` |
 

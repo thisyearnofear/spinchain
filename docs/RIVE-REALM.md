@@ -5,53 +5,56 @@ Single living doc. Consolidated 2026-12-13 from the former `RIVE-REALM-PLAN.md`,
 `RIVE-REALM-T5-FUN-REDIRECT.md`; those files are gone, this one replaces them.
 Point-in-time handoffs stay in `docs/handoffs/`.
 
-**Status update 2026-12-25 (critical review):** no `rive/dawnchorus` commits
-landed Dec 15–25, so the §4 schedule below did not execute as written. Verified
-today: `rive rive/dawnchorus --verify` passes with 0 errors (size warning only:
-25.1 MB), but `--publish=realm --check` refuses with "Not logged in"
-(Dec 13: "Please confirm your email address") and `rive.yaml` carries no
-`realm.titleId` — **nothing has been submitted yet**. Owner passes in the
-editor are still zero (`PROVENANCE.md`), the public site build
-(`site/web/dawnchorus.riv`, Dec 13) predates the Dec 15 holds/pause fixes, and
-Dawn Chorus had no CI gate. The Dec 25–30 accelerated plan in §4 replaces the
-missed schedule; blockers that only the owner can clear (login/email,
-editor handwork, real-device pass) are listed in §8.
+**Status update 2026-12-25 (end of day):** the blockers that were not the
+owner's are cleared, and the Dec 15–25 work is committed.
 
-**Status update 2026-12-25 (later the same day — login/email cleared, Realm
-check passes):** the owner approved the CLI device login in the browser and
-the account email is now verified (resend from `rive.app/account/profile`,
-link opened → "EMAIL VERIFIED"; before that Realm refused with "Please confirm
-your email address" — the Dec 25 session's earlier "logged in" did not include
-it). `rive . --publish=realm --check` now passes on the combined source:
+- **Login + email:** device login approved in the browser; the account email is
+  now verified (resend from `rive.app/account/profile`, link opened → "EMAIL
+  VERIFIED"). Before that Realm refused with "Please confirm your email
+  address"; the morning's "Not logged in" was the same wall.
+- **Realm check passes** on the combined source:
 
-```
-check passed: Rive Realm would take Dawn Chorus as a new title
-it would get: file (25,100,682 bytes), title, category, description, controls, and cover
-nothing was submitted
-```
+  ```
+  check passed: Rive Realm would take Dawn Chorus as a new title
+  it would get: file (25,100,682 bytes), title, category, description, controls, and cover
+  nothing was submitted
+  ```
 
-Still nothing submitted (`--list-published=realm`: no titles, no ads;
-`rive.yaml` has no `realm.titleId`). `--verify` on CLI 1.16.0: 0 errors, 14
-warnings. Combined source = Dec 15 holds/pause fixes + Core chord judging +
-UI Virtuoso touch + route 1 chords in the shipped charts (see §9) + Music
-r4/r5 scores (scores only, not in `songs.bin`) + Tools daily generator (not
-wired). Gates ran in a Daytona sandbox
-(`dawn-chorus-lead`, node22, 4 cpu, rive CLI 1.16.0 installed there) per §5
-rule 5; evidence pulled to `rive/dawnchorus/build/` (`verify.log`, `tests.log`,
-`realm-check.log`, `core-chords/`). Node tests 20/20 pass there.
+  `--list-published=realm`: no titles, no ads; `rive.yaml` has no
+  `realm.titleId` — **nothing has been submitted yet**.
+- **Gates (CLI 1.16.0, Daytona sandbox `dawn-chorus-lead`):** `rive . --verify`
+  0 errors / 14 warnings; `node --test tools/*.test.mjs` 21/21; headless
+  `autopilot=4` on route 1: virtuoso 153/153 `chords 4/4`, rhythm 122/122
+  `chords 4/4`, cruise 100/100 `chords 4/4`. Evidence in
+  `rive/dawnchorus/build/` (`verify.log`, `tests.log`, `realm-check.log`,
+  `core-chords/`).
+- **What the source now contains:** Dec 15 holds/pause fixes + Core chord
+  judging (60 ms, both lanes) + route 1 chords in the shipped charts + UI
+  Virtuoso four-zone touch + Music r4/r5 scores (scores only, not in
+  `songs.bin`) + Tools daily generator (not wired) + a CI gate that now covers
+  `rive rive/dawnchorus --verify`.
+- **Workspace pin:** `rive.yaml` now pins `workspace: 1755191`
+  (dawn-chorus-playtest, the workspace the Dec 13 handoff chose) after removing
+  a stale `pages:` block that pinned the project to `papa` (1415095, allowance
+  exhausted per the Dec 13 handoff). The remaining-allowance counter is not
+  exposed by the CLI (`allowance: null` in the `--format=json` envelope) or the
+  account UI, so "47/50" / "50/50" cannot be re-verified without spending a
+  publish.
+- **Still stale:** the public site serves the Dec 13 signed build
+  (`site/web/dawnchorus.riv`, 25,102,528 bytes); the next signed build replaces
+  it. Owner passes in the editor are still zero (`PROVENANCE.md`), and §6 was
+  corrected: `scene.rml`'s artboard has no vector art, so the handwork is title
+  lettering / route cards / medals drawn in a scratch Rive file
+  (`docs/handoffs/lead-to-owner-editor-sprint.md`), not the rider/bike rig.
+- **Left to the owner:** the editor sprint (Dec 26–27), the device pass
+  (`docs/handoffs/lead-to-owner-device-pass.md`, Dec 28–29), and the go-ahead
+  for the single signed build + Realm submission.
 
-**Allowance / workspace pin (resolved 2026-12-25):** `rive.yaml` pinned the
-project to `papa` (1415095) through a stale `pages:` block naming a
-`dawnchorus-playtest` page — `rive . --list-published=web` in that workspace
-lists only `flowstate-playtest`, so the page no longer exists. That stale pin is
-what blocked `rive workspace 1755191` and put the publish against the exhausted
-`papa` allowance. The `pages:` block is removed and the project is now pinned to
-`workspace: 1755191` (dawn-chorus-playtest, the workspace the Dec 13 handoff
-already chose for exactly this reason). `--verify` 0 errors and
-`--publish=realm --check` still passes there (25,100,682 bytes). The CLI and
-account UI still expose no remaining-allowance counter, so the "3 left" figure
-remains unverified — but the freeze publish now counts against the right
-Workspace, not `papa`.
+**History of the Dec 25 session:** the morning review found no `rive/dawnchorus`
+commits since Dec 15, `--verify` clean but `--publish=realm --check` refusing
+with "Not logged in", no CI gate for Dawn Chorus, and the §4 schedule unexecuted;
+the accelerated parallel plan in §4 was written then and four streams (Core, UI,
+Tools, Music) ran on it.
 
 **Deadline: January 1, 2027, 11:59pm PT** — extended from Dec 15. Sources, both
 after the original date: Rive's Contra post (Dec 11), "Rive Realm Challenge
@@ -60,9 +63,10 @@ Rive Realm Challenge by January 1 for a shot at $10K." The Contra tile read
 "$10K · 19d left" on Dec 13.
 
 Target submission: **Dec 28–30**, not Jan 1 (holiday, staff review, and the
-`papa` Workspace allowance resets on Jan 1). A title still in review takes
-updates at once; a live title keeps what players see until approval; a rejected
-title can only be resubmitted.
+`papa` Workspace allowance resets on Jan 1 — the project is now pinned to
+`dawn-chorus-playtest`, but never depend on Jan 1). A title still in review
+takes updates at once; a live title keeps what players see until approval; a
+rejected title can only be resubmitted.
 
 ---
 
@@ -128,9 +132,13 @@ measured lead was ~0.45 s, so calibration is required).
 ### Rendering split
 
 3D by code (`world3d.as`, WGSL): sky, road, clouds, landmarks, weather,
-lighting, post. 2D by hand in the editor: rider and bike, musicians, lettering,
-medals, route cards, HUD art, cover — as artboard textures in the 3D world and
-directly on the HUD.
+lighting, post. 2D by code too (`ui/ui.as` draws every HUD element and all text
+with Inter; `world/world3d.as` draws the board). The artboard in `scene.rml`
+holds one gradient fill and five `ScriptedLayout` nodes — **there is no vector
+art in the file**, so the Rive Editor shows nothing to draw on. Hand-made art
+has to be authored in a scratch Rive file and merged in (lettering, route
+cards, medals — see §6 and `docs/handoffs/lead-to-owner-editor-sprint.md`); the
+rider, bike and musicians are 3D mesh packs (`world/*.cwm`), not 2D rigs.
 
 ### Relationship to SpinChain
 
@@ -203,15 +211,17 @@ Rive Editor and listed in the submission.
 Estimate at the T5 playtest build: **~15–18 / 40**. Re-estimated 2026-12-25
 after external critical review (Tavily vs Contra guidelines + local
 `rive docs publish-realm`): **~18–21 / 40** — depth/polish nudged up by the
-landed holds and unlock chain, human touch unchanged at ~1. Frontrunners
+landed holds and unlock chain, human touch unchanged at ~1. End of Dec 25:
+chords are live on route 1 and Virtuoso touch landed, but human touch is still
+~1, so the estimate stays ~18–21 until handwork lands. Frontrunners
 (The Last Light, Museum Heist, DRIVE, Snow Day, Tell, Quietwork) look like
 28–34; those names are the team's own Dec 13 observation, not independently
 re-verified Dec 25.
 
 | Criterion | Now | Gap |
 |---|---|---|
-| Human touch | ~1 / 10 | Still nothing in the build made in the editor (`PROVENANCE.md`: "Owner passes: None yet"). Only the owner/artist can close this. |
-| Depth | ~5 / 10 | 3 routes × 3 levels real; holds landed locally (Dec 15, not yet in the signed site build); chord judging still absent (chords draw, judge lane-by-lane); no daily/encore/ghost-of-best, unlocks limited to route 2/3 gates. |
+| Human touch | ~1 / 10 | Still nothing in the build made in the editor (`PROVENANCE.md`: "Owner passes: None yet"). Only the owner/artist can close this, and §6 was corrected Dec 25: the file has no editable vector art, so the realistic pass is lettering / route cards / medals in a scratch Rive file, not the rider rig. |
+| Depth | ~5–6 / 10 | 3 routes × 3 levels real; holds landed locally (Dec 15, not yet in the signed site build); chord judging landed Dec 25 and **route 1 now ships four chords** (judged on both lanes within 60 ms; r2–r5 still none); Virtuoso four-zone touch landed Dec 25; daily generator exists but is not wired; no encore/ghost-of-best, unlocks limited to route 2/3 gates. |
 | Concept | ~5–6 / 10 | Instrument ride is differentiated; two live entries already own "flow" and rhythm-brings-a-song. |
 | Motion design | ~3 / 5 | Groove, beat bead, wake flourishes; no authored transitions or character states yet. The state machine is a dummy (`scene.rml` Main = one empty 60 s animation) — all motion is scripted. |
 | Polish | ~3–4 / 5 | Labelled results, early/late, hidden notes on sync; weak rider mesh, no god rays, audio unjudged by a human on device, 25.1 MB load. |
@@ -258,21 +268,28 @@ for a duck; the current contract says a woken musician never sleeps — see §5)
 Ordered by depth points per day of work:
 
 1. **Holds** (landed Dec 13, pending signed-build pass) and **two-lane
-   chords** (judging landed Dec 25, proven on a fixture and live on route 1
-   from Dec 25 — see §9). Chart data already carries `len` and `laneMask`; the board
-   draws ribbons and chord links. Holds judge the head on press and pay a
-   small bonus when the tail is held to its release point (auto-completed if
-   the key stays down; an early release just forfeits the bonus — nothing is
-   taken away), with release handling for keyboard, pointer and gamepad and a
-   `autopilot=4` regression hook that drives the real press path. Chords still
-   judge lane-by-lane; the 60 ms both-lanes rule is the next piece.
-2. **Virtuoso as a real touch mode.** The pointer already maps to four zones at
-   level 2; it needs visual affordances (four thumb targets, lane labels), a
-   device pass, and the route screen to stop implying a keyboard is required.
+   chords** (judging landed Dec 25, live on route 1 from Dec 25 — see §9).
+   Chart data carries `len` and `laneMask`; the board draws ribbons and chord
+   links. Holds judge the head on press and pay a small bonus when the tail is
+   held to its release point (auto-completed if the key stays down; an early
+   release just forfeits the bonus — nothing is taken away), with release
+   handling for keyboard, pointer and gamepad and a `autopilot=4` regression
+   hook that drives the real press path. Chords: a lane press is pending until
+   every lane of the same tick lands; the group is judged at the grade of its
+   loosest stroke when the last press is within 60 ms of the first, and
+   resolves non-punitively (pressed lanes bank good, unpressed lanes miss) if
+   the window lapses. Route 1's score carries four chords (`A4+C5`, `E5+G5`,
+   `A5+E5`, `A5+C6`); r2–r5 still have none.
+2. **Virtuoso as a real touch mode.** Landed Dec 25: four numbered thumb pills
+   below the strike line, each inside the quarter-zone Core judges; the
+   Virtuoso row is no longer gated on `keypadSeen` and its caption reads "four
+   tap lanes". Pointer-only capture in `build/ui-virtuoso/`. Still needs the
+   device pass (a real finger on glass).
 3. **Daily ride** — a chart assembled from composed phrases, seeded by the
    date, identical for everyone. Reason to come back; cheap with the existing
-   phrase data. **Dec 25:** the generator is done (`tools/daily.mjs`, 20/20 tests,
-   byte-identical reruns) and the runtime wall clock is proven to work:
+   phrase data. **Dec 25:** the generator is done (`tools/daily.mjs`; the node
+   suite is 21/21, including 9 daily tests, byte-identical reruns) and the
+   runtime wall clock is proven to work:
    `import { time, dateTable, date } from "rive/os"`; a probe logged
    `time=1798166944 date=2026-12-25 hour=2 iso=2026-12-25` in a headless run
    (note `dateTable` takes the format first: `dateTable("*t", time())`).
@@ -283,7 +300,11 @@ Ordered by depth points per day of work:
    per-song BPM).
 5. **Ghost** of the best session run.
 6. **Routes 4 and 5** with their own songs and musicians (Music + Tools first,
-   then chart reduction through the checker).
+   then chart reduction through the checker). **Dec 25:** scores and
+   checker-clean charts landed (`music/scores/r4-highwater.score.mjs`,
+   `r5-first-sun.score.mjs`; evidence `build/music-r45/`); stems, mixes,
+   `songs.bin` and `scene.rml` are not touched (ElevenLabs spend + licence
+   check), so routes 4–5 are not in the playable build.
 7. **Unlocks** (riders/bikes/scarves as hand-drawn variants — pairs with the
    editor pass).
 
@@ -292,10 +313,12 @@ rising by level, length against audio) and by `autopilot` runs at all levels.
 
 ### Editor / human-touch track (critical path, owner sessions)
 
-Rider + bike first (hero), then three musicians, title lettering, medals and
-route cards, then the animated cover. Agents prep artboards, bones/skins and
-state machines before each session so the owner's time is drawing and keying;
-before/after captures feed the submission list. See §6.
+**Dec 25 correction — see §6:** the file has no vector art, so there is no
+rider/bike rig to draw or key in the editor. The realistic session is title
+lettering (then route cards and medals) drawn in a scratch Rive file and merged
+in by the Lead; steps and handoff in
+`docs/handoffs/lead-to-owner-editor-sprint.md`. Before/after captures feed the
+submission list.
 
 ### Schedule
 
@@ -311,25 +334,25 @@ Superseded Dec 25 by the accelerated parallel plan below — several developers
 working owned streams concurrently (§5), owner-only blockers first because
 everything else depends on a submittable build:
 
-| Window | Stream | Goal | Gate |
-|---|---|---|---|
-| Dec 25 (today) | Lead/owner | `rive login` + confirm account email; verify playtest-workspace publish allowance (the `papa` 50/50 resets Jan 1, deadline day — do not depend on it); `rive update` to current CLI (1.16.x available; local is 1.14.1), then re-`--verify` once | `--publish=realm --check` reaches Realm and passes, or names the exact remaining refusal |
-| Dec 26–27 | Owner (editor) | Handwork sprint, scoped to fit: rider+bike pose/pass, title lettering, one musician. Update `PROVENANCE.md` same-day | Before/after capture in `build/`; provenance row written |
-| Dec 26–28 | Core | Two-lane chord judging (both lanes within 60 ms, §3 Contract 3) on the real press path, `autopilot=4` extended to chords | Headless run green at all levels; no regression to holds |
-| Dec 26–28 | UI | Virtuoso as a real 4-zone touch mode (lane labels/thumb targets, route screen no longer implies keyboard) | Phone-size capture; touch-only full loop headless |
-| Dec 26–28 | Tools/QA | CI gate landed Dec 25 (`rive:verify` + CI job now cover dawnchorus); daily-ride chart generator (date-seeded phrases through the existing checker); size trim pass that does not remove the fallback mixes | Checker green; daily chart byte-identical for a fixed date across runs |
-| Dec 26–29 | Music | Routes 4–5 only if stems can be generated+aligned through the existing pipeline without new spend beyond the approved ElevenLabs use; score files committed either way | Chart checker green per song; alignment measurement logged in `GENERATIONS.md` |
-| Dec 28–29 | Lead | One signed build (holds + chords + touch included), replace the stale Dec 13 site build, fix `PROVENANCE.md` playtest section, real-device pass (iOS Safari + Android Chrome, sound on; gamepad tested or dropped from `controls`) | Owner plays the frozen signed build on a phone |
-| Dec 29–30 | Lead/owner | Realm submission (in-review titles take updates at once — submit early, refine after), 30 s+ walkthrough video, Contra post, social post tagging @rive_app | Title in review before Dec 31 |
-| Dec 31–Jan 1 | — | Buffer only. Never depend on Jan 1 (holiday, review, allowance reset) | — |
+| Window | Stream | Goal | Gate | Status Dec 25 |
+|---|---|---|---|---|
+| Dec 25 | Lead/owner | `rive login` + confirm account email; pin the project to a workspace with allowance; `rive update` to 1.16.0, then re-`--verify` once | `--publish=realm --check` reaches Realm and passes | **Done** — email verified, check passes (25,100,682 bytes), project pinned to `workspace: 1755191`, CLI 1.16.0, `--verify` 0 errors, tests 21/21 |
+| Dec 26–27 | Owner (editor) | Handwork sprint — **scoped to what the file allows** (§6 correction): title lettering, then route cards + medals, drawn in a scratch Rive file (`docs/handoffs/lead-to-owner-editor-sprint.md`). Update `PROVENANCE.md` same-day | Before/after capture in `build/`; provenance row written | **Waiting on owner** — owner passes still zero |
+| Dec 26–28 | Core | Two-lane chord judging (both lanes within 60 ms, §3 Contract 3) on the real press path, `autopilot=4` extended to chords | Headless run green at all levels; no regression to holds | **Landed** (fixture proof + route 1 chords: 4/4 at all three levels) |
+| Dec 26–28 | UI | Virtuoso as a real 4-zone touch mode (lane labels/thumb targets, route screen no longer implies keyboard) | Phone-size capture; touch-only full loop headless | **Landed** (`build/ui-virtuoso/virtuoso-touch.png`); device pass pending |
+| Dec 26–28 | Tools/QA | CI gate (`rive:verify` + CI job cover dawnchorus); daily-ride chart generator; size trim pass that does not remove the fallback mixes | Checker green; daily chart byte-identical for a fixed date across runs | **CI gate + daily generator landed** (21/21 tests, byte-identical reruns); size trim **not started** |
+| Dec 26–29 | Music | Routes 4–5 only if stems can be generated+aligned through the existing pipeline without new spend beyond the approved ElevenLabs use; score files committed either way | Chart checker green per song; alignment measurement logged in `GENERATIONS.md` | **Scores + charts landed** (`build/music-r45/INTEGRATION.md`); no stems, no spend |
+| Dec 28–29 | Lead | One signed build (holds + chords + touch included), replace the stale Dec 13 site build, real-device pass (iOS Safari + Android Chrome, sound on; gamepad tested or dropped from `controls`) | Owner plays the frozen signed build on a phone | **Ready** — awaiting owner go-ahead (spends 1 publish); checklist in `docs/handoffs/lead-to-owner-device-pass.md` |
+| Dec 29–30 | Lead/owner | Realm submission (in-review titles take updates at once — submit early, refine after), 30 s+ walkthrough video, Contra post, social post tagging @rive_app | Title in review before Dec 31 | — |
+| Dec 31–Jan 1 | — | Buffer only. Never depend on Jan 1 (holiday, review, allowance reset) | — | — |
 
 **Cut order if behind:** encore → ghost-of-best → route 5 → route 4 extras →
 unlock cosmetics. **Never cut:** login/submission unblock, the handwork
-(rider + lettering minimum), the title-to-results loop, three finished
-routes, calibration, the fallback clock, honest provenance. Encore and
-ghost are the first sacrifices because both need new clock/state machinery;
-daily is cheap (existing phrase data + checker) and stays unless it destabilises
-the chart pipeline.
+(lettering minimum — see §6 correction), the title-to-results loop, three
+finished routes, calibration, the fallback clock, honest provenance. Encore
+and ghost are the first sacrifices because both need new clock/state machinery;
+daily is cheap (existing phrase data + checker) but its wiring needs a
+`songs.bin` v2 or a reducer port, so it waits until after the submission.
 
 **How we keep the bar honest:** each screen has a named reference frame from a
 live Realm entry beside our capture; a person plays every daily build on a real
@@ -370,14 +393,17 @@ where it happens.
 3. **Git:** own worktree, branch `dc/<stream>` from `rive-realm-dawn-chorus`;
    small commits, no force-push, never commit `build/`, `node_modules/`,
    `.env*`, or audio that is not logged.
-4. **CLI 1.14.1** (`~/.rive/bin/rive`, macOS arm64). `rive docs`, `rive schema`,
-   `$(rive samples --path)` are the API truth — check before guessing.
+4. **CLI 1.16.0** (`~/.rive/bin/rive`, macOS arm64; `rive update` Dec 25).
+   `rive docs`, `rive schema`, `$(rive samples --path)` are the API truth —
+   check before guessing.
 5. **CPU:** this Mac is constrained. Heavy work (node test matrices, browser
    harnesses, capture sweeps, encodes) runs in Daytona sandboxes named
    `dc-<stream>-<purpose>` via the `daytona` CLI; delete your own, leave
-   `mise-remote2`/`mise-remote3` alone. Keep Rive CLI invocations single and
-   short; never loop builds locally. Nothing over 500 MB is downloaded without
-   asking the Lead.
+   `mise-remote2`/`mise-remote3` alone. `dawn-chorus-lead` (node22, 4 cpu,
+   8 GB, persistent, rive CLI 1.16.0 + the EGL/Wayland libs + a rive device
+   login) is the Lead's current sandbox — it pauses after 4h idle. Keep Rive
+   CLI invocations single and short; never loop builds locally. Nothing over
+   500 MB is downloaded without asking the Lead.
 6. **Evidence, not claims.** Done = your section's check passes and the
    capture/dump/number is in `rive/dawnchorus/build/<stream>/`, path in the
    handoff. Nothing about sound, feel or chart quality is "done" until the
@@ -509,7 +535,8 @@ by the Lead; exact steps in
 `docs/handoffs/lead-to-owner-editor-sprint.md`. The cover
 (`art/cover/cover.png`) is a capture of the game, not hand art.
 
-Made by hand in the Rive Editor, each with a before/after capture:
+The original list (written for a 2D rig in the editor — superseded by the
+correction above; kept for the record), each with a before/after capture:
 
 1. Rider and bike: drawn, boned, skinned; hand-keyed pedal cycle, sprint, glide
    tuck, hop, bonk, finish celebration; blend states by effort; scarf
@@ -521,8 +548,8 @@ Made by hand in the Rive Editor, each with a before/after capture:
 5. Pedal dial and results choreography timing.
 6. Animated cover tile for the Realm.
 
-Rough size: 25–35 hours of editor work. With less time, do the rider and two
-musicians well and say so plainly — a short honest list beats a long thin one.
+Rough size: 25–35 hours of editor work. With two sessions, do the lettering
+well and say so plainly — a short honest list beats a long thin one.
 `PROVENANCE.md` is the source for the submission's handwork note.
 
 ---
@@ -549,33 +576,34 @@ Landed locally after that signed build: hold heads/tails and tail bonuses;
 fallback pause now pauses/seeks the `AudioSound` instead of restarting the mix;
 resume grace extends only the late side for one second once input is live;
 touch holds follow the finger id that started them; early-released ribbons stop
-drawing as active holds. Headless fallback-path checks are in
-`rive/dawnchorus/build/review/`: pause keeps `songSeconds` frozen, a drifted
-finger releases the original lane, a held tail pays its bonus, a 0.65 s late
-stroke inside resume grace is accepted as good/late, and `autopilot=4` finishes
-First Light rhythm 119/119 with all 10 holds. These still need the next signed
-build and a phone pass.
+drawing as active holds; chord judging (both lanes within 60 ms) with route 1
+shipping four chords; Virtuoso four-zone touch with numbered thumb pills.
+Headless fallback-path checks are in `rive/dawnchorus/build/review/`: pause
+keeps `songSeconds` frozen, a drifted finger releases the original lane, a held
+tail pays its bonus, a 0.65 s late stroke inside resume grace is accepted as
+good/late, and `autopilot=4` finishes First Light rhythm 122/122 with all 10
+holds and chords 4/4 (virtuoso 153/153, cruise 100/100, all `chords 4/4`).
+These still need the next signed build and a phone pass.
 
-Deferred to the depth/polish tracks: chord judging, Virtuoso touch affordances,
-seeded/daily charts, god rays/shimmer, rig lean/wheelie/birds, lite mode,
-haptics, stereo pan, 2 dB duck, late-note quantize. Locked route rows are
-low-contrast (known polish).
+Deferred to the depth/polish tracks: daily wiring, encore, ghost-of-best, god
+rays/shimmer, rig lean/wheelie/birds, lite mode, haptics, stereo pan, 2 dB
+duck, late-note quantize. Locked route rows are low-contrast (known polish).
 
 Caveats: Free plan watermark on the signed build; ~25 MB first load (trim
 toward 10 MB); sound required; Qoder badge bottom-right.
 
 **Dec 25 headless evidence (Daytona sandbox, CLI 1.16.0, combined source):**
-`autopilot=4` on First Light virtuoso finishes 149/149 notes on the pulse,
-10 holds, `chords 0/0` — because **no shipped song contains a chord** (see §9).
-The chord path was therefore proven on a fixture: three simultaneous lead
-notes injected into r1, charts rebuilt with the existing compiler, then
-`autopilot=4` → `chord complete at tick 24/120/216 grade 0`, `finished 152 of
-152 … chords 3/3`; the same fixture with the autopilot patched to press only
-the lowest lane of each chord → `chord incomplete at tick 24/120/216 (partial
-credit, unpressed lanes miss)`, `finished 149 of 152 … chords 0/3`. Logs in
-`rive/dawnchorus/build/core-chords/` (`fixture-virtuoso-autopilot4.log`,
-`fixture-partial-autopilot4.log`). UI Virtuoso touch capture:
-`build/ui-virtuoso/virtuoso-touch.png` (pointer-only, `keypadSeen=false`).
+`autopilot=4` on route 1: virtuoso 153/153 `chords 4/4`, rhythm 122/122
+`chords 4/4`, cruise 100/100 `chords 4/4` — the four chords the score now
+carries at ticks 576 / 960 / 1152 / 1344 (see §9). The 60 ms rule was also
+proven both ways on an injected fixture before route 1 carried chords: all
+lanes pressed → `chord complete at tick 24/120/216 grade 0`, `finished 152 of
+152 … chords 3/3`; lone-lane presses → `chord incomplete … (partial credit,
+unpressed lanes miss)`, `finished 149 of 152 … chords 0/3`. Logs in
+`rive/dawnchorus/build/core-chords/` (`r1-*-shipped-chords.log`,
+`fixture-virtuoso-autopilot4.log`, `fixture-partial-autopilot4.log`). UI
+Virtuoso touch capture: `build/ui-virtuoso/virtuoso-touch.png` (pointer-only,
+`keypadSeen=false`).
 
 **Dec 25 stale-build warning:** the live URL above serves the Dec 13 signed
 build (25,102,528 bytes). The Dec 15 source fixes (holds judging polish,
@@ -593,12 +621,14 @@ Dec 25 to match (it previously described an unsigned preview).
   2026-12-25 (device login approved in the browser; verification email resent
   from the account profile and the link opened → "EMAIL VERIFIED").
   `--publish=realm --check` then passes: "Rive Realm would take Dawn Chorus as
-  a new title" (25,100,659 bytes; file, title, category, description,
+  a new title" (25,100,682 bytes; file, title, category, description,
   controls, cover; nothing submitted). Evidence:
   `rive/dawnchorus/build/realm-check.log`.
-- [ ] **Owner: editor handwork** — rider+bike pass and title lettering
-  minimum (§6), each with before/after capture and a `PROVENANCE.md` row.
-  Still zero as of Dec 25.
+- [ ] **Owner: editor handwork** — title lettering minimum, then route cards +
+  medals (§6 correction; steps in
+  `docs/handoffs/lead-to-owner-editor-sprint.md`), each with a before/after
+  capture and a `PROVENANCE.md` row. Still zero as of Dec 25. The rider/bike
+  rig is not possible in this architecture (no vector art in the file).
 - [ ] Cover (240–4096 px/side, ≤ 5 MB), category (Game), controls (Keyboard and
   mouse, Gamepad, Touch) — metadata drafted in `rive.yaml`. Cover is ready
   (1024×1024, 1.1 MB). Gamepad is claimed in `controls` but has never been
@@ -617,6 +647,10 @@ Dec 25 to match (it previously described an unsigned preview).
   re-verified with 0 errors on the new CLI (warnings only, incl. the 25.1 MB
   `riv-size` notice). CI installs the latest CLI, so CI and local now agree —
   re-run `--verify` again after any CLI bump before a signed build.
+- [ ] Real-device pass on the next signed build — iOS Safari + Android Chrome
+  with sound on; checklist in `docs/handoffs/lead-to-owner-device-pass.md`.
+  Nothing about touch Virtuoso, chords, or sound is "done" until a person has
+  played it on a phone.
 - [ ] Handwork note written from `PROVENANCE.md`; walkthrough capture; Contra
   submission post; social post tagging @rive_app.
 - [ ] Free-plan facts accepted: watermark, and "allow remixes" cannot be turned
@@ -634,7 +668,7 @@ Dec 25 to match (it previously described an unsigned preview).
   removing the stale `pages:` block that pinned it to `papa`. Every signed
   build, push and Realm submission is metered; `--publish=realm --check` is not
   (unsigned, `allowance: null` in the JSON envelope).
-- **Chords (Dec 25, closed for route 1):** the score notation had no way to
+- **Chords (Dec 25 — landed for route 1):** the score notation had no way to
   write a chord, which is why all five songs produced zero `chord`-eligible
   entries. `tools/compose.mjs` now accepts `A4+E5` (a `+` joins notes sounded
   together; `-` holds every note of the chord; a same-tick group keeps its own
@@ -648,6 +682,21 @@ Dec 25 to match (it previously described an unsigned preview).
   `tools/build-songs.test.mjs` locks the four chords at all three levels.
   **r2–r5 still carry none** — the same notation is ready for them; do not
   claim chords beyond route 1 until a route actually has one.
+- **The file has no editor art (Dec 25):** `scene.rml`'s artboard is one
+  gradient fill plus five `ScriptedLayout` nodes (`Hud`, `Game`, `Sound`,
+  `World`, `Sky`); every visible thing is script-drawn or a 3D mesh blob, and
+  the state machine's only animation is an empty 60 s `Live`. So the Rive
+  Editor shows nothing to draw on, `rive push`/`pull` would round-trip a file
+  whose art is all code, and the §6 rider/bike/musician list cannot be
+  hand-made without a rig rewrite. Hand-made work has to start in a scratch
+  Rive file and be merged into `scene.rml` by the Lead (lettering, route cards,
+  medals).
+- **Daily ride clock (Dec 25):** `rive/os` exposes `time()`, `dateTable`,
+  `date`; a probe in a headless run logged `time=1798166944 date=2026-12-25
+  hour=2 iso=2026-12-25`, so the date seed works in the CLI runtime (the Realm
+  player is untested). Not wired before the freeze: it needs `songs.bin` v2
+  (precomputed days) or the reducers ported to AnimaScript, plus a route-select
+  entry.
 - **Spike findings (Dec 11):** S1 artboard textures work in the 3D scene
   (one shared 1024² atlas is cheapest: 0.83 ms for five); S2 synth clock is
   drift-free over 60 s with onsets within 0.07 ms, but needs the threaded
@@ -695,6 +744,12 @@ primitive, notes as the score. Checkpoints and evidence live in
 `rive/flowstate/build/`, `rive/dawnchorus/build/`, `rive/spikes/`, and git
 history on `rive-realm-dawn-chorus`. The Cloudway renderer architecture is in
 `docs/RIVE-CLOUDWAY-ARCHITECTURE.md`.
+
+**Dec 25:** login + email unblocked, `--publish=realm --check` passing, project
+re-pinned to workspace 1755191; Core chord judging landed and route 1 now
+ships four chords (score notation gained `A4+E5`); UI Virtuoso four-zone touch;
+Music r4/r5 scores; Tools daily generator; CI gate covers dawnchorus; heavy
+gates run in Daytona (`dawn-chorus-lead`).
 
 ---
 
