@@ -271,7 +271,14 @@ Ordered by depth points per day of work:
    device pass, and the route screen to stop implying a keyboard is required.
 3. **Daily ride** — a chart assembled from composed phrases, seeded by the
    date, identical for everyone. Reason to come back; cheap with the existing
-   phrase data.
+   phrase data. **Dec 25:** the generator is done (`tools/daily.mjs`, 20/20 tests,
+   byte-identical reruns) and the runtime wall clock is proven to work:
+   `import { time, dateTable, date } from "rive/os"`; a probe logged
+   `time=1798166944 date=2026-12-25 hour=2 iso=2026-12-25` in a headless run
+   (note `dateTable` takes the format first: `dateTable("*t", time())`).
+   Not wired before the freeze — it needs `songs.bin` v2 (precomputed days) or
+   the chart reducers ported to AnimaScript, plus a route-select entry. Decide
+   after the submission: a live title can take updates.
 4. **Encore** — endless mode that keeps raising tempo (section tempo map, not
    per-song BPM).
 5. **Ghost** of the best session run.
@@ -649,8 +656,10 @@ Dec 25 to match (it previously described an unsigned preview).
   persists, so no leaderboard until network access is proven; S4/S5 the new
   CLI carries `--publish=realm`, and a title in review takes updates at once.
 - **Still unproven:** audio processors on iOS Safari on the hosted player;
-  whether Realm lets scripts use the network; frame time on a real phone for
-  the heavier shader work.
+  whether Realm lets scripts use the network; whether the Realm player exposes
+  `rive/os` `time()` (it works in the CLI runtime — Dec 25 probe — but the
+  hosted player is untested, and the daily ride depends on it); frame time on a
+  real phone for the heavier shader work.
 - **Open:** title; composer; streak-break ducking vs never-sleep; whether a
   rejected submission leaves any update path (assume no).
 - **Dec 25 additions:** (a) ElevenLabs stem licensing for a royalty-earning
