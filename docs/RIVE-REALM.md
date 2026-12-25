@@ -16,7 +16,7 @@ owner's are cleared, and the Dec 15–25 work is committed.
 
   ```
   check passed: Rive Realm would take Dawn Chorus as a new title
-  it would get: file (25,100,682 bytes), title, category, description, controls, and cover
+  it would get: file (25,119,276 bytes), title, category, description, controls, and cover
   nothing was submitted
   ```
 
@@ -40,13 +40,19 @@ owner's are cleared, and the Dec 15–25 work is committed.
   exposed by the CLI (`allowance: null` in the `--format=json` envelope) or the
   account UI, so "47/50" / "50/50" cannot be re-verified without spending a
   publish.
+- **Owner pass landed (Dec 25):** the editor-sprint artwork (Rive file
+  `2821712`: Dawn Chorus wordmark, three route cards, three medal icons — 82
+  vector shapes in seven groups) is merged into `scene.rml` as `ArtTitle` /
+  `ArtCards` / `ArtMedals` and wired to the view model; title, route-select and
+  results now show hand-drawn art (captures in
+  `rive/dawnchorus/build/art-integration/`). `PROVENANCE.md` carries the owner
+  row. Everything else on screen is still agent-made (3D mesh packs + script).
 - **Still stale:** the public site serves the Dec 13 signed build
   (`site/web/dawnchorus.riv`, 25,102,528 bytes); the next signed build replaces
-  it. Owner passes in the editor are still zero (`PROVENANCE.md`), and §6 was
-  corrected: `scene.rml`'s artboard has no vector art, so the handwork is title
-  lettering / route cards / medals drawn in a scratch Rive file
-  (`docs/handoffs/lead-to-owner-editor-sprint.md`), not the rider/bike rig.
-- **Left to the owner:** the editor sprint (Dec 26–27), the device pass
+  it. The cover (`art/cover/cover.png`) was not re-rendered — at the 1024×1024
+  cover viewport the fixed-coordinate art lands off-centre, so the old capture
+  stays (re-rendering it is a small follow-up).
+- **Left to the owner:** the device pass
   (`docs/handoffs/lead-to-owner-device-pass.md`, Dec 28–29), and the go-ahead
   for the single signed build + Realm submission.
 
@@ -212,15 +218,18 @@ Estimate at the T5 playtest build: **~15–18 / 40**. Re-estimated 2026-12-25
 after external critical review (Tavily vs Contra guidelines + local
 `rive docs publish-realm`): **~18–21 / 40** — depth/polish nudged up by the
 landed holds and unlock chain, human touch unchanged at ~1. End of Dec 25:
-chords are live on route 1 and Virtuoso touch landed, but human touch is still
-~1, so the estimate stays ~18–21 until handwork lands. Frontrunners
+chords are live on route 1, Virtuoso touch landed, and the owner's editor pass
+(wordmark, three route cards, three medal icons) is in the build — human touch
+moves from ~1 to ~4 (lettering, cards and medals are hand-drawn in the editor;
+the rider, bike and musicians are still agent-made 3D meshes), so the estimate
+is **~21–24 / 40**. Frontrunners
 (The Last Light, Museum Heist, DRIVE, Snow Day, Tell, Quietwork) look like
 28–34; those names are the team's own Dec 13 observation, not independently
 re-verified Dec 25.
 
 | Criterion | Now | Gap |
 |---|---|---|
-| Human touch | ~1 / 10 | Still nothing in the build made in the editor (`PROVENANCE.md`: "Owner passes: None yet"). Only the owner/artist can close this, and §6 was corrected Dec 25: the file has no editable vector art, so the realistic pass is lettering / route cards / medals in a scratch Rive file, not the rider rig. |
+| Human touch | ~4 / 10 | The owner drew the **Dawn Chorus wordmark** (sun + gold flourish), **three route cards** and **three medal icons** in the Rive Editor on Dec 25 (82 shapes, 7 groups; `PROVENANCE.md` owner row) and they are live in the title, route-select and results screens. Still agent-made: the rider, bike and world (3D mesh packs) and all script-drawn HUD/board art — no hand-keyed animation yet. |
 | Depth | ~5–6 / 10 | 3 routes × 3 levels real; holds landed locally (Dec 15, not yet in the signed site build); chord judging landed Dec 25 and **route 1 now ships four chords** (judged on both lanes within 60 ms; r2–r5 still none); Virtuoso four-zone touch landed Dec 25; daily generator exists but is not wired; no encore/ghost-of-best, unlocks limited to route 2/3 gates. |
 | Concept | ~5–6 / 10 | Instrument ride is differentiated; two live entries already own "flow" and rhythm-brings-a-song. |
 | Motion design | ~3 / 5 | Groove, beat bead, wake flourishes; no authored transitions or character states yet. The state machine is a dummy (`scene.rml` Main = one empty 60 s animation) — all motion is scripted. |
@@ -525,6 +534,18 @@ checked with `--publish=realm --check` at each gate; cover 240–4096 px a side,
 
 ## 6. Human touch — the submission list
 
+**Landed 2026-12-25 (owner session):** the Dawn Chorus wordmark (rising sun +
+gold flourish), three route cards (First Light / Tailwind / Stormbreak) and
+three medal icons (pennant, diamond sparkle, musical notes) — 82 vector shapes
+in seven groups, drawn by hand in the Rive Editor (file `2821712`, artboard
+390 × 844) and merged into `scene.rml` as the `ArtTitle` / `ArtCards` /
+`ArtMedals` Node groups. `core/game.as` publishes their opacity, position and
+card scale (`art*` view-model numbers) so each shows only on its own screen and
+follows the HUD layout at 390 × 844, 844 × 390 and 1600 × 700; `ui/ui.as` no
+longer draws the script title text, card rectangles or result medal circles.
+Captures: `rive/dawnchorus/build/art-integration/`. Provenance row in
+`PROVENANCE.md`. Still agent-made: rider, bike, world, HUD/board script art.
+
 **Dec 25 correction:** the list below was written for a 2D rig in the editor.
 `scene.rml`'s artboard holds one gradient fill and five `ScriptedLayout` nodes —
 no vector art, no bones, no keyed animation — so the Rive Editor shows nothing
@@ -605,6 +626,17 @@ unpressed lanes miss)`, `finished 149 of 152 … chords 0/3`. Logs in
 Virtuoso touch capture: `build/ui-virtuoso/virtuoso-touch.png` (pointer-only,
 `keypadSeen=false`).
 
+**Dec 25 art integration (owner's editor pass):** the seven art groups from
+Rive file `2821712` are in `scene.rml` as `ArtTitle` / `ArtCards` / `ArtMedals`
+(ids `0:8000`–`0:8863`) with opacity, position and card scale bound to `art*`
+view-model numbers published by `core/game.as`; `ui/ui.as` stopped drawing the
+script title text, card rectangles and result medal circles. Captures at
+390 × 844: `build/art-integration/title.png`, `routes.png`, `results.png`;
+wide/landscape: `wide.png` (1600 × 700), `land-routes.png` (844 × 390). Gates
+re-run: `--verify` 0 errors, 21/21 tests, `autopilot=4` unchanged (153/153,
+122/122, 100/100, `chords 4/4`), `--publish=realm --check` passes at
+25,119,276 bytes.
+
 **Dec 25 stale-build warning:** the live URL above serves the Dec 13 signed
 build (25,102,528 bytes). The Dec 15 source fixes (holds judging polish,
 fallback pause/seek, resume grace, pointer-id holds — see "Landed locally
@@ -624,11 +656,15 @@ Dec 25 to match (it previously described an unsigned preview).
   a new title" (25,100,682 bytes; file, title, category, description,
   controls, cover; nothing submitted). Evidence:
   `rive/dawnchorus/build/realm-check.log`.
-- [ ] **Owner: editor handwork** — title lettering minimum, then route cards +
-  medals (§6 correction; steps in
-  `docs/handoffs/lead-to-owner-editor-sprint.md`), each with a before/after
-  capture and a `PROVENANCE.md` row. Still zero as of Dec 25. The rider/bike
-  rig is not possible in this architecture (no vector art in the file).
+- [x] **Owner: editor handwork** — landed 2026-12-25: the owner drew the
+  wordmark, three route cards and three medal icons in the Rive Editor (file
+  `2821712`, 82 vector shapes in seven groups), merged into `scene.rml` as
+  `ArtTitle` / `ArtCards` / `ArtMedals` and wired to the view model
+  (opacity/position/scale via `art*` properties published by `core/game.as`);
+  `ui/ui.as` no longer draws the script title text, card rectangles or result
+  medal circles. Before/after: `rive/dawnchorus/build/art-integration/`.
+  `PROVENANCE.md` owner row written. Not done: rider/bike/musicians (no vector
+  art in the file — see §6 correction).
 - [ ] Cover (240–4096 px/side, ≤ 5 MB), category (Game), controls (Keyboard and
   mouse, Gamepad, Touch) — metadata drafted in `rive.yaml`. Cover is ready
   (1024×1024, 1.1 MB). Gamepad is claimed in `controls` but has never been
@@ -682,15 +718,16 @@ Dec 25 to match (it previously described an unsigned preview).
   `tools/build-songs.test.mjs` locks the four chords at all three levels.
   **r2–r5 still carry none** — the same notation is ready for them; do not
   claim chords beyond route 1 until a route actually has one.
-- **The file has no editor art (Dec 25):** `scene.rml`'s artboard is one
+- **The file had no editor art until Dec 25:** `scene.rml`'s artboard was one
   gradient fill plus five `ScriptedLayout` nodes (`Hud`, `Game`, `Sound`,
   `World`, `Sky`); every visible thing is script-drawn or a 3D mesh blob, and
-  the state machine's only animation is an empty 60 s `Live`. So the Rive
-  Editor shows nothing to draw on, `rive push`/`pull` would round-trip a file
-  whose art is all code, and the §6 rider/bike/musician list cannot be
-  hand-made without a rig rewrite. Hand-made work has to start in a scratch
-  Rive file and be merged into `scene.rml` by the Lead (lettering, route cards,
-  medals).
+  the state machine's only animation is an empty 60 s `Live`. That is why the
+  §6 rider/bike/musician list cannot be hand-made without a rig rewrite, and
+  why the owner's pass is lettering / route cards / medals. Those seven groups
+  now live in the artboard (ids `0:8000`–`0:8863`) with their transforms and
+  opacity bound to `art*` view-model numbers; the rest of the file is still
+  code-drawn, so `rive push`/`pull` would round-trip a file whose art is
+  mostly code.
 - **Daily ride clock (Dec 25):** `rive/os` exposes `time()`, `dateTable`,
   `date`; a probe in a headless run logged `time=1798166944 date=2026-12-25
   hour=2 iso=2026-12-25`, so the date seed works in the CLI runtime (the Realm

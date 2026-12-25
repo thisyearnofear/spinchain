@@ -59,12 +59,16 @@ this section previously described the older unsigned preview build.)
 
 ## Owner passes
 
-None yet. When the owner adds a pass (lettering, rider art, mixing), add a
-row here saying what they made and that it was made in the editor.
+| Date | What was made | Where | Evidence |
+|---|---|---|---|
+| 2026-12-25 | **Dawn Chorus wordmark** (custom letterforms, rising sun, gold flourish), **three route cards** (First Light — sunrise and hills; Tailwind — wind curls; Stormbreak — clouds and lightning) and **three medal icons** (pennant, diamond sparkle, musical notes): 82 vector shapes in seven top-level groups, drawn by hand in the Rive Editor on a 390 × 844 transparent artboard. Rive file `2821712` in the `dawn-chorus-playtest` workspace ("Dawn Chorus – Editor Sprint"). | Merged into `rive/dawnchorus/scene.rml` as the `ArtTitle` / `ArtCards` / `ArtMedals` Node groups (ids `0:8000`–`0:8863`, Art range) and wired to the view model: opacity, position and card scale are bound to `art*` properties that `core/game.as` publishes, so the art shows on the title, route-select and results screens only and follows the HUD layout at any viewport. `ui/ui.as` no longer draws the script title text, the route-card rectangles or the result medal circles. | Owner proof: `rive/build/editor-sprint/saved-proof.png` (art alone) and `saved/scene.rml` (the editor read-back). In game (390 × 844): `rive/dawnchorus/build/art-integration/title.png`, `routes.png`, `results.png`; wide/landscape: `wide.png`, `land-routes.png`. Before: the script-drawn screens of commit `72ac025` and earlier. |
 
-**Note (Dec 25):** the artboard in `scene.rml` holds one gradient fill and five
-`ScriptedLayout` nodes — every visible thing in the game is drawn by script
-(`ui/ui.as`, `world/*.as`) or is a 3D mesh blob, so the Rive Editor shows no
-rider, bike, card or lettering to draw on. See
-`docs/handoffs/lead-to-owner-editor-sprint.md` for what a hand-made pass can
-realistically be and how it lands in the game.
+Everything else on screen is still made by agents (see the tables above): the
+rider, bike and world are 3D mesh packs, the HUD and board are drawn in script.
+The editor art is the lettering, the route cards and the medal icons.
+
+**Note (Dec 25, before the pass landed):** the artboard in `scene.rml` holds
+one gradient fill and five `ScriptedLayout` nodes — no vector art, so the Rive
+Editor showed nothing to draw on for the rider/bike rig. That is why the
+hand-made pass is lettering, cards and medals rather than §6's original list;
+see `docs/handoffs/lead-to-owner-editor-sprint.md`.
