@@ -1,12 +1,10 @@
 name: dawnchorus
+workspace: 1755191  # dawn-chorus-playtest
 main: "Dawn Chorus"
 scripting: wasm
 logs:
   file: build/rive.log
   problems: build/problems.log
-pages:
-  workspaceId: 1415095
-  name: "dawnchorus-playtest"
 realm:
   title: "Dawn Chorus"
   category: game
