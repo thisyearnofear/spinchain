@@ -157,7 +157,11 @@ export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool, unlock2: b
         let gap = Math.min(14, h * 0.02);
         let ids = [BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO];
         for (let i = 0; i < 3; i++) {
-            list.push(ids[i], left, y, cardW, rowH, i < 2 || keypad);
+            // All three levels are always enabled: Virtuoso is a real
+            // four-zone touch mode, so it no longer waits for a keyboard
+            // or gamepad to have been seen. The keypad argument is kept
+            // for signature compatibility with Core callers.
+            list.push(ids[i], left, y, cardW, rowH, true);
             y += rowH + gap;
         }
         let sy = Math.min(y + 8, h - 54);

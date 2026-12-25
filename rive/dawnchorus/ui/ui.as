@@ -91,12 +91,12 @@ export class Hud extends Layout {
     pCalibPhase: PropertyNumber? = null;
     pClicksLeft: PropertyNumber? = null;
     pHowtoLeft: PropertyNumber? = null;
-    pKeypadSeen: PropertyBoolean? = null;
     pResultsT: PropertyNumber? = null;
     pChorusTotal: PropertyNumber? = null;
     pProgress: PropertyNumber? = null;
     pOffset: PropertyNumber? = null;
     pRouteId: PropertyNumber? = null;
+    pHintMode: PropertyNumber? = null;
     pUnlocked2: PropertyNumber? = null;
     pUnlocked3: PropertyNumber? = null;
     pRoutesInfo: PropertyString? = null;
@@ -115,6 +115,10 @@ export class Hud extends Layout {
     cool: Paint = new Paint();
     warm: Paint = new Paint();
     medalPaint: Paint = new Paint();
+    // Virtuoso touch targets: a stroke paint recoloured per lane (lane
+    // colours match the board's note hoops) and the label paint.
+    touchEdge: Paint = new Paint();
+    touchLabelPaint: Paint = new Paint();
 
     title: Text = new Text();
     sub: Text = new Text();
@@ -146,7 +150,8 @@ export class Hud extends Layout {
     pausedSubFallback: Text = new Text();
     medalLabels: Array<Text> = [new Text(), new Text(), new Text()];
     caps: Array<Text> = [new Text(), new Text(), new Text()];
-    lockNote: Text = new Text();
+    // Virtuoso touch targets: one numbered label per lane, shaped once.
+    touchLabels: Array<Text> = [new Text(), new Text(), new Text(), new Text()];
     routeCaps: Array<Text> = [];
     routeDetails: Array<Text> = [];
     lastSongName: string = "";
@@ -173,6 +178,7 @@ export class Hud extends Layout {
     capStyle: TextRunStyle? = null;
     bigValueStyle: TextRunStyle? = null;
     cardStyle: TextRunStyle? = null;
+    touchStyle: TextRunStyle? = null;
 
     lastScore: string = "";
     lastStreak: string = "";
@@ -222,13 +228,13 @@ export class Hud extends Layout {
             this.pCalibPhase = vm.getNumber("calibPhase");
             this.pClicksLeft = vm.getNumber("clicksLeft");
             this.pHowtoLeft = vm.getNumber("howtoLeft");
-            this.pKeypadSeen = vm.getBoolean("keypadSeen");
             this.pResultsT = vm.getNumber("resultsT");
             this.pChorusTotal = vm.getNumber("chorusTotal");
             this.pCover = vm.getNumber("coverShot");
             this.pProgress = vm.getNumber("progress");
             this.pOffset = vm.getNumber("audioOffsetMs");
             this.pRouteId = vm.getNumber("routeId");
+            this.pHintMode = vm.getNumber("hintMode");
             this.pUnlocked2 = vm.getNumber("unlocked2");
             this.pUnlocked3 = vm.getNumber("unlocked3");
             this.pRoutesInfo = vm.getString("routesInfo");
@@ -251,6 +257,9 @@ export class Hud extends Layout {
         this.cool.style = PaintStyle.fill;
         this.warm.style = PaintStyle.fill;
         this.medalPaint.style = PaintStyle.fill;
+        this.touchEdge.style = PaintStyle.stroke;
+        this.touchEdge.thickness = 2;
+        this.touchLabelPaint.style = PaintStyle.fill;
 
         let font = context.font("Inter");
         if (font == null) {
@@ -276,6 +285,7 @@ export class Hud extends Layout {
         this.capStyle = this.style(11, this.faint, 0.4);
         this.bigValueStyle = this.style(30, this.accent, 0.5);
         this.cardStyle = this.style(11, this.pale, 0.8);
+        this.touchStyle = this.style(17, this.touchLabelPaint, 1);
 
         for (let i = 0; i < 64; i++) {
             this.btnLabels[i] = new Text();
@@ -505,7 +515,6 @@ export class Hud extends Layout {
         this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
         this.drawAt(renderer, this.songInfo, cx, top + 52, true);
 
-        let keypad = this.pKeypadSeen != null && this.pKeypadSeen!.value;
         let unlock2 = this.pUnlocked2 != null && this.pUnlocked2!.value > 0.5;
         let unlock3 = this.pUnlocked3 != null && this.pUnlocked3!.value > 0.5;
         let cardW = Math.min(w * 0.82, 480);
@@ -562,27 +571,19 @@ export class Hud extends Layout {
         let gap = Math.min(14, h * 0.02);
 
         let names = ["CRUISE", "RHYTHM", "VIRTUOSO"];
-        let asks = ["keep the pulse · left / right", "play the rhythm · left / right", "play the melody · D F J K"];
+        let asks = ["keep the pulse · left / right", "play the rhythm · left / right", "play the melody · four tap lanes"];
         let ids = [BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO];
         let bestProps = [this.pBestCruise, this.pBestRhythm, this.pBestVirtuoso];
         for (let i = 0; i < 3; i++) {
-            let enabled = i < 2 || keypad;
+            // Virtuoso is a real touch mode (four pointer zones), so no row
+            // is gated on having seen a keyboard or gamepad.
+            let enabled = true;
             this.drawButton(renderer, ids[i], left, y, cardW, rowH, names[i], enabled, alpha, live, 0.32);
-            // caption under the name; a locked Virtuoso row says what unlocks
-            // it here instead of overlapping the name.
-            let locked = i == 2 && !enabled;
             if (this.caps[i].isEmpty) {
                 this.caps[i].append(asks[i], this.capStyle!);
             }
-            this.faint.color = Color.rgba(255, 232, 198, <i32>((enabled ? 110 : 50) * alpha));
-            if (locked) {
-                if (this.lockNote.isEmpty) {
-                    this.lockNote.append("needs a keyboard or gamepad", this.capStyle!);
-                }
-                this.drawAt(renderer, this.lockNote, left + 18, y + rowH * 0.62, false);
-            } else {
-                this.drawAt(renderer, this.caps[i], left + 18, y + rowH * 0.62, false);
-            }
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(110 * alpha));
+            this.drawAt(renderer, this.caps[i], left + 18, y + rowH * 0.62, false);
             // best medals this visit on the right of the button
             let prop = bestProps[i];
             let medals = prop != null ? <i32>prop!.value : 0;
@@ -618,7 +619,7 @@ export class Hud extends Layout {
         this.dim.color = Color.rgba(255, 232, 198, <i32>(170 * alpha));
         if (this.howtoA.isEmpty) {
             this.howtoA.append("notes fall to the lantern ring", this.subStyle!);
-            this.howtoB.append("press the side it lands on", this.subStyle!);
+            this.howtoB.append("tap or press the side it lands on", this.subStyle!);
             this.howtoC.append("hit 6 in a row", this.capStyle!);
         }
         this.drawAt(renderer, this.howtoA, cx, top, true);
@@ -671,10 +672,93 @@ export class Hud extends Layout {
         } else {
             this.drawStats(renderer, w, h, alpha);
         }
-        this.drawGroove(renderer, h, alpha);
+        // Virtuoso pointer play gets its thumb targets, drawn before the
+        // timing word so a near-miss label stays readable over them. The
+        // groove meter sits in the same bottom-left thumb corner, so it
+        // yields to the targets in this mode only (the strike-ring arc in
+        // the world still shows the groove).
+        let touch = this.virtuosoTouchActive();
+        if (touch) {
+            this.drawVirtuosoTouch(renderer, w, h, alpha);
+        } else {
+            this.drawGroove(renderer, h, alpha);
+        }
         this.drawTiming(renderer, w, h, alpha);
         // Small pause button, top centre, outside the lane corridor.
         this.drawPauseButton(renderer, w, alpha, live);
+    }
+
+    // Touch/pointer Virtuoso: level 2 with hintMode 0 (pointer seen, no
+    // keyboard or gamepad yet — the same mode that hides the board's key
+    // caps in world3d drawHints). Keyboard and gamepad rides keep their
+    // board hints and get no targets.
+    virtuosoTouchActive(): bool {
+        let level = this.pLevel != null ? this.pLevel!.value : 1;
+        let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
+        return level >= 2 && mode == 0;
+    }
+
+    // Four thumb targets for a level-2 pointer ride.
+    //
+    // Placement vs Contract 5 (no HUD element may cross the lane corridor):
+    // the row sits entirely below the strike line (0.80h). Notes travel
+    // only from the horizon (0.40h) to the strike line, so nothing here
+    // crosses the corridor the notes ride in — the same below-the-ring
+    // strip where the world already draws its key-cap hints and the HUD
+    // already draws the timing word. Each pill is centred on its lane
+    // centre as the board projects it at the pill row's height, using the
+    // board's own projection (world3d.as laneXAt/halfWidthExt: nearHalf
+    // 0.448w for four lanes, widening by 1.18x from the strike line to the
+    // bottom edge, lane units -0.75/-0.25/+0.25/+0.75). At this height the
+    // projected centres land within a few px of the quarter-zone centres
+    // Core actually judges (lane = floor(x / width * 4)), and every pill
+    // lies inside its own quarter, so a finger aimed at a pill is judged
+    // as that lane. Pill colours are the board's per-lane note colours.
+    //
+    // The pills are deliberately NOT pushed into the buttons list: Core
+    // hit-tests buttons before lane zones, so registering them would
+    // swallow the very presses they advertise (the pause button is the
+    // only registered ride control, top centre).
+    drawVirtuosoTouch(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
+        let cx = w * 0.5;
+        let strikeY = h * 0.8;
+        let nearHalf = w * 0.448;
+        let rowH = Math.max(30, Math.min(58, h * 0.11));
+        let cy = strikeY + (h - strikeY) * 0.6;
+        let top = cy - rowH * 0.5;
+        let k = clamp01((cy - strikeY) / Math.max(1, h - strikeY));
+        let half = nearHalf * (1 + 0.18 * k);
+        let spacing = half * 0.5;
+        let pillW = Math.min(spacing - 10, 190);
+        if (pillW < 44) {
+            pillW = Math.min(44, w);
+        }
+        let reds = [120, 140, 255, 255];
+        let greens = [196, 232, 198, 148];
+        let blues = [240, 205, 120, 128];
+        let words = ["1", "2", "3", "4"];
+        for (let lane = 0; lane < 4; lane++) {
+            let unit = (<f64>lane - 1.5) * 0.5;
+            let laneX = cx + unit * half;
+            let x = laneX - pillW * 0.5;
+            if (x < 4) {
+                x = 4;
+            }
+            if (x + pillW > w - 4) {
+                x = w - 4 - pillW;
+            }
+            this.rect.reset();
+            roundRect(this.rect, x, top, pillW, rowH, Math.min(14, rowH * 0.4));
+            this.btnFill.color = Color.rgba(24, 18, 40, <i32>(185 * alpha));
+            renderer.drawPath(this.rect, this.btnFill);
+            this.touchEdge.color = Color.rgba(reds[lane], greens[lane], blues[lane], <i32>(210 * alpha));
+            renderer.drawPath(this.rect, this.touchEdge);
+            if (this.touchLabels[lane].isEmpty) {
+                this.touchLabels[lane].append(words[lane], this.touchStyle!);
+            }
+            this.touchLabelPaint.color = Color.rgba(reds[lane], greens[lane], blues[lane], <i32>(235 * alpha));
+            this.drawAt(renderer, this.touchLabels[lane], laneX, cy - 8, true);
+        }
     }
 
     drawPauseButton(renderer: Renderer, w: f64, alpha: f64, live: bool): void {
