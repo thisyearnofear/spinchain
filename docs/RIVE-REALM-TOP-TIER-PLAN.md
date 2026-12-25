@@ -21,7 +21,7 @@ Ross Plaskow (Creative Technologist, Rive).
 | C1 chords on r2/r3 | **done** | r2 4 chords (bars 8/16/24/28), r3 5 chords (bars 4/12/20/24/28); autopilot r2 187/187 `chords 4/4`, r3 205/205 `chords 5/5`; test asserts per-level chord counts |
 | D2 size trim | **done (partial)** | 25,129,772 → **19,330,878** bytes: dropped the 3 unused `*_lead` AudioAssets (synth plays the lead; engine skips them) and re-encoded the 14 shipped streams to 96 kbps. Rider mesh (2.9 MB) untouched |
 | C2 daily ride wired | **done** | `songs.bin` v2 with 90 daily rides (Dec 25 → Mar 24); `rive/os` date; `daily` toggle on the routes screen (bottom row: how to play \| daily \| sync); headless: daily 2026-12-25 → r1 96-note virtuoso, 98/98, `chords 2/2` |
-| B2 motion pass | next | scripted hit feedback / wake / transitions |
+| B2 motion pass | **done** | score pop on hit, timing word spring+fade, SPRINT ×2 badge + ring burst on entry, results score/accuracy count-up, breathing title prompt (captures `build/motion/`) |
 | C3 encore, C4 ghost, C5 routes 4–5 | pending | cut order §5 |
 | Owner: sprint #2 (musicians), Cadet, device pass, voiceover | waiting on owner | `docs/handoffs/lead-to-owner-editor-sprint-2.md` |
 

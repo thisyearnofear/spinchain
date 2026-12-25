@@ -80,6 +80,9 @@ export class Hud extends Layout {
     pLevel: PropertyNumber? = null;
     pGroove: PropertyNumber? = null;
     pTiming: PropertyString? = null;
+    pHitSeq: PropertyNumber? = null;
+    pSprinting: PropertyBoolean? = null;
+    pSprintCharge: PropertyNumber? = null;
     pResult: PropertyString? = null;
     pScreen: PropertyEnum? = null;
     pScreenPrev: PropertyEnum? = null;
@@ -188,6 +191,7 @@ export class Hud extends Layout {
     lastAcc: string = "";
     lastMult: string = "";
     lastTiming: string = "";
+    sprintLabel: Text = new Text();
     lastDoneScore: string = "";
     lastDoneAcc: string = "";
     lastResult: string = "";
@@ -220,6 +224,9 @@ export class Hud extends Layout {
             this.pLevel = vm.getNumber("level");
             this.pGroove = vm.getNumber("groove");
             this.pTiming = vm.getString("timing");
+            this.pHitSeq = vm.getNumber("hitSeq");
+            this.pSprinting = vm.getBoolean("sprinting");
+            this.pSprintCharge = vm.getNumber("sprintCharge");
             this.pResult = vm.getString("resultLine");
             this.pScreen = vm.getEnum("screen");
             this.pScreenPrev = vm.getEnum("screenPrev");
@@ -315,9 +322,42 @@ export class Hud extends Layout {
     pCover: PropertyNumber? = null;
     frameSeconds: f64 = 0.016;
 
+    // Motion state (interactive motion design pass): a hit pops the score, the
+    // timing word springs in and fades, a sprint entry fires a ring burst and a
+    // pulsing SPRINT badge, and the title prompt breathes.
+    clock: f64 = 0;
+    lastHitSeq: i32 = -1;
+    scorePop: f64 = 1;
+    timingAge: f64 = 1;
+    lastTimingText: string = "";
+    sprintingSeen: bool = false;
+    sprintAge: f64 = 99;
+
     override advance(seconds: f64): bool {
         this.frameSeconds = seconds;
+        this.clock += seconds;
+        this.scorePop += seconds;
+        this.timingAge += seconds;
+        this.sprintAge += seconds;
         return true;
+    }
+
+    // drawAt with a scale about the anchor (used for hit pops and the timing
+    // word spring).
+    drawAtScale(renderer: Renderer, label: Text, x: f64, y: f64, centered: bool, scale: f64): void {
+        if (label.isEmpty) {
+            return;
+        }
+        let bounds = label.bounds();
+        let w = bounds.v1.x - bounds.v0.x;
+        let ox = (centered ? x - w * 0.5 : x) - bounds.v0.x;
+        renderer.save();
+        renderer.transform(Mat2D.withTranslation(<f32>(ox), <f32>(y - bounds.v0.y)));
+        if (scale != 1) {
+            renderer.transform(Mat2D.withScale(<f32>scale, <f32>scale));
+        }
+        label.draw(renderer);
+        renderer.restore();
     }
 
     override resize(width: f64, height: f64, scale: f64): void {
@@ -477,7 +517,8 @@ export class Hud extends Layout {
             if (this.sub.isEmpty) {
                 this.sub.append("press anywhere to begin", this.subStyle!);
             }
-            this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
+            let breathe = 0.68 + 0.32 * (0.5 + 0.5 * Math.sin(this.clock * 2.4));
+            this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * breathe * alpha));
             this.drawAt(renderer, this.sub, cx, top + 58, true);
 
             if (this.level.isEmpty) {
@@ -826,8 +867,17 @@ export class Hud extends Layout {
         this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
         this.accent.color = Color.rgba(255, 190, 120, <i32>(255 * alpha));
 
+        let hitSeq = this.pHitSeq != null ? <i32>this.pHitSeq!.value : 0;
+        if (hitSeq != this.lastHitSeq) {
+            if (this.lastHitSeq >= 0) {
+                this.scorePop = 0;
+            }
+            this.lastHitSeq = hitSeq;
+        }
+        let pop = this.scorePop < 0.16 ? 1 + 0.10 * (1 - this.scorePop / 0.16) : 1;
+
         this.lastScore = this.set(this.score, score.toString(), this.lastScore, this.scoreStyle!);
-        this.drawAt(renderer, this.score, 24, top, false);
+        this.drawAtScale(renderer, this.score, 24, top, false, pop);
 
         if (streak > 0) {
             this.lastStreak = this.set(this.streak, (<i64>streak).toString() + " STREAK", this.lastStreak, this.smallStyle!);
@@ -841,6 +891,36 @@ export class Hud extends Layout {
         let m = Math.round(mult * 10) / 10;
         this.lastMult = this.set(this.mult, "×" + m.toString(), this.lastMult, this.multStyle!);
         this.drawRight(renderer, this.mult, w - 24, top + 34);
+
+        // Sprint: a ring burst at the entry, then a pulsing badge under the
+        // multiplier while it lasts.
+        let sprinting = this.pSprinting != null && this.pSprinting!.value;
+        if (sprinting != this.sprintingSeen) {
+            if (sprinting) {
+                this.sprintAge = 0;
+            }
+            this.sprintingSeen = sprinting;
+        }
+        if (sprinting) {
+            let pulse = 0.5 + 0.5 * Math.sin(this.clock * 14);
+            this.accent.color = Color.rgba(255, 208, 150, <i32>((170 + pulse * 70) * alpha));
+            if (this.sprintLabel.isEmpty) {
+                this.sprintLabel.append("SPRINT ×2", this.capStyle!);
+            }
+            this.drawRight(renderer, this.sprintLabel, w - 24, top + 62);
+        }
+        if (this.sprintAge < 0.55) {
+            let t = this.sprintAge / 0.55;
+            let ease = 1 - (1 - t) * (1 - t);
+            this.medalShape.reset();
+            ellipse(this.medalShape, w * 0.5, h * 0.8, 46 + 250 * ease, 46 + 250 * ease);
+            this.accent.style = PaintStyle.stroke;
+            this.accent.thickness = 3;
+            this.accent.color = Color.rgba(255, 200, 130, <i32>((1 - t) * 170 * alpha));
+            renderer.drawPath(this.medalShape, this.accent);
+            this.accent.style = PaintStyle.fill;
+            this.accent.thickness = 1;
+        }
 
         // Progress: a thin line to the citadel along the top edge.
         let progress = this.pProgress != null ? clamp01(this.pProgress!.value) : 0;
@@ -1002,9 +1082,15 @@ export class Hud extends Layout {
             this.lastTiming = "";
             return;
         }
-        this.accent.color = Color.rgba(255, 208, 150, <i32>(225 * alpha));
+        if (text != this.lastTimingText) {
+            this.timingAge = 0;
+            this.lastTimingText = text;
+        }
+        let spring = this.timingAge < 0.14 ? 1 + 0.28 * (1 - this.timingAge / 0.14) : 1;
+        let fade = this.timingAge < 0.5 ? 1 : Math.max(0.35, 1 - (this.timingAge - 0.5) * 1.6);
+        this.accent.color = Color.rgba(255, 208, 150, <i32>(225 * alpha * fade));
         this.lastTiming = this.set(this.timing, text, this.lastTiming, this.timingStyle!);
-        this.drawAt(renderer, this.timing, w * 0.5, h * 0.8 + 42, true);
+        this.drawAtScale(renderer, this.timing, w * 0.5, h * 0.8 + 42, true, spring);
     }
 
     drawPause(renderer: Renderer, alpha: f64, live: bool): void {
@@ -1062,11 +1148,17 @@ export class Hud extends Layout {
         }
         this.drawAt(renderer, this.done, cx, top, true);
 
-        let score = this.pScore != null ? <i64>this.pScore!.value : 0;
+        // Score and accuracy count up over the first 0.6 s of the results.
+        let rt = this.pResultsT != null ? this.pResultsT!.value : 0;
+        let up = clamp01(rt / 0.6);
+        let easeUp = 1 - (1 - up) * (1 - up) * (1 - up);
+        let scoreFull = this.pScore != null ? <i64>this.pScore!.value : 0;
+        let score = <i64>Math.round(<f64>scoreFull * easeUp);
         this.lastDoneScore = this.set(this.doneScore, score.toString(), this.lastDoneScore, this.doneScoreStyle!);
         this.drawAt(renderer, this.doneScore, cx, top + 48, true);
 
-        let acc = this.pAcc != null ? this.pAcc!.value : 0;
+        let accFull = this.pAcc != null ? this.pAcc!.value : 0;
+        let acc = accFull * easeUp;
         let pct = Math.round(acc * 1000) / 10;
         this.lastDoneAcc = this.set(this.doneAcc, pct.toString() + "% accuracy", this.lastDoneAcc, this.doneAccStyle!);
         this.drawAt(renderer, this.doneAcc, cx, top + 116, true);
