@@ -35,10 +35,11 @@ owner's hand-drawn art.
   tools/*.test.mjs` 21/21; `autopilot=4` on route 1: virtuoso 153/153
   `chords 4/4`, rhythm 122/122, cruise 100/100; `--publish=realm --check`
   passes. Evidence in `rive/dawnchorus/build/`.
-- **Left to the owner:** the real-device pass on the live title
-  (`docs/handoffs/lead-to-owner-device-pass.md`), the 30 s walkthrough
-  capture, the Contra post and the social post tagging @rive_app; the
-  handwork note is written from `PROVENANCE.md`.
+- **Left to the owner:** review the submission pack
+  (`docs/handoffs/lead-to-owner-submission-review.md`: handwork note, 97 s
+  walkthrough video, Contra post draft, social post draft), do the real-device
+  pass on the live title (`docs/handoffs/lead-to-owner-device-pass.md`), then
+  post.
 
 **Earlier today (login/email):** device login approved in the browser and the
 account email verified (resend from `rive.app/account/profile`, link opened →
@@ -69,14 +70,6 @@ address" — the morning's "Not logged in" was the same wall.
   results now show hand-drawn art (captures in
   `rive/dawnchorus/build/art-integration/`). `PROVENANCE.md` carries the owner
   row. Everything else on screen is still agent-made (3D mesh packs + script).
-- **Still stale:** the public site serves the Dec 13 signed build
-  (`site/web/dawnchorus.riv`, 25,102,528 bytes); the next signed build replaces
-  it. The cover (`art/cover/cover.png`) was not re-rendered — at the 1024×1024
-  cover viewport the fixed-coordinate art lands off-centre, so the old capture
-  stays (re-rendering it is a small follow-up).
-- **Left to the owner:** the device pass
-  (`docs/handoffs/lead-to-owner-device-pass.md`, Dec 28–29), and the go-ahead
-  for the single signed build + Realm submission.
 
 **History of the Dec 25 session:** the morning review found no `rive/dawnchorus`
 commits since Dec 15, `--verify` clean but `--publish=realm --check` refusing
@@ -714,8 +707,12 @@ Realm title is the single live link.
   with sound on; checklist in `docs/handoffs/lead-to-owner-device-pass.md`.
   Nothing about touch Virtuoso, chords, or sound is "done" until a person has
   played it on a phone.
-- [ ] Handwork note written from `PROVENANCE.md`; walkthrough capture; Contra
-  submission post; social post tagging @rive_app.
+- [x] Handwork note written from `PROVENANCE.md`; 30 s+ walkthrough captured
+  (`rive/dawnchorus/build/walk/dawn-chorus-walkthrough.mp4`, 97 s, 4.1 MB);
+  Contra submission and social posts drafted — **review pack:**
+  `docs/handoffs/lead-to-owner-submission-review.md`.
+- [ ] Post the Contra submission and the social post tagging @rive_app (after
+  the owner review + device pass).
 - [ ] Free-plan facts accepted: watermark, and "allow remixes" cannot be turned
   off.
 
