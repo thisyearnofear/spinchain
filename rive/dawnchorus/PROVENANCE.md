@@ -45,16 +45,19 @@ by hand in the Rive Editor.
 ## Playtest build
 
 **Live on Rive Realm (Dec 25):** https://rive.app/realm/posts/dawn-chorus-yjpg99
-— title id `dawn-chorus-yjpg99` (in `rive.yaml`), signed build 25,129,411
+— title id `dawn-chorus-yjpg99` (in `rive.yaml`), signed build 25,129,772
 bytes, published from the `dawn-chorus-playtest` workspace (1755191). It
 contains the Dec 15 holds/pause fixes, route 1's four chords, the Virtuoso
 touch mode, the owner's hand-drawn wordmark / route cards / medals, and the
-audio stems, fallback mixes, `songs.bin`, meshes, font and cover. Players with
-service workers get the threaded runtime on the audio clock; browsers that
-block them get the single-threaded runtime and the frame clock.
+audio stems, fallback mixes, `songs.bin`, meshes, font and cover. **The source
+has since advanced** (chords on routes 2–3, daily ride, encore, ghost, motion
+pass, routes 4–5 with synth mixes, audio trim — 21,443,932 bytes at `--check`)
+and awaits one update publish. Players with service workers get the threaded
+runtime on the audio clock; browsers that block them get the single-threaded
+runtime and the frame clock.
 
 This Realm link is the only live URL. The static harness in `site/web/` holds
-the same Dec 25 signed build (`dawnchorus.riv`, 25,129,411 bytes) as the
+the same Dec 25 signed build (`dawnchorus.riv`, 25,129,772 bytes) as the
 reference for a first-party host; it is not deployed.
 
 ## Owner passes

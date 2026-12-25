@@ -19,17 +19,19 @@ Ross Plaskow (Creative Technologist, Rive).
 | Item | State | Evidence |
 |---|---|---|
 | C1 chords on r2/r3 | **done** | r2 4 chords (bars 8/16/24/28), r3 5 chords (bars 4/12/20/24/28); autopilot r2 187/187 `chords 4/4`, r3 205/205 `chords 5/5`; test asserts per-level chord counts |
-| D2 size trim | **done (partial)** | 25,129,772 → **19,330,878** bytes: dropped the 3 unused `*_lead` AudioAssets (synth plays the lead; engine skips them) and re-encoded the 14 shipped streams to 96 kbps. Rider mesh (2.9 MB) untouched |
+| D2 size trim | **done (partial)** | 25,129,772 → 19,330,878 after the audio trim (dropped the 3 unused `*_lead` AudioAssets, re-encoded the 14 shipped streams to 96 kbps); C5 then added two synth mixes → **21,443,932** bytes at `--check`. Rider mesh (2.9 MB) untouched |
 | C2 daily ride wired | **done** | `songs.bin` v2 with 90 daily rides (Dec 25 → Mar 24); `rive/os` date; `daily` toggle on the routes screen (bottom row: how to play \| daily \| sync); headless: daily 2026-12-25 → r1 96-note virtuoso, 98/98, `chords 2/2` |
 | B2 motion pass | **done** | score pop on hit, timing word spring+fade, SPRINT ×2 badge + ring burst on entry, results score/accuracy count-up, breathing title prompt (captures `build/motion/`) |
 | C3 encore | **done (loop variant)** | results row is again \| encore \| levels; encore restarts the same chart keeping score + streak and shows `ENCORE ×N` on the HUD (tempo stays fixed — the audio clock and fallback mix are BPM-bound, so no ×1.06 speed-up). Headless: after one encore score 124,300, streak 160, `encoreLoop` 1 |
 | C4 ghost of best run | **done (pace ghost)** | best run's score curve sampled at 32 progress steps per route×level (session-only); HUD shows `BEST <score>` and a live `±delta` under the progress line. Headless: second ride after a 121,500 run shows ghostBest 121500, delta -138 → +200 |
 | C5 routes 4–5 | **done (synth mixes)** | `render-mix` key-aware (G minor / C major) + missing-stem fallback; r4/r5 composed, mixes rendered (96k mono, no ElevenLabs spend), `songs.bin` now 5 songs / 15 charts / 90 dailies; `mix4`/`mix5` assets; routes 1–5 with unlock chain, second row of two script cards, haze palettes for 4 (sea-teal) and 5 (gold). Headless: r4 212/212 holds 11, r5 221/221 holds 13. Stems for r4/r5 are not generated (single fallback mix; musicians wake visually). |
 | Owner: sprint #2 (musicians), Cadet, device pass, voiceover | waiting on owner | `docs/handoffs/lead-to-owner-editor-sprint-2.md` |
+| Publish the Dec 25 source (21,443,932 bytes) | pending | live title still serves the 25,129,772 build; Free cap may be spent until Dec 31 16:00 PT → Cadet first |
+| Walkthrough video re-capture | pending | the 97 s capture predates routes 4–5 and the routes-screen layout change |
 
 Gates after each: `rive . --verify` 0 errors, `node --test tools/*.test.mjs`
 21/21, `autopilot=4` unchanged on r1–r3, `--publish=realm --check` passes at
-19,330,878 bytes.
+21,443,932 bytes (after C5).
 
 ---
 

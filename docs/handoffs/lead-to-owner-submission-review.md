@@ -10,7 +10,7 @@ checked against the live title; nothing in this pack has been posted.
 | Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 |
 | Title id | `dawn-chorus-yjpg99` (`rive.yaml` → `realm.titleId`) |
 | Status | `live` (`rive --list-published=realm`), published 2026-12-25 |
-| Signed build | 25,129,772 bytes (audio stems, fallback mixes, `songs.bin`, meshes, font, hand-drawn art, cover) |
+| Signed build | live 25,129,772 bytes; source ready to publish at 21,443,932 bytes (5 routes, daily, encore, ghost, motion pass, trimmed audio) |
 | Category / controls | game · keyboard, gamepad, touch |
 | Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024, 260 KB, hand-drawn wordmark over the game's dawn road) |
 | Challenge | Rive Realm Challenge — deadline 1 Jan 2027, 11:59pm PT |
@@ -20,7 +20,7 @@ sunrise — the road is the score, every stroke lands the lead line of the song,
 and each clean phrase wakes another musician in the sky until the chorus brings
 the sun up.
 
-**What the player gets:** three routes (First Light, Tailwind, Stormbreak) ×
+**What the player gets:** five routes (First Light, Tailwind, Stormbreak, Highwater, First Sun) ×
 three levels (cruise, rhythm, virtuoso); holds with tail bonuses; two-lane
 chords on route 1 (both lanes within 60 ms); four-zone touch play for virtuoso;
 groove that drives the dawn, sky, ring and road speed; a sprint on perfects;
@@ -62,7 +62,7 @@ claim hand-keyed animation; the state machine's only animation is an empty 60 s
 ## 3. Walkthrough video (30 s+ requirement)
 
 **File:** `rive/dawnchorus/build/walk/dawn-chorus-walkthrough.mp4`
-**97 s · 540×1168 · 30 fps · 4.1 MB · H.264 + AAC**
+**97 s · 540×1168 · 30 fps · 4.1 MB · H.264 + AAC** — **STALE:** captured before routes 4–5, the routes-screen layout change, the motion pass, encore and ghost; re-capture before posting (the level-row click y moved from 473 to 545).
 
 What it shows, in order: title screen with the hand-drawn wordmark (3 s) →
 route select with the three hand-drawn cards (3 s) → how-to (2 s) → sync /
@@ -103,7 +103,7 @@ after four misses. Hits *add*: melody, speed, light, and one by one the
 musicians of the sky wake up. Play cleanly and the groove drives the sky from
 dusk to a real sunrise over the citadel.
 
-Three routes (First Light, Tailwind, Stormbreak) × three levels. Cruise keeps
+Five routes (First Light, Tailwind, Stormbreak, Highwater, First Sun) × three levels. Cruise keeps
 the pulse, Rhythm plays the rhythm, Virtuoso plays the lead as written across
 four lanes — on a phone those four lanes are four thumb targets, on desktop or
 gamepad they are keys. Holds pay a tail bonus if you keep the lane held;
@@ -139,7 +139,7 @@ and medals; the walkthrough is a headless capture.
 
 **Thread version (optional, three posts):**
 1. The pitch + link (above).
-2. "Three routes × three levels. Cruise keeps the pulse, Rhythm plays the
+2. "Five routes × three levels. Cruise keeps the pulse, Rhythm plays the
    rhythm, Virtuoso plays the lead across four lanes — four thumb targets on a
    phone. Holds, two-lane chords (both within 60 ms), a sprint on perfects, and
    a dawn that rises with your groove."

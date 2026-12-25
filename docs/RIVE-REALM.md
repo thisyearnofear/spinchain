@@ -53,6 +53,11 @@ address" — the morning's "Not logged in" was the same wall.
   `chords 4/4`, cruise 100/100 `chords 4/4`. Evidence in
   `rive/dawnchorus/build/` (`verify.log`, `tests.log`, `realm-check.log`,
   `core-chords/`).
+- **Live build vs source (important):** the live title serves the Dec 25 build
+  of 25,129,772 bytes (rename publish, before the top-tier streams). The work
+  below (chords r2/r3, daily, encore, ghost, motion pass, routes 4–5, size
+  trim) is in the source and verified, **not yet published** — the next
+  `--publish=realm` update (21,443,932 bytes at `--check`) ships it.
 - **What the source now contains (Dec 25, after the top-tier streams):** holds
   and pause fixes; chord judging with chords on routes 1–3 (4/4/5 chords);
   **routes 4–5 playable** with synth mixes (5 songs × 3 levels = 15 charts,
@@ -152,14 +157,19 @@ measured lead was ~0.45 s, so calibration is required).
   Routes 4–5 scores landed Dec 25 (accelerated plan): r4 Highwater
   (142 BPM, G minor, 48 bars) and r5 First Sun (148 BPM, C major, 52 bars) in
   `music/scores/r4-highwater.score.mjs` / `r5-first-sun.score.mjs`, compiled
-  charts pass `checkSong` with 0 errors (evidence `build/music-r45/`). Stems,
-  fallback mixes, `songs.bin` and `scene.rml` integration are Lead-owned and
-  pending the ElevenLabs licence check (§9) — routes 4–5 are **not** in the
-  playable build yet.
+  charts pass `checkSong` with 0 errors. **Routes 4–5 are playable** (Dec 25,
+  C5): their mixes are rendered by our own synth (`tools/render-mix.mjs`,
+  key-aware — no ElevenLabs spend), `songs.bin` holds 5 songs / 15 charts / 90
+  daily rides, `mix4`/`mix5` are in `scene.rml`, and the routes screen has a
+  second row of two cards for them (hand-drawn cards stay on 1–3). Stems for
+  r4/r5 are not generated yet: they play the single fallback mix and the
+  musicians wake visually only.
 - Depth: three medals per route and level (finish, 90 % accuracy, full chorus),
-  streak/multiplier, sprint, ghost of the best session run, **daily ride**
-  (date-seeded chart from composed phrases), **encore** (endless, rising tempo),
-  unlocks (riders, bikes, scarves).
+  streak/multiplier, sprint, **ghost of the best session run** (pace marker +
+  live delta), **daily ride** (90 precomputed date-seeded charts, toggle on the
+  routes screen), **encore** (same chart, score and streak carried, `ENCORE ×N`),
+  unlocks (routes 2–5 gate on finishing the previous route; riders/bikes/scarves
+  not built).
 
 ### Rendering split
 
@@ -256,7 +266,7 @@ re-verified Dec 25.
 | Criterion | Now | Gap |
 |---|---|---|
 | Human touch | ~4 / 10 | The owner drew the **Dawn Chorus wordmark** (sun + gold flourish), **three route cards** and **three medal icons** in the Rive Editor on Dec 25 (82 shapes, 7 groups; `PROVENANCE.md` owner row) and they are live in the title, route-select and results screens. Still agent-made: the rider, bike and world (3D mesh packs) and all script-drawn HUD/board art — no hand-keyed animation yet. |
-| Depth | ~5–6 / 10 | 3 routes × 3 levels real; holds landed locally (Dec 15, not yet in the signed site build); chord judging landed Dec 25 and **route 1 now ships four chords** (judged on both lanes within 60 ms; r2–r5 still none); Virtuoso four-zone touch landed Dec 25; daily generator exists but is not wired; no encore/ghost-of-best, unlocks limited to route 2/3 gates. |
+| Depth | ~7–8 / 10 (source; live build is the pre-streams one) | **5 routes × 3 levels = 15 charts** (routes 4–5 playable with synth mixes); holds; chords on routes 1–3 (4/4/5 chords, both lanes within 60 ms); **daily ride** (90 days, toggle); **encore** (score/streak carried, `ENCORE ×N`); **ghost of best run** (pace delta); Virtuoso four-zone touch; unlock chain across routes 1–5. No r4/r5 stems, no unlock cosmetics. |
 | Concept | ~5–6 / 10 | Instrument ride is differentiated; two live entries already own "flow" and rhythm-brings-a-song. |
 | Motion design | ~3 / 5 | Groove, beat bead, wake flourishes; no authored transitions or character states yet. The state machine is a dummy (`scene.rml` Main = one empty 60 s animation) — all motion is scripted. |
 | Polish | ~3–4 / 5 | Labelled results, early/late, hidden notes on sync; weak rider mesh, no god rays, audio unjudged by a human on device, 25.1 MB load. |
@@ -336,9 +346,9 @@ Ordered by depth points per day of work:
    `import { time, dateTable, date } from "rive/os"`; a probe logged
    `time=1798166944 date=2026-12-25 hour=2 iso=2026-12-25` in a headless run
    (note `dateTable` takes the format first: `dateTable("*t", time())`).
-   Not wired before the freeze — it needs `songs.bin` v2 (precomputed days) or
-   the chart reducers ported to AnimaScript, plus a route-select entry. Decide
-   after the submission: a live title can take updates.
+   **Wired Dec 25 (C2):** `songs.bin` v2 carries 90 precomputed days, the
+   runtime reads the date via `rive/os`, and a `daily` toggle sits on the routes
+   screen (bottom row: how to play | daily | sync).
 4. **Encore** — endless mode that keeps raising tempo (section tempo map, not
    per-song BPM).
 5. **Ghost** of the best session run.
@@ -383,7 +393,7 @@ everything else depends on a submittable build:
 | Dec 26–27 | Owner (editor) | Handwork sprint — **scoped to what the file allows** (§6 correction): title lettering, then route cards + medals, drawn in a scratch Rive file (`docs/handoffs/lead-to-owner-editor-sprint.md`). Update `PROVENANCE.md` same-day | Before/after capture in `build/`; provenance row written | **Waiting on owner** — owner passes still zero |
 | Dec 26–28 | Core | Two-lane chord judging (both lanes within 60 ms, §3 Contract 3) on the real press path, `autopilot=4` extended to chords | Headless run green at all levels; no regression to holds | **Landed** (fixture proof + route 1 chords: 4/4 at all three levels) |
 | Dec 26–28 | UI | Virtuoso as a real 4-zone touch mode (lane labels/thumb targets, route screen no longer implies keyboard) | Phone-size capture; touch-only full loop headless | **Landed** (`build/ui-virtuoso/virtuoso-touch.png`); device pass pending |
-| Dec 26–28 | Tools/QA | CI gate (`rive:verify` + CI job cover dawnchorus); daily-ride chart generator; size trim pass that does not remove the fallback mixes | Checker green; daily chart byte-identical for a fixed date across runs | **CI gate + daily generator landed** (21/21 tests, byte-identical reruns); size trim **not started** |
+| Dec 26–28 | Tools/QA | CI gate (`rive:verify` + CI job cover dawnchorus); daily-ride chart generator; size trim pass that does not remove the fallback mixes | Checker green; daily chart byte-identical for a fixed date across runs | **Landed** — CI gate, daily generator (wired C2), size trim (25.1 → 21.4 MB with C5) |
 | Dec 26–29 | Music | Routes 4–5 only if stems can be generated+aligned through the existing pipeline without new spend beyond the approved ElevenLabs use; score files committed either way | Chart checker green per song; alignment measurement logged in `GENERATIONS.md` | **Scores + charts landed** (`build/music-r45/INTEGRATION.md`); no stems, no spend |
 | Dec 28–29 | Lead | One signed build (holds + chords + touch included), replace the stale Dec 13 site build, real-device pass (iOS Safari + Android Chrome, sound on; gamepad tested or dropped from `controls`) | Owner plays the frozen signed build on a phone | **Ready** — awaiting owner go-ahead (spends 1 publish); checklist in `docs/handoffs/lead-to-owner-device-pass.md` |
 | Dec 29–30 | Lead/owner | Realm submission (in-review titles take updates at once — submit early, refine after), 30 s+ walkthrough video, Contra post, social post tagging @rive_app | Title in review before Dec 31 | — |
@@ -530,7 +540,11 @@ is seeded from the date.
 `dawn`, `hitSeq`, `hitLane`, `hitGrade`, `timing` (string), `awake0…awake5`,
 `phraseSeq`, `phraseClean`, `started`, `finished`, `resultLine`, `medals`,
 `best*`, `chorusTotal`, `routesInfo`, `hintMode`, `paused`, `autopilot`
-(0 off, 1 perfect, 2 late, 3 random misses, 4 real press path including holds).
+(0 off, 1 perfect, 2 late, 3 random misses, 4 real press path including holds),
+`unlocked2…unlocked5`, `dailyOn` (daily-ride toggle), `encoreLoop` (ENCORE ×N),
+`ghostBest` / `ghostDelta` (best-run pace), and the art bindings `artTitle*`,
+`artCards*`, `artCard1…3`, `artMedals*`, `artMedal1…3` (opacity / position /
+scale of the hand-drawn groups).
 
 ### Contract 5 — The board
 
@@ -612,11 +626,12 @@ well and say so plainly — a short honest list beats a long thin one.
 ## 7. Playtest build and feedback status
 
 **Live on Rive Realm (Dec 25):** https://rive.app/realm/posts/dawn-chorus-yjpg99
-— title id `dawn-chorus-yjpg99`, signed build 25,129,411 bytes, `live` in
-`rive --list-published=realm`. Three routes × three levels, holds, route 1
-chords, Virtuoso four-zone touch, and the owner's hand-drawn wordmark, route
-cards and medals; the audio stems, fallback mixes, `songs.bin`, meshes, font
-and cover are all in the artifact. **This is the only live URL**: the Dec 13
+— title id `dawn-chorus-yjpg99`, signed build 25,129,772 bytes, `live` in
+`rive --list-published=realm`. The live build is the Dec 25 rename publish:
+three routes × three levels, holds, route 1 chords, Virtuoso four-zone touch,
+and the owner's hand-drawn wordmark, route cards and medals. **The later Dec 25
+streams (chords r2/r3, daily, encore, ghost, motion pass, routes 4–5, size
+trim — 21,443,932 bytes at `--check`) are in the source, not yet published.** **This is the only live URL**: the Dec 13
 static playtest page is retired (the `site/web` harness is kept in the repo as
 the reference for a first-party host, not deployed), and the SpinChain app
 links to the Realm title from its nav (`Dawn Chorus`).
@@ -712,13 +727,15 @@ Realm title is the single live link.
   (0 errors, 14 warnings; see the status block at the top of this doc).
 - [x] Signed Realm publish — **live**: https://rive.app/realm/posts/dawn-chorus-yjpg99
   (title id `dawn-chorus-yjpg99` in `rive.yaml`; `--list-published=realm`:
-  `live`), signed build 25,129,411 bytes, published Dec 25 from workspace
+  `live`), signed build 25,129,772 bytes, published Dec 25 from workspace
   `dawn-chorus-playtest` (1755191). **Three publishes used**: the first went out
   at 573 KB without the script-referenced assets (CLI 1.16.0 export rule); the
-  second (`exportFlags="1"` on the 28 audio/blob/font assets) went live; the
-  third (Dec 25) renamed the title to `SpinChain - Dawn Chorus` and added the
-  SPINCHAIN eyebrow above the wordmark. Remaining allowance is still not exposed by the CLI or the UI; treat
-  the next publish as the last cheap one (an update can be sent at any time).
+  second fixed that (`exportFlags="1"` on the 28 audio/blob/font assets); the
+  third renamed the title to `SpinChain - Dawn Chorus` and added the SPINCHAIN
+  eyebrow. The Free monthly cap may now be spent (resets Jan 1 00:00 UTC =
+  Dec 31 16:00 PT) — the next update publish (source is at 21,443,932 bytes)
+  ships the Dec 25 top-tier streams; Cadet ($9/seat/mo) raises the cap to 500
+  and removes the splash.
 - [x] CLI updated from 1.14.1 to 1.16.0 on Dec 25 (`rive update`); Dawn Chorus
   re-verified with 0 errors on the new CLI (warnings only, incl. the 25.1 MB
   `riv-size` notice). CI installs the latest CLI, so CI and local now agree —
@@ -775,9 +792,8 @@ Realm title is the single live link.
 - **Daily ride clock (Dec 25):** `rive/os` exposes `time()`, `dateTable`,
   `date`; a probe in a headless run logged `time=1798166944 date=2026-12-25
   hour=2 iso=2026-12-25`, so the date seed works in the CLI runtime (the Realm
-  player is untested). Not wired before the freeze: it needs `songs.bin` v2
-  (precomputed days) or the reducers ported to AnimaScript, plus a route-select
-  entry.
+  player is untested). Wired Dec 25 (C2): 90 precomputed days in `songs.bin` v2,
+  date read with `rive/os`, toggle on the routes screen.
 - **Script-referenced assets need `exportFlags="1"` on CLI 1.16 (Dec 25):**
   the export drops assets that only scripts reach by name — `songs.bin`, the
   17 audio streams (mixes + stems), the 9 world `.cwm` blobs and `Inter.ttf`.
@@ -787,6 +803,10 @@ Realm title is the single live link.
   `exportFlags="1"`; the live build has 19 audio streams and the `DSC1` song
   pack. The Dec 13 build predates this because 1.14.1 shipped them by default.
   If the CLI is bumped again, verify the built `.riv` size before publishing.
+- **Routes 4–5 audio (Dec 25):** both are playable on our own synthesised mixes
+  (`tools/render-mix.mjs`, key-aware, 96 kbps mono) — no ElevenLabs stems, so
+  no new licensing exposure. They have no stems yet: one fallback mix plays and
+  the musicians wake visually only (the HUD chorus glyphs are the fixed four).
 - **Spike findings (Dec 11):** S1 artboard textures work in the 3D scene
   (one shared 1024² atlas is cheapest: 0.83 ms for five); S2 synth clock is
   drift-free over 60 s with onsets within 0.07 ms, but needs the threaded
@@ -843,11 +863,27 @@ gates run in Daytona (`dawn-chorus-lead`).
 
 ---
 
-## Appendix A — `songs.bin` v1 (little-endian)
+## Appendix A — `songs.bin` v1/v2 (little-endian)
+
+Version 1 is the layout below. **Version 2** (Dec 25, daily rides) appends,
+after the last song:
+
+```
+u16  dailyCount
+per daily:
+  string date                      // YYYY-MM-DD
+  u8     songIndex                 // which song the charts derive from
+  u8     levelCount                // 3, in LEVEL_ORDER (virtuoso, rhythm, cruise)
+    string levelName; u8 lanes; u16 noteCount
+      u16 t; u8 laneMask; u16 len
+```
+
+`core/songpack.as` accepts both versions; `tools/build-songs.mjs` writes v2
+with 90 daily rides (2026-12-25 .. 2027-03-24).
 
 ```
 u32  magic 0x31435344 ("DCS1")
-u16  version 1
+u16  version 1 or 2
 u16  songCount
 per song:
   string id, title, key            // ULEB128 length + UTF-8
