@@ -518,10 +518,18 @@ export class World extends Layout {
             hr = 240;
             hg = 205;
             hb = 150;
-        } else if (this.route >= 2.5) {
+        } else if (this.route >= 2.5 && this.route < 3.5) {
             hr = 205;
             hg = 175;
             hb = 200;
+        } else if (this.route >= 3.5 && this.route < 4.5) {
+            hr = 150;
+            hg = 205;
+            hb = 200;
+        } else if (this.route >= 4.5) {
+            hr = 250;
+            hg = 205;
+            hb = 160;
         }
         this.hazePaint.color = Color.rgba(hr, hg, hb, 22 + <i32>(pulse * 10));
         renderer.drawPath(this.hazeShape, this.hazePaint);

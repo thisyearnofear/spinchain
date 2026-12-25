@@ -24,7 +24,7 @@ Ross Plaskow (Creative Technologist, Rive).
 | B2 motion pass | **done** | score pop on hit, timing word spring+fade, SPRINT ×2 badge + ring burst on entry, results score/accuracy count-up, breathing title prompt (captures `build/motion/`) |
 | C3 encore | **done (loop variant)** | results row is again \| encore \| levels; encore restarts the same chart keeping score + streak and shows `ENCORE ×N` on the HUD (tempo stays fixed — the audio clock and fallback mix are BPM-bound, so no ×1.06 speed-up). Headless: after one encore score 124,300, streak 160, `encoreLoop` 1 |
 | C4 ghost of best run | **done (pace ghost)** | best run's score curve sampled at 32 progress steps per route×level (session-only); HUD shows `BEST <score>` and a live `±delta` under the progress line. Headless: second ride after a 121,500 run shows ghostBest 121500, delta -138 → +200 |
-| C5 routes 4–5 | pending | cut order §5 — needs `render-mix` key fix, 2 new songs in `songs.bin`, palettes/weather, route cards, musician glyphs |
+| C5 routes 4–5 | **done (synth mixes)** | `render-mix` key-aware (G minor / C major) + missing-stem fallback; r4/r5 composed, mixes rendered (96k mono, no ElevenLabs spend), `songs.bin` now 5 songs / 15 charts / 90 dailies; `mix4`/`mix5` assets; routes 1–5 with unlock chain, second row of two script cards, haze palettes for 4 (sea-teal) and 5 (gold). Headless: r4 212/212 holds 11, r5 221/221 holds 13. Stems for r4/r5 are not generated (single fallback mix; musicians wake visually). |
 | Owner: sprint #2 (musicians), Cadet, device pass, voiceover | waiting on owner | `docs/handoffs/lead-to-owner-editor-sprint-2.md` |
 
 Gates after each: `rive . --verify` 0 errors, `node --test tools/*.test.mjs`

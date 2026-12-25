@@ -23,6 +23,8 @@ export const BTN_ROUTE1: i32 = 50;
 export const BTN_ROUTE2: i32 = 51;
 export const BTN_ROUTE3: i32 = 52;
 export const BTN_DAILY: i32 = 53;
+export const BTN_ROUTE4: i32 = 54;
+export const BTN_ROUTE5: i32 = 55;
 
 const MAX_BUTTONS = 24;
 
@@ -138,7 +140,7 @@ export function buttons(): ButtonList {
 // Core calls this before hit-testing or reading the focus id, because the
 // draw pass may not run between advances (headless) and the drawn list can
 // be stale.
-export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool, unlock2: bool, unlock3: bool): ButtonList {
+export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool, unlock2: bool, unlock3: bool, unlock4: bool, unlock5: bool): ButtonList {
     let list = buttons();
     list.clear();
     let cx = w * 0.5;
@@ -154,7 +156,12 @@ export function buttonsFor(screen: i32, w: f64, h: f64, keypad: bool, unlock2: b
             let open = i == 0 || (i == 1 && unlock2) || (i == 2 && unlock3);
             list.push(routeIds[i], left + <f64>i * (routeW + routeGap), cardsY, routeW, routeH, open);
         }
-        let y = cardsY + routeH + Math.min(14, h * 0.02) * 1.5;
+        // Routes 4-5: a second row of two cards.
+        let row2Y = cardsY + routeH + routeGap;
+        let w2 = (cardW - routeGap) * 0.5;
+        list.push(BTN_ROUTE4, left, row2Y, w2, routeH, unlock4);
+        list.push(BTN_ROUTE5, left + w2 + routeGap, row2Y, w2, routeH, unlock5);
+        let y = cardsY + routeH * 2 + routeGap + Math.min(14, h * 0.02) * 1.5;
         let rowH = Math.max(42, Math.min(64, h * 0.088));
         let gap = Math.min(14, h * 0.02);
         let ids = [BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO];

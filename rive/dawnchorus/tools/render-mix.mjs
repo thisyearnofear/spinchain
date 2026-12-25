@@ -381,8 +381,32 @@ function renderLegacy() {
   const frames = Math.ceil(totalSeconds * SAMPLE_RATE);
   const mix = new Float32Array(frames);
 
-  const roots = [57, 53, 48, 55];
-  const triads = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+  // Key-aware progression: the old synth hardcoded A minor (A F C G); derive
+  // the tonic from song.key (e.g. "G minor", "C major") and build the
+  // progression from the scale so routes 4-5 sound in their own key.
+  const KEY_ROOT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const keyMatch = /^([A-G])([#b]?)\s+(major|minor)/i.exec(song.key ?? "");
+  const keyPc = keyMatch
+    ? (KEY_ROOT[keyMatch[1]] + (keyMatch[2] === "#" ? 1 : keyMatch[2] === "b" ? -1 : 0) + 12) % 12
+    : 9;
+  const minorKey = keyMatch ? keyMatch[3].toLowerCase() === "minor" : true;
+  const tonic = 48 + keyPc; // C3..B3; A minor lands on 57 as before
+  const roots = minorKey
+    ? [tonic, tonic - 4, tonic - 7, tonic - 2]
+    : [tonic, tonic - 3, tonic - 7, tonic - 2];
+  const triads = minorKey
+    ? [
+        [tonic, tonic + 3, tonic + 7],
+        [tonic - 4, tonic, tonic + 4],
+        [tonic - 7, tonic - 3, tonic],
+        [tonic - 2, tonic + 2, tonic + 5],
+      ]
+    : [
+        [tonic, tonic + 4, tonic + 7],
+        [tonic - 3, tonic, tonic + 3],
+        [tonic - 7, tonic - 3, tonic],
+        [tonic - 2, tonic + 2, tonic + 5],
+      ];
   const rootOfBar = (b) => roots[b % 4];
   const triadOfBar = (b) => triads[b % 4];
 
@@ -482,7 +506,11 @@ function renderLegacy() {
   console.log(mp3Path);
 }
 
-if ((song.stems ?? []).length > 0) {
+// A song whose listed stems have not been generated yet (routes 4-5) uses
+// the all-synthesised fallback mix until the stem files exist.
+const stemsPresent = (song.stems ?? []).length > 0
+  && song.stems.every((stem) => fs.existsSync(path.join(ROOT, "music", stem.file)));
+if (stemsPresent) {
   renderStemmed();
 } else {
   renderLegacy();

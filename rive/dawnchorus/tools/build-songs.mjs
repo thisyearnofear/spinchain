@@ -3,7 +3,7 @@
 // then decode the blob and re-run every check on what the game will actually read.
 // Exit code 1 on any failure. One command: node tools/build-songs.mjs
 
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, basename } from "node:path";
 import assert from "node:assert/strict";
 
@@ -53,6 +53,9 @@ function loadSong(path) {
   song.sections ??= [];
   song.musicians ??= [];
   song.stems ??= [];
+  // Stems ship only when their audio files exist: routes 4-5 are synth-only
+  // until stems are generated (the game falls back to the song's mix).
+  song.stems = song.stems.filter((stem) => existsSync(join(root, "music", stem.file)));
   orderStems(song);
   song.charts = {
     virtuoso: buildVirtuoso(song),

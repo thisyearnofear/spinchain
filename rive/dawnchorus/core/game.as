@@ -17,7 +17,7 @@ import {
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
-    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_DAILY, BTN_ENCORE,
+    BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_ROUTE4, BTN_ROUTE5, BTN_DAILY, BTN_ENCORE,
 } from "../ui/buttons";
 
 const KEY_SPACE = 32;
@@ -129,11 +129,11 @@ export class GameCore extends Layout {
     seenKeypad: bool = false;
     seenPointer: bool = false;
     seenGamepad: bool = false;
-    bestMedals: StaticArray<f64> = new StaticArray<f64>(9); // route * 3 + level
+    bestMedals: StaticArray<f64> = new StaticArray<f64>(15); // route * 3 + level (5 routes)
     // Ghost of the best run (session-only): the best score per route x level
     // and its score curve sampled at 32 progress steps, so the HUD can show
     // the best and a live delta against it.
-    bestScore: StaticArray<i32> = new StaticArray<i32>(9);
+    bestScore: StaticArray<i32> = new StaticArray<i32>(15);
     ghostCurve: Array<i32> = [];
     runSamples: Array<i32> = [];
     lastSampleStep: i32 = -1;
@@ -279,6 +279,8 @@ export class GameCore extends Layout {
     pChorusTotal: PropertyNumber? = null;
     pUnlocked2: PropertyNumber? = null;
     pUnlocked3: PropertyNumber? = null;
+    pUnlocked4: PropertyNumber? = null;
+    pUnlocked5: PropertyNumber? = null;
     pRoutesInfo: PropertyString? = null;
     pHintMode: PropertyNumber? = null;
     pProgress: PropertyNumber? = null;
@@ -367,6 +369,8 @@ export class GameCore extends Layout {
             this.pChorusTotal = vm.getNumber("chorusTotal");
             this.pUnlocked2 = vm.getNumber("unlocked2");
             this.pUnlocked3 = vm.getNumber("unlocked3");
+            this.pUnlocked4 = vm.getNumber("unlocked4");
+            this.pUnlocked5 = vm.getNumber("unlocked5");
             this.pRoutesInfo = vm.getString("routesInfo");
             this.pHintMode = vm.getNumber("hintMode");
             this.pProgress = vm.getNumber("progress");
@@ -784,7 +788,7 @@ export class GameCore extends Layout {
     // A route counts as finished this visit when any of its levels carries
     // the finish medal (bit 0). Gates the next route's unlock.
     routeFinished(route: i32): bool {
-        if (route < 1 || route > 3) {
+        if (route < 1 || route > 5) {
             return false;
         }
         let base = (route - 1) * 3;
@@ -961,19 +965,13 @@ export class GameCore extends Layout {
 
     // A route card picked on the levels screen. Locked routes log and stay.
     pickRoute(route: i32): void {
-        if (route == 2 && !this.routeFinished(1)) {
+        if (route >= 2 && route <= 5 && !this.routeFinished(route - 1)) {
             if (this.ctx != null) {
-                this.ctx!.log("core: route 2 is locked");
+                this.ctx!.log("core: route " + (<i64>route).toString() + " is locked");
             }
             return;
         }
-        if (route == 3 && !this.routeFinished(2)) {
-            if (this.ctx != null) {
-                this.ctx!.log("core: route 3 is locked");
-            }
-            return;
-        }
-        if (route < 1 || route > 3 || route == this.routeId) {
+        if (route < 1 || route > 5 || route == this.routeId) {
             return;
         }
         this.dailyMode = false;
@@ -1223,7 +1221,7 @@ export class GameCore extends Layout {
     freshButtons(): ButtonList {
         let w = this.width > 0 ? this.width : 390;
         let h = this.height > 0 ? this.height : 844;
-        return buttonsFor(this.screen, w, h, this.seenKeypad || this.seenGamepad, this.routeFinished(1), this.routeFinished(2));
+        return buttonsFor(this.screen, w, h, this.seenKeypad || this.seenGamepad, this.routeFinished(1), this.routeFinished(2), this.routeFinished(3), this.routeFinished(4));
     }
 
     activateFocused(): void {
@@ -1240,6 +1238,10 @@ export class GameCore extends Layout {
             this.pickRoute(2);
         } else if (id == BTN_ROUTE3) {
             this.pickRoute(3);
+        } else if (id == BTN_ROUTE4) {
+            this.pickRoute(4);
+        } else if (id == BTN_ROUTE5) {
+            this.pickRoute(5);
         } else if (id == BTN_CRUISE) {
             this.pickLevel(0);
         } else if (id == BTN_RHYTHM) {
@@ -1974,7 +1976,7 @@ export class GameCore extends Layout {
         if (musicians > 0 && awake >= musicians) {
             this.medals |= 4;
         }
-        if (this.level >= 0 && this.level < 3 && this.routeId >= 1 && this.routeId <= 3) {
+        if (this.level >= 0 && this.level < 3 && this.routeId >= 1 && this.routeId <= 5) {
             let slot = (this.routeId - 1) * 3 + this.level;
             if (this.medals > this.bestMedals[slot]) {
                 this.bestMedals[slot] = this.medals;
@@ -1985,7 +1987,7 @@ export class GameCore extends Layout {
                 while (this.runSamples.length < 32) {
                     this.runSamples.push(<i32>Math.round(this.score));
                 }
-                while (this.ghostCurve.length < 9 * 32) {
+                while (this.ghostCurve.length < 15 * 32) {
                     this.ghostCurve.push(0);
                 }
                 for (let k = 0; k < 32; k++) {
@@ -2196,9 +2198,9 @@ export class GameCore extends Layout {
             this.pEncoreLoop!.value = this.encoreLoop;
         }
         let ghostSlot = (this.routeId - 1) * 3 + this.level;
-        let ghostBest = (ghostSlot >= 0 && ghostSlot < 9) ? this.bestScore[ghostSlot] : 0;
+        let ghostBest = (ghostSlot >= 0 && ghostSlot < 15) ? this.bestScore[ghostSlot] : 0;
         let ghostDelta = 0;
-        if (ghostBest > 0 && this.ghostCurve.length >= 9 * 32) {
+        if (ghostBest > 0 && this.ghostCurve.length >= 15 * 32) {
             let gp = Math.max(0, Math.min(1, this.progressValue)) * 31;
             let gi = <i32>Math.floor(gp);
             let gf = gp - <f64>gi;
@@ -2231,7 +2233,7 @@ export class GameCore extends Layout {
             this.pFadeT!.value = this.fadeT;
         }
         let routeBase = (this.routeId - 1) * 3;
-        if (routeBase < 0 || routeBase > 6) {
+        if (routeBase < 0 || routeBase > 12) {
             routeBase = 0;
         }
         if (this.pBestCruise != null) {
@@ -2248,6 +2250,12 @@ export class GameCore extends Layout {
         }
         if (this.pUnlocked3 != null) {
             this.pUnlocked3!.value = this.routeFinished(2) ? 1 : 0;
+        }
+        if (this.pUnlocked4 != null) {
+            this.pUnlocked4!.value = this.routeFinished(3) ? 1 : 0;
+        }
+        if (this.pUnlocked5 != null) {
+            this.pUnlocked5!.value = this.routeFinished(4) ? 1 : 0;
         }
         if (this.pKeypadSeen != null) {
             this.pKeypadSeen!.value = this.seenKeypad || this.seenGamepad;
