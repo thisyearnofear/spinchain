@@ -516,18 +516,52 @@ fn fs_main(o: Out) -> @location(0) vec4f {
         light = vec2f(0.295, 0.278);
     }
     let radius = min(0.066, 0.129 * aspect) * (1.0 + 0.14 * open);
-    let paper = mix(vec3f(1.0, 0.70, 0.47), vec3f(1.0, 0.91, 0.58), heat);
+    let isNeon = env.c.y > 1.5 && env.c.y < 3.5;
+    let isGarden = env.c.y >= 3.5;
+    let paper = select(
+        mix(vec3f(1.0, 0.70, 0.47), vec3f(1.0, 0.91, 0.58), heat),
+        mix(vec3f(0.18, 0.88, 1.0), vec3f(1.0, 0.68, 0.28), heat * 0.45),
+        isNeon
+    );
 
     var col = vec3f(0.0);
     if (st.y < 0.404) {
         col = paintSky(p, light, radius, heat, paper, time, travel);
+        if (isNeon) {
+            // Deep midnight-indigo neon skyline mood with subtle cyan/magenta horizon glow.
+            let skyGlow = exp(-pow((st.y - 0.39) * 8.5, 2.0));
+            col = mix(col * vec3f(0.50, 0.56, 0.86), vec3f(0.09, 0.56, 0.78), skyGlow * 0.42);
+            col += vec3f(0.58, 0.16, 0.44) * exp(-pow((st.y - 0.36) * 14.0, 2.0)) * 0.22;
+        }
     }
     if (st.y >= 0.398) {
-        let floorCol = causeway(st, light, heat, paper, time, travel);
+        var floorCol = causeway(st, light, heat, paper, time, travel);
+        if (isNeon) {
+            // Reflective obsidian synth-lagoon + crisp perspective cyan grid lines outside the road.
+            let fy = max(0.0, st.y - 0.4);
+            let ft = fy / 0.6;
+            let fz = 2.75 / (fy + 0.085);
+            let fwx = (st.x - 0.5) * aspect * fz;
+            let fst = fz + travel * 0.48;
+            let hw = mix(0.118, env.e.x, clamp(fy / 0.4, 0.0, 1.0)) * (1.0 + 0.18 * clamp((fy - 0.4) / 0.2, 0.0, 1.0));
+            let fbank = abs((st.x - 0.5) / hw);
+            let outside = smoothstep(0.98, 1.08, fbank);
+            let gx = abs(fract(fwx * 0.65) - 0.5);
+            let gz = abs(fract(fst * 0.65) - 0.5);
+            let grid = (1.0 - smoothstep(0.0, 0.045, min(gx, gz))) * smoothstep(0.04, 0.32, ft);
+            var obs = mix(vec3f(0.014, 0.024, 0.068), vec3f(0.025, 0.075, 0.155), (1.0 - ft * 0.5));
+            obs += vec3f(0.08, 0.86, 1.0) * grid * (0.28 + 0.20 * heat);
+            obs += vec3f(1.0, 0.52, 0.14) * exp(-abs(fwx) * 0.18) * (1.0 - ft) * 0.14;
+            let curb = (1.0 - smoothstep(0.015, 0.055, abs(fbank - 1.0)));
+            var road = floorCol * vec3f(0.55, 0.68, 0.92) + vec3f(0.10, 0.90, 1.0) * curb * 0.62;
+            floorCol = mix(road, obs, outside);
+        } else if (isGarden) {
+            floorCol *= vec3f(0.88, 1.04, 0.92);
+        }
         col = mix(col, floorCol, smoothstep(0.398, 0.403, st.y));
     }
 
-    col = skyWhale(col, uv, aspect, time, travel, dawn);
+    // 2D capsule shader whale replaced by sculpted 3D whale.cwm (mode 8) in sky3d.as.
     col = birdFlock(col, uv, aspect, time, travel, dawn);
 
     // The moths musician: warm motes spiralling near the road edges down at

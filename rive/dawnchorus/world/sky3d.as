@@ -372,6 +372,11 @@ export class Sky extends Layout {
     cloudIsland: MeshModel = new MeshModel();
     wisp: MeshModel = new MeshModel();
     citadel: MeshModel = new MeshModel();
+    cloudArch: MeshModel = new MeshModel();
+    neonTower: MeshModel = new MeshModel();
+    neonGate: MeshModel = new MeshModel();
+    gardenArch: MeshModel = new MeshModel();
+    whale: MeshModel = new MeshModel();
     rider: MeshModel = new MeshModel();
     bike: MeshModel = new MeshModel();
     crank: MeshModel = new MeshModel();
@@ -474,6 +479,27 @@ export class Sky extends Layout {
         this.citadel.ambient = 0.30;
         this.citadel.rim = 0.20;
         this.citadel.fog = 0.48;
+        this.cloudArch.mode = 5;
+        this.cloudArch.ambient = 0.34;
+        this.cloudArch.rim = 0.55;
+        this.cloudArch.fog = 0.42;
+        this.neonTower.mode = 5;
+        this.neonTower.ambient = 0.20;
+        this.neonTower.rim = 0.78;
+        this.neonTower.fog = 0.35;
+        this.neonGate.mode = 5;
+        this.neonGate.ambient = 0.18;
+        this.neonGate.rim = 0.85;
+        this.neonGate.fog = 0.28;
+        this.gardenArch.mode = 5;
+        this.gardenArch.ambient = 0.34;
+        this.gardenArch.rim = 0.52;
+        this.gardenArch.fog = 0.40;
+        this.whale.mode = 8;
+        this.whale.useGx = true;
+        this.whale.ambient = 0.48;
+        this.whale.rim = 0.65;
+        this.whale.fog = 0.28;
         this.rider.mode = 1;
         this.rider.ambient = 0.46;
         this.rider.rim = 0.22;
@@ -710,9 +736,9 @@ export class Sky extends Layout {
         desc.indexFormat = IndexFormat.uint32;
         this.meshPipeline = new GPUPipeline(desc);
         // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
-        // citadels (six parallax landmarks plus the destination), then the
-        // rider, bike, crank and cloak as single instances.
-        let byteCount = <u32>((this.clouds.length + 43 + 4) * 32);
+        // citadels, then 4 rider-family instances, then 20 flanking biome
+        // props, 4 overhead gates, and 1 sculpted 3D sky whale.
+        let byteCount = <u32>((this.clouds.length + 43 + 4 + 25) * 32);
         this.cloudInstanceBytes = Buffer.create(byteCount);
         this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
         this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
@@ -809,6 +835,11 @@ export class Sky extends Layout {
             this.cloudIsland.load(c, "cloud-island");
             this.wisp.load(c, "wisp");
             this.citadel.load(c, "citadel");
+            this.cloudArch.load(c, "cloud-arch");
+            this.neonTower.load(c, "neon-tower");
+            this.neonGate.load(c, "neon-gate");
+            this.gardenArch.load(c, "garden-arch");
+            this.whale.load(c, "whale");
             this.rider.load(c, "rider");
             this.bike.load(c, "bike");
             this.crank.load(c, "crank");
@@ -821,6 +852,11 @@ export class Sky extends Layout {
                 this.cloudIsland.prepareStatic(p);
                 this.wisp.prepareStatic(p);
                 this.citadel.prepareStatic(p);
+                this.cloudArch.prepareStatic(p);
+                this.neonTower.prepareStatic(p);
+                this.neonGate.prepareStatic(p);
+                this.gardenArch.prepareStatic(p);
+                this.whale.prepareStatic(p);
                 this.rider.prepareStatic(p);
                 this.bike.prepareStatic(p);
                 this.crank.prepareStatic(p);
@@ -848,6 +884,26 @@ export class Sky extends Layout {
             }
             if (!this.citadel.framesComplete()) {
                 this.citadel.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.cloudArch.framesComplete()) {
+                this.cloudArch.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.neonTower.framesComplete()) {
+                this.neonTower.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.neonGate.framesComplete()) {
+                this.neonGate.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.gardenArch.framesComplete()) {
+                this.gardenArch.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.whale.framesComplete()) {
+                this.whale.uploadNextFrame();
                 pending = true;
             }
             // The rider and crank carry the pedal cycle in 32 baked frames;
@@ -1396,6 +1452,102 @@ export class Sky extends Layout {
         let base = <u32>(this.clouds.length * 32);
         this.drawObjectKind(pass, this.wisp, base, this.moteInstanceCount);
         this.drawObjectKind(pass, this.citadel, base + 36 * 32, this.citadelInstanceCount);
+        this.drawBiomeAndWhale(pass);
+    }
+
+    drawBiomeAndWhale(pass: GPURenderPass): void {
+        let data = this.cloudInstanceFloats;
+        let bytes = this.cloudInstanceBytes;
+        let buffer = this.cloudInstanceBuffer;
+        if (data == null || bytes == null || buffer == null) {
+            return;
+        }
+        let propSlot = this.clouds.length + 47;
+        let gateSlot = propSlot + 20;
+        let whaleSlot = propSlot + 24;
+        let r = this.route;
+        let isNeon = r > 1.5 && r < 3.5;
+        let isGarden = r >= 3.5;
+        let cover = this.coverProp != null && this.coverProp!.value > 0.5;
+        let span = 120.0;
+
+        // Flanking instanced architecture (10 per side = 20 instances)
+        let propCount: u32 = isNeon ? 16 : 10;
+        for (let i = 0; i < <i32>propCount; i++) {
+            let fi = <f64>i;
+            let side = (i % 2 == 0) ? -1.0 : 1.0;
+            let pairIdx = Math.floor(fi * 0.5);
+            let pairTotal = <f64>propCount * 0.5;
+            let u = positiveFract(pairIdx / pairTotal - (this.travel * 0.85) / span + (isNeon ? seeded01(310 + fi) * 0.08 : 0));
+            let z = 11.0 + u * span;
+            let fade = clamp01(Math.min(u * 10.0, (1.0 - u) * 5.0));
+            let sc = isNeon
+                ? (1.85 + seeded01(410 + fi) * 1.95) * (0.35 + 0.65 * fade)
+                : (1.55 + seeded01(420 + fi) * 0.20) * (0.45 + 0.55 * fade);
+            let lat = isNeon
+                ? side * (11.5 + seeded01(510 + fi) * 9.5)
+                : side * (10.2 + (i % 4 < 2 ? 0.0 : 2.6));
+            let yBase = isNeon ? -4.75 : -4.45;
+            let yaw = isNeon ? seeded01(610 + fi) * 0.4 - 0.2 : side * 0.28;
+            let o = (propSlot + i) * 8;
+            data[o] = <f32>lat;
+            data[o + 1] = <f32>yBase;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>sc;
+            data[o + 4] = <f32>(isNeon ? sc * (1.1 + seeded01(710 + fi) * 0.9) : sc);
+            data[o + 5] = <f32>sc;
+            data[o + 6] = <f32>yaw;
+            data[o + 7] = <f32>r;
+        }
+
+        // Overhead Neon gates spanning the causeway (legs stay well outside the corridor)
+        let gateCount: u32 = isNeon ? 4 : 0;
+        for (let g = 0; g < <i32>gateCount; g++) {
+            let fg = <f64>g;
+            let u = positiveFract(fg / 4.0 - (this.travel * 0.85) / 100.0);
+            let z = 20.0 + u * 100.0;
+            let fade = clamp01(Math.min(u * 8.0, (1.0 - u) * 5.0));
+            let sc = 2.18 * (0.58 + 0.42 * fade);
+            let o = (gateSlot + g) * 8;
+            data[o] = 0;
+            data[o + 1] = -4.55;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>sc;
+            data[o + 4] = <f32>(sc * 0.82);
+            data[o + 5] = <f32>sc;
+            data[o + 6] = 0;
+            data[o + 7] = <f32>r;
+        }
+
+        // Sculpted 3D Sky Whale (mode 8): swims upper-left above the horizon,
+        // raised slightly higher in Neon so it glides clearly above the gates.
+        let wake = Math.max(this.awakeLevels[1], this.whaleWake);
+        let wz = cover ? 26.0 : (36.0 - this.finale * 4.5);
+        let wx = cover ? -5.2 : (isNeon ? -2.4 : (-3.6 + Math.sin(this.time * 0.35) * 0.9 + this.finale * 1.8));
+        let wy = cover ? 6.5 : ((isNeon ? 8.35 : 7.0) + Math.sin(this.time * 0.72) * 0.40 + this.whaleWake * 1.5 + this.finale * 1.3);
+        let ws = cover ? 1.50 : ((isNeon ? 1.18 : 1.28) + 0.22 * wake + 0.18 * this.finale);
+        let wo = whaleSlot * 8;
+        data[wo] = <f32>wx;
+        data[wo + 1] = <f32>wy;
+        data[wo + 2] = <f32>wz;
+        data[wo + 3] = <f32>ws;
+        data[wo + 4] = <f32>ws;
+        data[wo + 5] = <f32>ws;
+        data[wo + 6] = <f32>(cover ? -0.28 : (-0.22 + Math.sin(this.time * 0.4) * 0.14));
+        data[wo + 7] = <f32>wake;
+
+        buffer.update(<u32>(propSlot * 32), bytes, <u32>(propSlot * 32), 25 * 32);
+
+        if (isNeon) {
+            this.drawObjectKind(pass, this.neonTower, <u32>(propSlot * 32), propCount);
+            this.drawObjectKind(pass, this.neonGate, <u32>(gateSlot * 32), gateCount);
+        } else if (isGarden) {
+            this.drawObjectKind(pass, this.gardenArch, <u32>(propSlot * 32), propCount);
+        } else {
+            this.drawObjectKind(pass, this.cloudArch, <u32>(propSlot * 32), propCount);
+        }
+        this.whale.gx = <f32>this.time;
+        this.drawObjectKind(pass, this.whale, <u32>(whaleSlot * 32), 1);
     }
 
     // The rider family: bike, crank, rider and cloak as single instances.

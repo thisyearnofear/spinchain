@@ -1456,6 +1456,11 @@
     <BlobAsset exportFlags="1" file="world/bike.cwm" name="bike" id="0:3017"/>
     <BlobAsset exportFlags="1" file="world/crank.cwm" name="crank" id="0:3018"/>
     <BlobAsset exportFlags="1" file="world/cloak.cwm" name="cloak" id="0:3019"/>
+    <BlobAsset exportFlags="1" file="world/cloud-arch.cwm" name="cloud-arch" id="0:3030"/>
+    <BlobAsset exportFlags="1" file="world/neon-tower.cwm" name="neon-tower" id="0:3031"/>
+    <BlobAsset exportFlags="1" file="world/neon-gate.cwm" name="neon-gate" id="0:3032"/>
+    <BlobAsset exportFlags="1" file="world/garden-arch.cwm" name="garden-arch" id="0:3033"/>
+    <BlobAsset exportFlags="1" file="world/whale.cwm" name="whale" id="0:3034"/>
     <ShaderAsset file="world/cloudway.wgsl" name="cloudway" id="0:3020"/>
     <ShaderAsset file="world/mesh.wgsl" name="mesh" id="0:3021"/>
     <ShaderAsset file="world/worldpost.wgsl" name="worldpost" id="0:3022"/>

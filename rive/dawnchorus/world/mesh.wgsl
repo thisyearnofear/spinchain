@@ -52,7 +52,7 @@ fn vs_mesh(
     var baseNormal = vec3f(n.z, n.y, n.x);
     var waveCrest = 0.0;
     let mode = meshEnv.c.w;
-    let cyclist = (mode > 0.5 && mode < 2.5) || mode > 6.5;
+    let cyclist = (mode > 0.5 && mode < 2.5) || (mode > 6.5 && mode < 7.5);
     let localP = p;
     if (cyclist) {
         // Rider, bike, crank and cloak are authored with z as the forward
@@ -60,7 +60,7 @@ fn vs_mesh(
         // and there is no axis shuffle. meshEnv.g.w carries the lean roll
         // (radians, pivot at the wheel contact line) shared by all four so
         // the mechanism stays registered.
-        if (mode > 6.5) {
+        if (mode > 6.5 && mode < 7.5) {
             // The pennant: a long asymmetric scarf streaming left off the
             // upper back — the score the rider wears. u across, v collar ->
             // tail live in the vertex colour lanes. g.x is the wave phase
@@ -96,7 +96,7 @@ fn vs_mesh(
             // shoulder does not move.
             p.y += 0.042 * smoothstep(0.30, 0.44, localP.z) * (1.0 - smoothstep(0.03, 0.12, localP.y));
         }
-        if (mode > 6.5) {
+        if (mode > 6.5 && mode < 7.5) {
             p += vec3f(0.0, 0.121, -0.175) * (1.0 - smoothstep(0.0, 0.65, vc.y));
         }
         // Body offset moved into the shader: rider and cloak ride 0.424 up
@@ -139,9 +139,9 @@ fn vs_mesh(
     }
     var world = vec3f(0.0);
     if (meshEnv.c.w > 3.5 && meshEnv.c.w < 6.5) {
-        // Motes and citadels are authored directly in world axes rather than
-        // the GLB axis order used by the cloud meshes. Motes spin around
-        // their vertical axis in the vertex shader.
+        // Motes, biome props (mode 5) and citadels (mode 6) are authored
+        // directly in world axes. Motes spin around Y; biome props honour
+        // instB.z as yaw around Y.
         var q = p;
         if (meshEnv.c.w > 5.5 && q.y < 0.0) {
             // Citadel seawall: the hull below the waterline flattens into a
@@ -149,14 +149,36 @@ fn vs_mesh(
             // floating as an upside-down pyramid.
             q.y *= 0.10;
         }
+        var rn = n;
         if (meshEnv.c.w < 4.5) {
             let a = meshEnv.a.z * 1.7 + instB.z;
             let ca = cos(a);
             let sa = sin(a);
             q = vec3f(p.x * ca - p.z * sa, p.y, p.x * sa + p.z * ca);
+            rn = vec3f(n.x * ca - n.z * sa, n.y, n.x * sa + n.z * ca);
+        } else if (meshEnv.c.w > 4.5 && meshEnv.c.w < 5.5 && abs(instB.z) > 0.001) {
+            let ca = cos(instB.z);
+            let sa = sin(instB.z);
+            q = vec3f(p.x * ca - p.z * sa, p.y, p.x * sa + p.z * ca);
+            rn = vec3f(n.x * ca - n.z * sa, n.y, n.x * sa + n.z * ca);
         }
         world = q * vec3f(instA.w, instB.x, instB.y) + instA.xyz;
-        baseNormal = n;
+        baseNormal = rn;
+    } else if (meshEnv.c.w > 7.5) {
+        // Sculpted 3D sky whale (mode 8): nose faces +X, gentle swimming wave
+        // propagates toward -X tail; instB.z carries yaw around Y.
+        var q = p;
+        let tailWeight = smoothstep(-0.3, -3.2, q.x);
+        let swimPhase = meshEnv.g.x * 1.9;
+        q.y += sin(swimPhase + q.x * 1.35) * 0.24 * tailWeight;
+        q.z += cos(swimPhase * 0.5 + q.x * 1.1) * 0.08 * tailWeight;
+        let yaw = instB.z;
+        let cy = cos(yaw);
+        let sy = sin(yaw);
+        let rq = vec3f(q.x * cy - q.z * sy, q.y, q.x * sy + q.z * cy);
+        let rn = vec3f(n.x * cy - n.z * sy, n.y, n.x * sy + n.z * cy);
+        world = rq * vec3f(instA.w, instB.x, instB.y) + instA.xyz;
+        baseNormal = rn;
     } else {
         world = basePos * vec3f(instA.w, instB.x, instB.y) + instA.xyz;
     }
@@ -182,7 +204,7 @@ fn vs_mesh(
     o.local = localP;
     if (meshEnv.c.w > 3.5 && meshEnv.c.w < 4.5) {
         o.vcolor = vec3f(instB.w, 0.0, 0.0);
-    } else if (meshEnv.c.w > 6.5) {
+    } else if (meshEnv.c.w > 6.5 && meshEnv.c.w < 7.5) {
         // Cloak: r = wave crest factor, g = v (collar -> hem), b = route;
         // localY carries u (across the shoulders) for the fragment trims.
         o.localY = vc.x;
@@ -223,7 +245,7 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         cc = mix(cc, fogSide, clamp(cf * 0.7, 0.0, 0.8));
         return vec4f(cc, meshEnv.e.a);
     }
-    if (mode > 6.5) {
+    if (mode > 6.5 && mode < 7.5) {
         // The route in i.vcolor.z picks the cloth and its gold or cream trim.
         var cloth = vec3f(0.93, 0.235, 0.13); // r1 vermilion
         var lining = vec3f(1.0, 0.83, 0.46); // warm gold
@@ -340,7 +362,42 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         }
         base = warm;
         base += vec3f(0.24, 0.12, 0.02) * pow(max(dot(n, key), 0.0), 2.0);
-    } else if (mode > 5.5) {
+    } else if (mode > 4.5 && mode < 5.5) {
+        // Instanced Blender biome prop kits (cloud-arch, neon-tower,
+        // neon-gate, garden-arch): moody dark-to-lit height AO so bases
+        // ground cleanly into water/road, subtle stone courses, and selective
+        // emissive bloom on cyan neon / gold / amber accents.
+        base = max(i.vcolor, vec3f(0.012, 0.018, 0.044));
+        let cyanGlow = smoothstep(0.55, 0.88, base.b) * smoothstep(0.50, 0.85, base.g) * (1.0 - smoothstep(0.25, 0.55, base.r));
+        let goldGlow = smoothstep(0.72, 0.96, base.r) * smoothstep(0.48, 0.82, base.g) * (1.0 - smoothstep(0.38, 0.72, base.b));
+        let emissive = max(cyanGlow, goldGlow);
+        let pulse = 0.84 + 0.16 * sin(meshEnv.a.z * 2.8 + i.depth * 0.09);
+        let baseAO = mix(0.40, 1.04, smoothstep(-0.2, 2.2, i.local.y));
+        let course = 0.94 + 0.06 * smoothstep(0.0, 0.18, fract(i.local.y * 3.8));
+        var propCol = base * (meshEnv.f.x * 0.65 + diff * 0.78 + wrap * 0.18) * baseAO * course;
+        propCol += base * emissive * (1.55 * pulse + meshEnv.f.w * 0.35);
+        propCol += mix(vec3f(0.14, 0.86, 1.0), vec3f(1.0, 0.72, 0.36), meshEnv.f.w) * rim * meshEnv.f.y * 0.48;
+        let pFog = mix(vec3f(0.07, 0.10, 0.24), vec3f(0.92, 0.66, 0.50), meshEnv.f.w * 0.50);
+        let pFogAmt = (1.0 - exp(-i.depth * 0.013)) * meshEnv.f.z * 0.78;
+        return vec4f(mix(propCol, pFog, clamp(pFogAmt, 0.0, 0.72)), meshEnv.e.a);
+    } else if (mode > 7.5) {
+        // Sculpted 3D sky whale (mode 8): starry indigo back, warm pleated
+        // cream belly, glowing gold eyes and sunrise wake rim.
+        base = max(i.vcolor, vec3f(0.025, 0.038, 0.10));
+        let eyeGlow = smoothstep(0.85, 0.98, base.r) * smoothstep(0.72, 0.92, base.g) * (1.0 - smoothstep(0.55, 0.85, base.b));
+        let isBack = smoothstep(-0.02, 0.35, i.local.y) * (1.0 - eyeGlow);
+        let starCell = floor(i.local.xz * 8.2 + vec2f(i.local.y * 4.5, 1.3));
+        let sHash = fract(sin(dot(starCell, vec2f(127.1, 311.7))) * 43758.5453);
+        let starDot = step(0.84, sHash) * isBack;
+        let wake = clamp(meshEnv.f.w * 0.65 + meshEnv.b.x * 0.6, 0.0, 1.0);
+        var wCol = base * (0.45 + diff * 0.55 + wrap * 0.32);
+        wCol += vec3f(0.62, 0.88, 1.0) * starDot * (0.75 + 0.35 * sin(meshEnv.a.z * 3.0 + sHash * 30.0));
+        wCol += vec3f(1.0, 0.80, 0.30) * eyeGlow * 2.4;
+        wCol += mix(vec3f(0.32, 0.72, 1.0), vec3f(1.0, 0.76, 0.36), wake) * rim * (0.55 + 0.85 * wake);
+        let wFog = mix(vec3f(0.14, 0.16, 0.34), vec3f(0.95, 0.70, 0.52), meshEnv.f.w * 0.52);
+        let wFogAmt = (1.0 - exp(-i.depth * 0.010)) * meshEnv.f.z * 0.45;
+        return vec4f(mix(wCol, wFog, clamp(wFogAmt, 0.0, 0.38)), meshEnv.e.a);
+    } else if (mode > 5.5 && mode < 6.5) {
         // Floating citadel: baked per-vertex architectural colors. Gold window
         // texels receive a small authored emissive lift so the selective bloom
         // chain can pick out inhabited lights.
