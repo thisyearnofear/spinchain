@@ -86,10 +86,11 @@ fn vs_mesh(
             );
             waveCrest = flap * 5.0 + 0.30 * cos(13.0 * u - 3.0 * v + phase);
         }
-        // Upper torso tucks up and back onto the handlebar (measured hand
-        // pose: y[-.125,-.026], z[.442,.502]); feet stay planted. The scarf
-        // collar follows the same shoulder motion.
-        if (mode < 1.5) {
+        // Upper torso tucks up and back onto the handlebar (old Meshy rider
+        // only — keeper.cwm is authored directly in bike coordinates with
+        // 2-bone analytical IK locked to crank.cwm pedals and grips).
+        let isKeeper = mode > 0.5 && mode < 1.5 && meshEnv.b.y > 0.5;
+        if (mode < 1.5 && !isKeeper) {
             let tuck = smoothstep(-0.09, 0.28, p.y + 0.60 * p.z);
             p += vec3f(0.0, 0.121, -0.175) * tuck;
             // Hands rise just clear of the tyre to meet the grips — the
@@ -98,13 +99,13 @@ fn vs_mesh(
         }
         if (mode > 6.5 && mode < 7.5) {
             p += vec3f(0.0, 0.121, -0.175) * (1.0 - smoothstep(0.0, 0.65, vc.y));
+            // Anchor scarf collar squarely behind the Keeper cyclist's teal scarf ring.
+            p += vec3f(0.0, -0.04, 0.24) * (1.0 - smoothstep(0.0, 0.85, vc.y));
         }
-        // Body offset moved into the shader: rider and cloak ride 0.424 up
-        // and 0.20 back from the bike so all four share one placement.
-        // localP (captured before the tuck) keeps the authored coordinates
-        // for the material zones, so face/visor never slide up under the
-        // helmet.
-        if (mode < 1.5 || mode > 6.5) {
+        // Body offset moved into the shader: old Meshy rider and cloak ride
+        // 0.424 up and 0.20 back from the bike; keeper.cwm already lives in
+        // bike space.
+        if ((mode < 1.5 && !isKeeper) || (mode > 6.5 && mode < 7.5)) {
             p += vec3f(0.0, 0.424, 0.20);
         }
         // Spokes spin with cumulative travel: paint marks them (r = -1
@@ -295,6 +296,13 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
             }
         }
         return vec4f(clothColor, meshEnv.e.a);
+    } else if (mode > 0.5 && mode < 1.5 && meshEnv.b.y > 0.5) {
+        // Stylized Blender Keeper cyclist: authored linear vertex colours
+        // (navy jacket, gold chevron, saffron aero helmet, cream stripe,
+        // dark visor, teal scarf, warm gloves, gold-soled cycling boots).
+        base = max(i.vcolor, vec3f(0.02, 0.03, 0.065));
+        let helmGlow = smoothstep(0.85, 0.99, base.r) * smoothstep(0.55, 0.78, base.g) * (1.0 - smoothstep(0.28, 0.55, base.b));
+        base += vec3f(0.28, 0.16, 0.02) * helmGlow * (0.45 + 0.35 * meshEnv.f.w);
     } else if (mode > 0.5 && mode < 1.5) {
         // Rider material zoning, carried over from the Flowstate mesh: the
         // baked vertex colours do the design work, skin-toned lower-body

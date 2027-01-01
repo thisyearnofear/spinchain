@@ -295,10 +295,10 @@ class MeshModel {
                 u[4 + j] = thread[j];
             }
         } else {
-            // b.x flags the painted Sunweaver bicycle so its fragment can
-            // read vertex paint instead of the old crank masks.
+            // b.x flags the painted Sunweaver bicycle; b.y flags the
+            // Blender Keeper cyclist authored directly in bike coordinates.
             u[4] = this.name == "bike" ? 1 : 0;
-            u[5] = 0;
+            u[5] = this.name == "rider" ? 1 : 0;
             u[6] = 0;
             u[7] = 1;
         }

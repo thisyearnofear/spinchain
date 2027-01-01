@@ -1452,7 +1452,7 @@
     <BlobAsset exportFlags="1" file="world/cloud-island.cwm" name="cloud-island" id="0:3013"/>
     <BlobAsset exportFlags="1" file="world/wisp.cwm" name="wisp" id="0:3014"/>
     <BlobAsset exportFlags="1" file="world/citadel.cwm" name="citadel" id="0:3015"/>
-    <BlobAsset exportFlags="1" file="world/rider.cwm" name="rider" id="0:3016"/>
+    <BlobAsset exportFlags="1" file="world/keeper.cwm" name="rider" id="0:3016"/>
     <BlobAsset exportFlags="1" file="world/bike.cwm" name="bike" id="0:3017"/>
     <BlobAsset exportFlags="1" file="world/crank.cwm" name="crank" id="0:3018"/>
     <BlobAsset exportFlags="1" file="world/cloak.cwm" name="cloak" id="0:3019"/>
