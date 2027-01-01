@@ -625,7 +625,7 @@ export class Hud extends Layout {
             this.dim.color = Color.rgba(255, 232, 198, <i32>(190 * alpha));
             this.drawAt(renderer, this.eyebrow, cx, h < 560 ? Math.max(3, top - 46) : Math.max(6, top - 60), true);
             if (this.sub.isEmpty) {
-                this.sub.append("Tap the beat to play the melody", this.subStyle!);
+                this.sub.append("Tap the beat to wake the sky", this.subStyle!);
             }
             let breathe = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(this.clock * 2.4));
             this.dim.color = Color.rgba(255, 238, 210, <i32>(248 * breathe * alpha));
