@@ -25,6 +25,19 @@ authorization, and the exact commands to repeat the checks.
 | Submission copy | Refreshed draft in §6; old copy in `lead-to-owner-submission-review.md` is superseded for mechanics |
 | Trailer / social cut | Shot list in §7; not yet edited. Needs candidate film capture, process clips and (ideally) device footage |
 
+## 1a. Official rules checked against Contra
+
+Checked the live official guidelines at
+<https://contra.com/community/topic/riverealmchallenge/guidelines> on
+2027-01-01. The hard requirements are: short description, project video, a
+note of what was created or refined by hand in the Rive Editor, the Rive
+Realm invite/embed link, and a public social post tagging `@rive_app` on X,
+LinkedIn or Instagram. The recommended social video is **30+ seconds**;
+voiceover/on-camera is optional. Deadline: **Jan 1, 11:59 pm PST**. Judging is
+Creative 10, Depth 10, Human touch 10, Interactive motion 5, Execution 5.
+This confirms the rescue plan's social-post requirement rather than relying on
+second-hand review notes.
+
 ## 2. Green-build ritual (every 45 minutes)
 
 Run from `rive/dawnchorus/`:
