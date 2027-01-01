@@ -3,13 +3,14 @@
 **For the owner to review before posting.** Nothing here has been posted to
 Contra or social.
 
-> **Rebuild pack ready (2027-01-01, commits `bbafeb7` → `8c6e4bc` → `8aeb790` → `b54807a` (P4) → `4a59113` (Cloud Kingdom vapour) → `912a71d` (cover refresh)):**
-> The local/Daytona source is now **13.3 MB** (`13,292,013` bytes at `912a71d`,
-> **−8.6 MB** vs live Sunweaver) and upgrades the world to instanced **Blender 3.4.1** 3D
-> biome kits (**Cloud Kingdom**, **Neon / Tron City**, **Garden**), a sculpted
+> **Rebuild pack ready (2027-01-01, commits `bbafeb7` → `8c6e4bc` → `8aeb790` → `b54807a` (P4) → `4a59113` (Cloud Kingdom vapour) → `912a71d` / `adc8dfa` (cover refreshes) → `15a793b` (windborne motes + pedal/whale readability) → `e70e0b3` (Stormbreak split) → `098df89` (pre-audio route reload + fallback film audio)):**
+> The local/Daytona source is now **13.3 MB** (`13,314,051` bytes reported by
+> `--verify` at `098df89`, **−8.1 MB** vs live Sunweaver) and upgrades the world to instanced **Blender 3.4.1** 3D
+> biome kits (**Cloud Kingdom**, cyan **Tailwind** neon, violet **Stormbreak** neon, and **Garden**), a sculpted
 > 3D constellation sky whale, an analytical 2-bone IK Keeper cyclist
-> (`keeper.cwm`, 129.6 KB replacing the 2.86 MB Meshy rider), and a real
-> multi-state Rive State Machine (`TitleIntro` → `TitleBreathe` ↔ `Playing`).
+> (`keeper.cwm`, 129.6 KB replacing the 2.86 MB Meshy rider), dense windborne
+> seed/pollen instancing, and a real multi-state Rive State Machine
+> (`TitleIntro` → `TitleBreathe` ↔ `Playing`).
 > **Not yet published to Realm** — live URL still serves Sunweaver until you
 > refresh `rive login` on Daytona and approve a publish.
 
@@ -20,10 +21,10 @@ Contra or social.
 | Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 *(currently serves Sunweaver; P4 rebuild ready to publish)* |
 | Title id | `dawn-chorus-yjpg99` (`rive.yaml` → `realm.titleId`) |
 | Status | **source ready / pending publish** — re-auth `rive login` on Daytona, then publish |
-| Build size | **13.3 MB** (`13,292,013` bytes verified locally at `912a71d`; `13,287,090` at P4 `b54807a` — down from 21.9 MB Sunweaver via IK `keeper.cwm` + 64k/56k audio) |
-| Category / controls | game · keyboard, gamepad *(verify or drop)*, touch |
+| Build size | **13.3 MB** (`13,314,051` bytes reported by `--verify` at `098df89`; `13,287,090` at P4 `b54807a` — down from 21.9 MB Sunweaver via IK `keeper.cwm` + 64k/56k audio) |
+| Category / controls | game · keyboard, touch |
 | Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024 — hand-drawn wordmark over Cloud Kingdom bell arches, sculpted 3D sky whale, IK Keeper cyclist, and bell-sun) |
-| Showcase film | `rive/dawnchorus/build/rebuild-p4/dawn-chorus-showcase.mp4` (32 s · 390×844 · 30 fps · H.264 + AAC, headless Daytona capture across Cloud → Neon → Garden with live audio engine — **replace/supplement with real-device capture after publishing**) |
+| Showcase film | `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4` (58.10 s · 390×844 · 30 fps · H.264 + AAC, headless Daytona capture across Cloud → cyan/violet Neon → Garden with game audio — **replace/supplement with real-device capture after publishing**) |
 | Challenge | Rive Realm Challenge — deadline 1 Jan 2027, 11:59pm PT |
 
 **One-line pitch (draft):** "The sun has forgotten how to rise. Ride across
@@ -71,87 +72,36 @@ hand-keyed character animation.
 
 ## 3. Walkthrough video (30 s+ requirement)
 
-**File:** `rive/dawnchorus/build/morning/v2/film/dawn-chorus-review.mp4`
-**90 s · 390×844 · 30 fps · 20,704,016 bytes · H.264 + AAC** — **previous
-media**: it predates Ember and Sunweaver alike (new whale shape, vermilion
-pennant, Sunweaver bicycle and hero camera) so it is **not the current
-character look**. It is a headless software-renderer capture, not a human
-performance or a device recording; **fresh footage on real hardware is still
-needed** for anything that ships.
+**File:** `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4`
+**58.10 s · 390×844 · 30 fps · 27,537,941 bytes · H.264 + AAC · 48 kHz stereo**.
+Measured audio: **−16.0 LUFS integrated**, **−1.8 dBFS true peak**.
 
-**Timing study for the voiceover review (previous media):**
-`rive/dawnchorus/build/ember/dawn-chorus-timing.mp4` — **62.27 s**, cut by
-`tools/cut-review.mjs` **from that same older media** (the v2 MP4 + its own
-48 kHz WAV), no new footage, same caveats. The current-release cut is
-`build/sunweaver/rc/sunweaver.mp4` (61.67 s). Regenerate after a new capture
-with `node tools/cut-review.mjs build/film <out.mp4>` from the project root —
-it edits any 390×844 @30 fps `build/film` MP4/WAV pair with the same frame
-clock.
+Shot order: title/wordmark and **Wake the sky** → blue-then-gold practice →
+First Light first strokes → cyan **Tailwind** neon → violet **Stormbreak**
+neon → **Highwater** garden daylight → **First Sun** garden sunset → First
+Light flock/whale awake → finale sunrise and results (**“You woke the
+morning”**) → route/level epilogue. The five-route contact sheets were
+visually inspected: Tailwind and Stormbreak now read as distinct cyan vs
+violet neon routes, while Highwater and First Sun share the garden geometry
+under distinct dawn/sunset grading.
 
-**Optional voice pickup guide for the owner (not recorded — suggestions
-only), timed against the timing study:**
+How it was made: headless Daytona captures of the final source (`098df89`)
+with `autopilot=4`, assembled frame-accurately with ffmpeg. The route-1 master
+run reaches results with **score 67,050, medals 7, `finale=1`,
+`whaleWake=1`, `stalls=0`**. The biome segment end states confirm the correct
+route chart underneath each skin: Tailwind `songTicks=297.9 / score=2,750 /
+clockState=1`; Stormbreak `336.9 / 5,050 / 1`; Highwater `359.3 / 3,200 / 2`;
+First Sun `378.6 / 3,600 / 2`.
 
-| At | Try saying |
-|---|---|
-| 0:03 | "The sun has forgotten how to rise." |
-| 0:09 | "I wanted the road to be a score you could play." |
-| 0:15 | "Each stroke you land gives the morning another sound." |
-| 0:22 | "Keep the beat and the sky starts to sing." |
-| 0:32 | "I drew the title, the three route cards and the medals in Rive." |
-| 0:43 | "Even if you miss, the ride goes on." |
-
-…then let the music finish.
-
-The 90 s walkthrough shows, in order: title screen (2 s: wordmark, "Wake the sky" CTA,
-"Choose route") → tap **Wake the sky** → the full First Light ride on Cruise
-(**100/100, 67,050, holds 10, chords 4/4** — count-in clicks, notes, holds,
-the whale breaching awake, musicians joining, the sun rising through the last
-eight bars) → results (**"You woke the morning"**, all three medals) → tap
-**levels** → routes screen held 3 s (Tailwind unlocked by the finish; all five
-routes visible).
-
-How it was made: **one** `rive . --commands --seed=1
---render-audio=build/film/live.wav` run on the Daytona sandbox with
-`data autopilot=4` — 2,700 frames (`advance 2` + screenshot each), the audio
-rendered by the same engine clock the video clock reads, so no offset was
-needed. Encoded with ffmpeg. **It is a headless capture of the source build:**
-not a human performance, not a device recording, no voiceover, no fallback
-mix, no microphone. The synthesised count-in clicks and the hit-driven lead
-are the engine's own output.
-
-The **v2 results dump** reports 30 stalled audio blocks after the last sampled
-ride checkpoint. That bug is **fixed in source** — streams now signal
-end-of-queue (`queuedEndMask`) so a finished reader's last partial block
-drains instead of stalling; the Ember replay of the same ride reports **0
-stalls** (all five routes: r1–r3 on the audio processor, r4–r5 on the
-fallback clock). `walkthrough.mjs --check` now asserts `results.stalls == 0`
-and will reject the old v2 dumps. Human listening of the WAV and **device**
-timing are still pending — nothing here is on-device proven. `skyOk=1` can
-pass while the world fails to draw — inspect the actual frames, don't trust
-the flag.
-
-Reproduce it in a fresh remote copy from the project root:
-
-```
-mkdir -p build/film/frames
-node tools/walkthrough.mjs > build/film/commands.txt
-rive . --seed=1 --commands=build/film/commands.txt --render-audio=build/film/live.wav >build/film/run.log 2>&1
-node tools/walkthrough.mjs --check
-ffmpeg -v error -framerate 30 -i build/film/frames/%04d.png -i build/film/live.wav -t 90 -c:v libx264 -pix_fmt yuv420p -crf 17 -preset veryfast -c:a aac -b:a 160k -movflags +faststart build/film/dawn-chorus-review.mp4
-```
-
-`tools/walkthrough.mjs` emits the command stream used for the current
-captures, and `--check` now asserts the **eight** checkpoint dumps (f29 title,
-wake at 30, first stroke at 45, f59 waiting for gold, second stroke at 60,
-ride, results, routes; clockState 1 and zero stalls at sampled ride frames,
-whale/finale values).
-Frame PNGs are disposable and deleted after encoding; dumps, the master WAV
-and the MP4 are kept.
-
-Stills if a video is not wanted (previous media, Ember pass):
-`build/ember/film/0059.png` (title), `0659.png` (whale sleeping),
-`0930.png` (breach), `2459.png` (finale sunrise), `2609.png` (results),
-`2699.png` (routes), and `build/ember/cover.png` (1024²).
+Audio honesty: routes 1–3 use captured audio-processor output. Routes 4–5 use
+the game's fallback `Audio.play` path, which Rive's headless `--render-audio`
+cannot record; their film audio is reconstructed by
+`tools/render-fallback-performance.mjs` from the same shipped backing mix,
+bell synthesis, chart notes, and timing the runtime uses. It is representative
+game audio, not a bit-exact device capture. The whole film is a scripted
+autopilot capture, **not a human performance or real-device recording**; it
+has no voiceover. A real-device clip remains the strongest supplement if time
+allows.
 
 ## 4. Contra submission post (draft)
 
@@ -166,32 +116,34 @@ bring the morning back.
 The sun has forgotten how to rise. Ride the cloud road and wake the orchestra
 that brings back the morning. SpinChain - Dawn Chorus is a small rhythm game
 built for the Rive Realm Challenge — a standalone experiment that grew out of
-SpinChain. One tap on **Wake the sky** puts you straight on the road; notes
-travel toward your lantern ring. On First Light with the live audio engine,
-your strokes play the melody. Even if you miss, the ride continues. Keep the
-beat and the flock joins in, the whale wakes and the sky turns gold. Bring
-the whole chorus together to wake the morning.
+SpinChain. **Wake the sky** opens a short two-note practice — blue, then gold —
+and the second stroke puts you on the road; notes travel toward your lantern
+ring. On First Light with the live audio engine, your strokes play the melody.
+Even if you miss, the ride continues. Keep the beat and the flock joins in,
+the whale wakes and the sky turns gold. Bring the whole chorus together to
+wake the morning.
 
 Five routes (First Light, Tailwind, Stormbreak, Highwater, First Sun) × three levels. Cruise keeps
 the pulse, Rhythm plays the rhythm, Virtuoso plays the lead as written across
-four lanes — on a phone those four lanes are four thumb targets, on desktop or
-gamepad they are keys. Holds pay a tail bonus if you keep the lane held;
+four lanes — on a phone those four lanes are four thumb targets, on desktop
+they are keys. Holds pay a tail bonus if you keep the lane held;
 routes 1–3 carry two-lane chords that only count when both lanes land within
-60 ms (routes 4–5 run fixed mixes only). Perfects charge a sprint: four
+60 ms. Perfects charge a sprint: four
 seconds standing on the pedals, doubled points, the whole road lit.
 
 It is built as a single Rive file: AnimaScript scripts drive the clock, the
-judging, the synthesised lead, the HUD and a scripted 3D sky/road world
-(WGSL), with the songs compiled into one binary blob. The whale's breach and
-the bird flock are scripted shader work driven by the run, not hand-keyed
-animation. The wordmark, three route cards and three medal icons were drawn
-by hand in the Rive Editor; everything else — the world, the rider and bike
-meshes, the HUD, the music and the charts — was made by agent streams with
-the Rive CLI.
+judging, the synthesised lead, the HUD and a GPU Canvas 3D world (WGSL), with
+compact Blender-generated meshes instanced across Cloud Kingdom, Neon City and
+the Garden sanctuaries, and the songs compiled into one binary blob. The
+whale's swim, the bird flock, the cyclist's pedal stroke and the title reveal
+are driven by the run and State Machine data, not hand-keyed animation. The
+wordmark, three route cards and three medal icons were drawn by hand in the
+Rive Editor; everything else — the world, the rider and bike meshes, the HUD,
+the music and the charts — was made by agent streams with the Rive CLI.
 
 **Links:**
-- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 *(publish the 13.3 MB P4 rebuild first)*
-- Walkthrough: `rive/dawnchorus/build/rebuild-p4/dawn-chorus-showcase.mp4` (add real-device clip after publishing)
+- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 *(publish the 13.3 MB rebuild first)*
+- Walkthrough: `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4` (add real-device clip after publishing)
 - Cover: `rive/dawnchorus/art/cover/cover.png`
 
 **What to be honest about (if asked):**
@@ -200,7 +152,9 @@ Free-plan Rive splash screen on the title; **13.3 MB** first load (down from
 the hand-drawn Rive Editor art is the wordmark, 3 route cards, and 3 medals —
 the 3D biomes, sky whale, IK Keeper cyclist, and State Machine keyframes are
 script/Blender-authored; the showcase video is a headless autopilot capture,
-not a human performance or device recording.
+not a human performance or device recording; routes 4–5 film audio is an
+exact-source reconstruction of the fallback mix + bell performance because
+headless captures cannot record `Audio.play`.
 
 ## 5. Social post (draft)
 
@@ -213,13 +167,13 @@ not a human performance or device recording.
 
 **Thread version (optional, three posts):**
 1. The pitch + link (above).
-2. "One tap on Wake the sky and you're riding. Every hit adds to the effort
-   that lifts the dawn — a scripted shader whale breaches awake, the flock
-   gathers, and a full-chorus finish is what wakes the morning. Five routes ×
-   three levels; two-lane chords on routes 1–3."
-3. "Made with the Rive CLI: AnimaScript for the clock, judging, synth lead, HUD
-   and a scripted 3D sky/road; hand-drawn wordmark, route cards and medals in
-   the Rive Editor. Walkthrough: <video> @rive_app #RiveRealm"
+2. "A short blue-then-gold practice puts you on the road. Every hit adds to
+   the effort that lifts the dawn — the constellation whale swims awake, the
+   flock gathers, and a full-chorus finish is what wakes the morning. Five
+   routes × three levels; two-lane chords on routes 1–3."
+3. "Made with the Rive CLI: AnimaScript for the clock, judging, synth lead and
+   HUD; GPU Canvas/WGSL with instanced Blender biome meshes; hand-drawn
+   wordmark, route cards and medals in the Rive Editor. Walkthrough: <video> @rive_app #RiveRealm"
 
 **Alt text for the video:** "A phone-shaped screen shows a rhythm game on a
 cloud road at dawn: notes fall toward a glowing ring, a whale breaches above

@@ -18,14 +18,15 @@ Point-in-time handoffs stay in `docs/handoffs/`.
 > go/no-go gate in
 > [`RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md#rive-showcase-plan-current--2027-01-01-25-h-remaining).
 >
-> **Open pre-submission items spotted 2027-01-01:** `rive/dawnchorus/build/` is
-> not present on this machine (so `build/sunweaver/rc/*` logs/videos are not
-> locally available); `music/GENERATIONS.md` is missing entries for `r2` and
-> `r3` (8 shipped stems); 29 Sunweaver files are modified/uncommitted on
-> `rive-realm-dawn-chorus`; 3 unrelated ZK circuit files are deleted under
-> `public/circuits/effort_threshold/target/` (exclude from commits);
-> `docs/handoffs/lead-to-owner-submission-review.md` still has a stale
-> "2026-12-25 update" reference and pre-Sunweaver copy.
+> **2027-01-01 08:00 UTC status:** the showcase rebuild is committed locally
+> through `098df89` on `rive-realm-dawn-chorus`; `build/` evidence is present
+> locally again; `music/GENERATIONS.md` now documents `r1`–`r3`; and the
+> submission pack copy has been corrected for the two-stroke practice start,
+> keyboard/touch controls, current biomes, and final build size. The 3
+> unrelated deleted ZK circuit files under `public/circuits/effort_threshold/`
+> remain deliberately uncommitted. Remaining blockers are owner-only:
+> `rive login` + Realm publish, real-device QA with sound on, ElevenLabs
+> commercial-use verification, and the Contra/social posting decision.
 
 **[Sunweaver is live](https://rive.app/realm/posts/dawn-chorus-yjpg99)**
 (2026-12-26 02:40 UTC). Signed build 21,451,613 bytes, file + description +
