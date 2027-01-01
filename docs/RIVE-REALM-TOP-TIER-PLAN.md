@@ -85,7 +85,7 @@ Motion 5 · Execution/Polish 5):
 - [ ] Real-device walkthrough video (30–60 s, with audio) — `build/morning/v2/film/dawn-chorus-review.mp4` is stale and `rive/dawnchorus/build/` is absent locally.
 - [ ] `music/GENERATIONS.md` updated for `r2` and `r3` (8 shipped stems currently missing entries) + ElevenLabs commercial-use terms confirmed.
 - [ ] `gamepad` either hardware-tested or dropped from `rive.yaml` (`--controls=keyboard,touch`).
-- [ ] Unrelated deleted ZK files (`public/circuits/effort_threshold/target/...`) excluded from any commit.
+- [x] Unrelated deleted ZK files (`public/circuits/effort_threshold/target/...`) excluded from any commit — resolved by PR #142 (`46c24cf`): artefacts moved to `circuits/effort_threshold/artifacts/`, public copy generated + gitignored.
 - [ ] No overclaiming in `PROVENANCE.md` or Contra copy — explicitly distinguish hand-made Editor art/motion from agent/scripted 3D/shaders.
 
 ---

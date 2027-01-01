@@ -25,9 +25,11 @@ Point-in-time handoffs stay in `docs/handoffs/`.
 > submission pack copy has been corrected for the two-stroke practice start,
 > keyboard/touch controls, current biomes, and final build size. The owner has
 > confirmed the ElevenLabs paid-plan and Indie Game facts, so stem licensing is
-> assessed as low contractual risk rather than an open blocker. The 3 unrelated
-> deleted ZK circuit files under `public/circuits/effort_threshold/` remain
-> deliberately uncommitted. Remaining blockers are owner-only: real-device QA
+> assessed as low contractual risk rather than an open blocker. The 3 ZK circuit
+> files that had been deleted locally under `public/circuits/effort_threshold/`
+> were restored here and then relocated to `circuits/effort_threshold/artifacts/`
+> with a generated, gitignored public copy (merged PR #142, `46c24cf`).
+> Remaining blockers are owner-only: real-device QA
 > with sound on, final copy review, and the Contra/social posting decision.
 
 **[The rebuilt title is live](https://rive.app/realm/posts/dawn-chorus-yjpg99)**
