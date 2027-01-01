@@ -297,7 +297,8 @@ double points, a pinned-fast ride and a wave that rolls the dawn further. If
 you never spend it, the finale catches it for you. Each awakened musician adds
 a real rule to the ride: the **whale's Sustain** forgives the first missed
 note of a phrase once it is awake, the **flock's Tailwind** charges First
-Light faster, and the citadel's **Bells Resonance** strengthens waves. Misses
+Light faster, and the third harmony musician's **Resonance** strengthens
+waves. Misses
 push back — the **dusk relapse** cools the bloom and dims the world — but a
 clean phrase recovers it. The results screen shows a **Dawn Portrait** of
 what you woke (grade, world-woken %, clean phrases, musicians) under "You
