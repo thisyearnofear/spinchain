@@ -189,6 +189,9 @@ export class GameCore extends Layout {
     phraseSeq: i32 = 0;
     phraseClean: bool = false;
     cleanPhrases: i32 = 0;
+    // Whale Sustain: once the whale (musician 1) is awake, the first miss in
+    // each phrase is forgiven when that phrase's cleanliness is scored.
+    phraseForgiven: Array<bool> = [];
     failStreak: i32 = 0;
     // The chorus, T5 model: effort accumulates per hit quality and is never
     // removed. A musician wakes when effort crosses their threshold, so any
@@ -209,8 +212,30 @@ export class GameCore extends Layout {
     // charge the sprint; a full meter unleashes it: four seconds standing
     // on the pedals, world streaking past, points doubled.
     momentum: f64 = 0.3;
+    // `sprintCharge` / `sprintLeft` keep their names for the existing HUD and
+    // world bindings; First Light is the player-facing version of the same
+    // meter: charge to READY through accurate play, then cast it with Space,
+    // a gamepad south press, or a tap on the top-right sigil shelf.
     sprintCharge: f64 = 0;
     sprintLeft: f64 = 0;
+    // Dawnwave: one central cast function increments waveSeq; wavePower is
+    // 1.0 for a clean phrase and 2.0 for First Light (plus Resonance).
+    waveSeq: i32 = 0;
+    wavePower: f64 = 0;
+    phrasePower: f64 = 0;
+    waveAt: f64 = 0;
+    phraseAt: f64 = 0;
+    firstLightSeq: i32 = 0;
+    firstLightAt: f64 = 0;
+    // A short dusk relapse after a miss or a broken phrase: dawn dims, then
+    // recovers as the player finds the pocket again.
+    duskRelapse: f64 = 0;
+    worldWokenValue: f64 = 0;
+    finalWoken: f64 = 0;
+    // Musician wake events: sequence, song-clock time and musician index.
+    wakeSeq: i32 = 0;
+    wakeAt: f64 = 0;
+    wakeWho: i32 = -1;
     // Flow: long clean riding tips the world over — the dawn itself hurries
     // toward you and every stroke is worth half again. A single miss breaks
     // it; the peloton never judges, but the sky only burns for the steady.
@@ -300,6 +325,24 @@ export class GameCore extends Layout {
     pSprinting: PropertyBoolean? = null;
     pPhraseSeq: PropertyNumber? = null;
     pPhraseClean: PropertyBoolean? = null;
+    pCleanPhrases: PropertyNumber? = null;
+    pWaveSeq: PropertyNumber? = null;
+    pWavePower: PropertyNumber? = null;
+    pPhrasePower: PropertyNumber? = null;
+    pFirstLightReady: PropertyNumber? = null;
+    pFirstLightActive: PropertyNumber? = null;
+    pFirstLightSeq: PropertyNumber? = null;
+    pFirstLightLeft: PropertyNumber? = null;
+    pWorldWoken: PropertyNumber? = null;
+    pMusiciansAwake: PropertyNumber? = null;
+    pDawnGrade: PropertyNumber? = null;
+    pDuskRelapse: PropertyNumber? = null;
+    pWaveAt: PropertyNumber? = null;
+    pFirstLightAt: PropertyNumber? = null;
+    pPhraseAt: PropertyNumber? = null;
+    pWakeSeq: PropertyNumber? = null;
+    pWakeAt: PropertyNumber? = null;
+    pWakeWho: PropertyNumber? = null;
     pMedals: PropertyNumber? = null;
     pStalls: PropertyNumber? = null;
     pFinale: PropertyNumber? = null;
@@ -417,6 +460,24 @@ export class GameCore extends Layout {
             this.pSprinting = vm.getBoolean("sprinting");
             this.pPhraseSeq = vm.getNumber("phraseSeq");
             this.pPhraseClean = vm.getBoolean("phraseClean");
+            this.pCleanPhrases = vm.getNumber("cleanPhrases");
+            this.pWaveSeq = vm.getNumber("waveSeq");
+            this.pWavePower = vm.getNumber("wavePower");
+            this.pPhrasePower = vm.getNumber("phrasePower");
+            this.pFirstLightReady = vm.getNumber("firstLightReady");
+            this.pFirstLightActive = vm.getNumber("firstLightActive");
+            this.pFirstLightSeq = vm.getNumber("firstLightSeq");
+            this.pFirstLightLeft = vm.getNumber("firstLightLeft");
+            this.pWorldWoken = vm.getNumber("worldWoken");
+            this.pMusiciansAwake = vm.getNumber("musiciansAwake");
+            this.pDawnGrade = vm.getNumber("dawnGrade");
+            this.pDuskRelapse = vm.getNumber("duskRelapse");
+            this.pWaveAt = vm.getNumber("waveAt");
+            this.pFirstLightAt = vm.getNumber("firstLightAt");
+            this.pPhraseAt = vm.getNumber("phraseAt");
+            this.pWakeSeq = vm.getNumber("wakeSeq");
+            this.pWakeAt = vm.getNumber("wakeAt");
+            this.pWakeWho = vm.getNumber("wakeWho");
             this.pMedals = vm.getNumber("medals");
             this.pStalls = vm.getNumber("stalls");
             this.pFinale = vm.getNumber("finale");
@@ -613,11 +674,13 @@ export class GameCore extends Layout {
         }
         this.phraseHit = [];
         this.phraseDone = [];
+        this.phraseForgiven = [];
         this.flourishPitch = [];
         this.flourishAt = [];
         for (let i = 0; i < this.phraseIds.length; i++) {
             this.phraseHit.push(0);
             this.phraseDone.push(false);
+            this.phraseForgiven.push(false);
         }
         // Effort thresholds: a musician's wake sits at 55% of the chart notes
         // through their scheduled phrase. Clean play crosses it a little ahead
@@ -642,6 +705,19 @@ export class GameCore extends Layout {
         this.momentum = 0.3;
         this.sprintCharge = 0;
         this.sprintLeft = 0;
+        this.waveSeq = 0;
+        this.wavePower = 0;
+        this.phrasePower = 0;
+        this.waveAt = 0;
+        this.phraseAt = 0;
+        this.firstLightSeq = 0;
+        this.firstLightAt = 0;
+        this.duskRelapse = 0;
+        this.worldWokenValue = 0;
+        this.finalWoken = 0;
+        this.wakeSeq = 0;
+        this.wakeAt = 0;
+        this.wakeWho = -1;
         this.flowStreak = 0;
         this.flowValue = 0;
         for (let i = 0; i < MAX_MUSICIANS; i++) {
@@ -830,20 +906,122 @@ export class GameCore extends Layout {
         return false;
     }
 
+    // Bells / citadel Resonance: once the third musician is awake, every
+    // cast is stronger and the dawn answers the chorus a little more.
+    resonanceActive(): bool {
+        return this.awake[2];
+    }
+
+    // One central cast function for every Dawnwave: a clean phrase (power 1)
+    // or First Light (power 2). While First Light is active, clean-phrase
+    // waves keep an intensified 1.5 power so the major cast is never
+    // overwritten by a smaller wave a beat later. The world reacts to waveSeq
+    // changing and scales its travel, ignition and persistence from
+    // wavePower.
+    castWave(power: f64, firstLight: bool): void {
+        if (this.screen != 4) {
+            return;
+        }
+        let p = power;
+        if (this.sprintLeft > 0 && p < 1.5) {
+            p = 1.5;
+        }
+        if (this.resonanceActive()) {
+            p += firstLight ? 0.5 : 0.25;
+        }
+        this.wavePower = p;
+        this.phrasePower = p;
+        this.waveAt = this.clockSeconds();
+        this.waveSeq++;
+    }
+
+    // World-woken share: song progress only counts through woken musicians,
+    // clean phrases and the living dawn do the rest. Used live and frozen at
+    // finish for the results Dawn Portrait.
+    computeWorldWoken(): f64 {
+        let phraseCount = this.phraseIds.length;
+        let cleanShare = phraseCount > 0
+            ? <f64>this.cleanPhrases / <f64>phraseCount : 0.0;
+        if (cleanShare > 1) cleanShare = 1;
+        let mus = this.musicianCount();
+        let awakeShare = mus > 0 ? <f64>this.awakeCount() / <f64>mus : 0.0;
+        let prog = Math.max(0, Math.min(1, this.progressValue));
+        let woke = 0.30 * prog * awakeShare + 0.25 * cleanShare
+            + 0.25 * awakeShare + 0.20 * this.dawnValue;
+        woke = Math.max(0, Math.min(1, woke));
+        return Math.round(woke * 1000) / 10;
+    }
+
+    // First Light: the player spends a full meter for four seconds of double
+    // points, a major dawn-cast and pinned momentum. Called by Space, the
+    // gamepad south press, a tap in the top-right sigil shelf, or the finale
+    // fallback when a player never spent it.
+    activateFirstLight(automatic: bool): void {
+        if (this.screen != 4 || !this.audioStarted || this.finished) {
+            return;
+        }
+        if (this.sprintLeft > 0 || this.sprintCharge < 1.0) {
+            return;
+        }
+        this.sprintCharge = 0;
+        this.sprintLeft = 4.0;
+        this.firstLightSeq++;
+        this.castWave(2.0, true);
+        this.firstLightAt = this.waveAt;
+        this.groove = Math.min(1, this.groove + 0.22);
+        this.duskRelapse = Math.max(0, this.duskRelapse - 0.2);
+        if (this.ctx != null) {
+            this.ctx!.log("core: First Light " + (<i64>this.firstLightSeq).toString()
+                + (automatic ? " (finale fallback)" : ""));
+        }
+    }
+
+    // If a ready First Light is still unspent when the finale begins (or
+    // becomes ready during it), release it so casual players still see the
+    // major cast. Before the finale the decision stays the player's.
+    maybeAutoFirstLight(): void {
+        if (this.screen != 4 || !this.audioStarted || this.finished) {
+            return;
+        }
+        if (this.sprintLeft > 0 || this.sprintCharge < 1.0 || this.song == null) {
+            return;
+        }
+        if (this.latest.counting > 0) {
+            return;
+        }
+        let bars = this.song!.bars;
+        let finaleAt = bars > 8 ? 1.0 - 8.0 / <f64>bars : 0.0;
+        if (this.progressValue >= finaleAt - 0.0001) {
+            this.activateFirstLight(true);
+        }
+    }
+
     // A phrase ends when every chart note carrying its number is judged.
-    // Clean when at least 80% were hit. Drives the chorus: clean phrases
-    // count up toward wakeAtPhrase and toward waking a slept musician.
+    // Clean when at least 80% were hit (the whale's Sustain forgives the
+    // phrase's first miss while it is awake). Drives the chorus: clean
+    // phrases count up toward wakeAtPhrase and cast a Dawnwave.
     finishPhrase(slot: i32): void {
         if (this.phraseDone[slot]) {
             return;
         }
         this.phraseDone[slot] = true;
-        let clean = this.phraseTotal[slot] > 0
-            && this.phraseHit[slot] * 5 >= this.phraseTotal[slot] * 4;
+        let total = this.phraseTotal[slot];
+        let effective = this.phraseHit[slot] + (this.phraseForgiven[slot] ? 1 : 0);
+        if (effective > total) {
+            effective = total;
+        }
+        let clean = total > 0 && effective * 5 >= total * 4;
         this.phraseSeq++;
+        this.phraseAt = this.clockSeconds();
         this.phraseClean = clean;
         if (clean) {
             this.cleanPhrases++;
+            if (this.screen == 4) {
+                this.castWave(1.0, false);
+                this.groove = Math.min(1, this.groove + (this.resonanceActive() ? 0.05 : 0.03));
+            }
+        } else if (this.screen == 4) {
+            this.duskRelapse = Math.min(0.5, this.duskRelapse + 0.15);
         }
     }
 
@@ -862,6 +1040,9 @@ export class GameCore extends Layout {
             }
             if (this.effort >= this.wakeEffort[i]) {
                 this.awake[i] = true;
+                this.wakeSeq++;
+                this.wakeAt = this.clockSeconds();
+                this.wakeWho = i;
                 if (i == 1) {
                     // The whale's leap is timed in song ticks from the wake.
                     this.whaleWakeTick = Math.max(0, this.ticksF());
@@ -918,6 +1099,9 @@ export class GameCore extends Layout {
         }
         if (hit.grade >= 0 && hit.grade <= 2) {
             this.phraseHit[slot]++;
+        } else if (hit.grade == 3 && this.awake[1] && !this.phraseForgiven[slot]) {
+            // Whale Sustain: one missed note per phrase does not break it.
+            this.phraseForgiven[slot] = true;
         }
         // The phrase finishes when all its notes are judged.
         let all = true;
@@ -1596,14 +1780,21 @@ export class GameCore extends Layout {
         if (this.momentum < 0.15) {
             this.momentum = 0.15;
         }
-        // Perfects charge the sprint; a full meter unleashes itself — hands
-        // are busy in a rhythm game, so the sprint is a reward, not a chore.
+        // First Light charges from accurate play and holds at READY until
+        // the player spends it (Space / south / sigil tap). Flock Tailwind
+        // wakes at musician 0 and speeds the charge from perfect/great hits.
         if (this.sprintLeft <= 0) {
-            this.sprintCharge += grade == 0 ? 0.08 : grade == 1 ? 0.03 : 0.0;
-            if (this.sprintCharge >= 1.0) {
-                this.sprintCharge = 0;
-                this.sprintLeft = 4.0;
+            let gain = grade == 0 ? 0.08 : grade == 1 ? 0.03 : 0.0;
+            if (gain > 0 && this.awake[0]) {
+                gain *= 1.35;
             }
+            this.sprintCharge += gain;
+            if (this.sprintCharge > 1.0) {
+                this.sprintCharge = 1.0;
+            }
+        }
+        if (grade == 3 && this.screen == 4) {
+            this.duskRelapse = Math.min(0.5, this.duskRelapse + 0.07);
         }
         if (grade <= 2) {
             this.flowStreak++;
@@ -1959,6 +2150,13 @@ export class GameCore extends Layout {
             return;
         }
         let mode = this.autopilot;
+        // Mode 4 plays through the real press path and spends the first
+        // ready First Light itself (proving manual activation); other modes
+        // hold a ready meter so the finale fallback can be validated.
+        if (mode == 4 && this.firstLightSeq == 0 && this.sprintLeft <= 0
+            && this.sprintCharge >= 1.0) {
+            this.activateFirstLight(false);
+        }
         if (mode == 4) {
             // Real press path, including holds and chords: a regression
             // hook for the hold head/tail and chord-pair code without a
@@ -2005,13 +2203,30 @@ export class GameCore extends Layout {
             if (due > seconds) {
                 break;
             }
-            // Mode 3 fails whole phrases in pairs (phrases 2-3, 6-7, ...)
-            // so the chorus exercises effort-wake through imperfect play.
-            if (mode == 3 && (hit.phrase % 4) >= 2) {
+            // Modes 3 and 5 fail whole phrases in pairs (phrases 2-3, 6-7,
+            // ...) and recover on the rest. Mode 3 also exercises the idle
+            // pause path; mode 5 is the clean recovery demonstration.
+            if ((mode == 3 || mode == 5) && (hit.phrase % 4) >= 2) {
+                continue;
+            }
+            // Mode 6 drops exactly the first note of every phrase, so after
+            // the whale wakes the Sustain forgiveness can be observed making
+            // those phrases clean anyway.
+            if (mode == 6 && this.firstHitOfPhrase(i)) {
                 continue;
             }
             this.judge(hit, mode == 2 ? 1 : 0);
         }
+    }
+
+    firstHitOfPhrase(index: i32): bool {
+        let phrase = this.hits[index].phrase;
+        for (let j = 0; j < index; j++) {
+            if (this.hits[j].phrase == phrase) {
+                return false;
+            }
+        }
+        return true;
     }
 
     judgeMisses(): void {
@@ -2103,8 +2318,14 @@ export class GameCore extends Layout {
     }
 
     finish(): void {
+        // Finale fallback: a full, unspent First Light releases as the run
+        // ends so even a passive ride gets its major cast and dawn gain.
+        if (this.screen == 4 && this.sprintLeft <= 0 && this.sprintCharge >= 1.0) {
+            this.activateFirstLight(true);
+        }
         this.finished = true;
         this.finishedAt = this.runClock;
+        this.finalWoken = this.computeWorldWoken();
         let acc = this.judged > 0 ? this.accuracy() : 1;
         let total = this.hits.length;
         let musicians = this.musicianCount();
@@ -2246,6 +2467,79 @@ export class GameCore extends Layout {
         }
         if (this.pPhraseClean != null) {
             this.pPhraseClean!.value = this.phraseClean;
+        }
+        // First Light / Dawnwave contract published to the UI and 3D world.
+        // Waves and First Light flags are zeroed off the ride so the title,
+        // routes, results and cover never inherit a stale cast.
+        let ridingLive = this.screen == 4;
+        let visibleRun = this.screen == 4 || this.screen == 5 || this.screen == 6;
+        let wokenPct = 0.0;
+        if (visibleRun) {
+            wokenPct = this.finished ? this.finalWoken : this.computeWorldWoken();
+        }
+        this.worldWokenValue = wokenPct;
+        let grade = 0;
+        if (wokenPct >= 90) {
+            grade = 3;
+        } else if (wokenPct >= 75) {
+            grade = 2;
+        } else if (wokenPct >= 55) {
+            grade = 1;
+        }
+        if (this.pCleanPhrases != null) {
+            this.pCleanPhrases!.value = this.cleanPhrases;
+        }
+        if (this.pWaveSeq != null) {
+            this.pWaveSeq!.value = ridingLive ? this.waveSeq : 0;
+        }
+        if (this.pWavePower != null) {
+            this.pWavePower!.value = ridingLive ? this.wavePower : 0;
+        }
+        if (this.pPhrasePower != null) {
+            this.pPhrasePower!.value = ridingLive ? this.phrasePower : 0;
+        }
+        if (this.pFirstLightReady != null) {
+            this.pFirstLightReady!.value = ridingLive && this.sprintLeft <= 0
+                && this.sprintCharge >= 1.0 ? 1 : 0;
+        }
+        if (this.pFirstLightActive != null) {
+            this.pFirstLightActive!.value = ridingLive && this.sprintLeft > 0 ? 1 : 0;
+        }
+        if (this.pFirstLightSeq != null) {
+            this.pFirstLightSeq!.value = this.firstLightSeq;
+        }
+        if (this.pFirstLightLeft != null) {
+            this.pFirstLightLeft!.value = ridingLive ? Math.max(0, this.sprintLeft) : 0;
+        }
+        if (this.pWorldWoken != null) {
+            this.pWorldWoken!.value = wokenPct;
+        }
+        if (this.pMusiciansAwake != null) {
+            this.pMusiciansAwake!.value = this.awakeCount();
+        }
+        if (this.pDawnGrade != null) {
+            this.pDawnGrade!.value = grade;
+        }
+        if (this.pDuskRelapse != null) {
+            this.pDuskRelapse!.value = Math.min(1, this.duskRelapse * 2);
+        }
+        if (this.pWaveAt != null) {
+            this.pWaveAt!.value = ridingLive ? this.waveAt : 0;
+        }
+        if (this.pFirstLightAt != null) {
+            this.pFirstLightAt!.value = this.firstLightSeq > 0 ? this.firstLightAt : 0;
+        }
+        if (this.pPhraseAt != null) {
+            this.pPhraseAt!.value = this.phraseAt;
+        }
+        if (this.pWakeSeq != null) {
+            this.pWakeSeq!.value = this.wakeSeq;
+        }
+        if (this.pWakeAt != null) {
+            this.pWakeAt!.value = this.wakeAt;
+        }
+        if (this.pWakeWho != null) {
+            this.pWakeWho!.value = this.wakeWho;
         }
         if (this.pMedals != null) {
             this.pMedals!.value = this.medals;
@@ -2585,10 +2879,24 @@ export class GameCore extends Layout {
         let flowTarget = this.flowStreak >= 24 ? 1.0 : 0.0;
         this.flowValue += (flowTarget - this.flowValue) * Math.min(1, seconds * (flowTarget > 0.5 ? 0.8 : 4.0));
         dawnTarget += this.flowValue * 0.10;
+        // First Light and Bells Resonance push the sunrise; a recent broken
+        // phrase or miss dims it briefly, then the warmth recovers.
+        if (this.sprintLeft > 0) {
+            dawnTarget += 0.14;
+        }
+        if (this.resonanceActive()) {
+            dawnTarget += 0.03;
+        }
+        dawnTarget -= this.duskRelapse * 0.35;
+        if (dawnTarget < 0) {
+            dawnTarget = 0;
+        }
         if (dawnTarget > 1.0) {
             dawnTarget = 1.0;
         }
         this.dawnValue += (dawnTarget - this.dawnValue) * Math.min(1, seconds * 1.5);
+        this.duskRelapse += (0 - this.duskRelapse) * Math.min(1, seconds * 1.4);
+        this.maybeAutoFirstLight();
         // Momentum coasts back toward its floor: the ride slows but never
         // stops. A sprint pins it high while the seconds run out.
         if (this.sprintLeft > 0) {
@@ -2709,6 +3017,11 @@ export class GameCore extends Layout {
             if (this.latest.counting > 0) {
                 return true;
             }
+            // Space is First Light's cast key; it never overlaps a lane key.
+            if (key == KEY_SPACE) {
+                this.activateFirstLight(false);
+                return true;
+            }
             let lane = this.laneForKey(key);
             if (lane >= 0) {
                 this.press(lane);
@@ -2786,6 +3099,20 @@ export class GameCore extends Layout {
         if (this.screen == 4 && this.latest.counting > 0) {
             event.hit();
             return;
+        }
+        // Touch First Light: the top-right HUD shelf where the meter/sigil
+        // lives. Only consumed when a cast is actually ready, so taps there
+        // stay ordinary lane presses at every other moment.
+        if (this.screen == 4 && this.sprintLeft <= 0 && this.sprintCharge >= 1.0) {
+            let w = this.width > 0 ? this.width : 390;
+            // The sigil shelf is deliberately small: outside it, every touch
+            // remains ordinary lane input even while First Light is ready.
+            if (event.position.x >= w - 78
+                && event.position.y >= 8 && event.position.y <= 58) {
+                this.activateFirstLight(false);
+                event.hit();
+                return;
+            }
         }
         if (this.screen == 4 || this.screen == 2) {
             let lanes = this.screen == 2 || this.level < 2 ? 2 : 4;
@@ -2880,6 +3207,10 @@ export class GameCore extends Layout {
         if (this.screen == 4) {
             if (name == "start") {
                 this.pauseRide();
+                return true;
+            }
+            if (name == "south") {
+                this.activateFirstLight(false);
                 return true;
             }
             let lane = this.laneForPad(name!);

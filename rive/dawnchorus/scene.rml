@@ -1388,6 +1388,24 @@
         <ViewModelPropertyNumber name="awake5" id="0:147"/>
         <ViewModelPropertyNumber name="phraseSeq" id="0:148"/>
         <ViewModelPropertyBoolean name="phraseClean" id="0:149"/>
+        <ViewModelPropertyNumber name="cleanPhrases" id="0:4200"/>
+        <ViewModelPropertyNumber name="waveSeq" id="0:4201"/>
+        <ViewModelPropertyNumber name="wavePower" id="0:4202"/>
+        <ViewModelPropertyNumber name="phrasePower" id="0:4203"/>
+        <ViewModelPropertyNumber name="firstLightReady" id="0:4204"/>
+        <ViewModelPropertyNumber name="firstLightActive" id="0:4205"/>
+        <ViewModelPropertyNumber name="firstLightSeq" id="0:4206"/>
+        <ViewModelPropertyNumber name="firstLightLeft" id="0:4207"/>
+        <ViewModelPropertyNumber name="worldWoken" id="0:4208"/>
+        <ViewModelPropertyNumber name="musiciansAwake" id="0:4209"/>
+        <ViewModelPropertyNumber name="dawnGrade" id="0:4210"/>
+        <ViewModelPropertyNumber name="duskRelapse" id="0:4222"/>
+        <ViewModelPropertyNumber name="waveAt" id="0:4223"/>
+        <ViewModelPropertyNumber name="firstLightAt" id="0:4224"/>
+        <ViewModelPropertyNumber name="phraseAt" id="0:4225"/>
+        <ViewModelPropertyNumber name="wakeSeq" id="0:4226"/>
+        <ViewModelPropertyNumber name="wakeAt" id="0:4227"/>
+        <ViewModelPropertyNumber name="wakeWho" id="0:4228"/>
         <ViewModelPropertyBoolean name="started" id="0:150"/>
         <ViewModelPropertyBoolean name="finished" id="0:151"/>
         <ViewModelPropertyBoolean name="paused" id="0:152"/>
@@ -1447,6 +1465,17 @@
         <ViewModelPropertyNumber name="groove" id="0:240"/>
         <ViewModelPropertyString name="timing" id="0:242"/>
         <ViewModelPropertyNumber name="practiceStep" id="0:950"/>
+        <ViewModelPropertyNumber name="waveSeq" id="0:9100"/>
+        <ViewModelPropertyNumber name="wavePower" id="0:9101"/>
+        <ViewModelPropertyNumber name="phrasePower" id="0:9102"/>
+        <ViewModelPropertyNumber name="firstLightReady" id="0:9103"/>
+        <ViewModelPropertyNumber name="firstLightActive" id="0:9104"/>
+        <ViewModelPropertyNumber name="firstLightSeq" id="0:9105"/>
+        <ViewModelPropertyNumber name="firstLightLeft" id="0:9106"/>
+        <ViewModelPropertyNumber name="cleanPhrases" id="0:9107"/>
+        <ViewModelPropertyNumber name="worldWoken" id="0:9108"/>
+        <ViewModelPropertyNumber name="musiciansAwake" id="0:9109"/>
+        <ViewModelPropertyNumber name="dawnGrade" id="0:9110"/>
     <ViewModelPropertyNumber name="forceFallback" id="0:4101"/>
         <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
@@ -1481,6 +1510,24 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:147" id="0:187"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:148" id="0:188"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:149" id="0:189"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4200" id="0:4211"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4201" id="0:4212"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4202" id="0:4213"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4203" id="0:4214"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4204" id="0:4215"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4205" id="0:4216"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4206" id="0:4217"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4207" id="0:4218"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4208" id="0:4219"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4209" id="0:4220"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4210" id="0:4221"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4222" id="0:4229"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4223" id="0:4230"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4224" id="0:4231"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4225" id="0:4232"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4226" id="0:4233"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4227" id="0:4234"/>
+            <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:4228" id="0:4235"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:150" id="0:190"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:151" id="0:191"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:152" id="0:192"/>
@@ -1544,6 +1591,17 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:311" id="0:313"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:279" id="0:281"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:950" id="0:951"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9100" id="0:9200"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9101" id="0:9201"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9102" id="0:9202"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9103" id="0:9203"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9104" id="0:9204"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9105" id="0:9205"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9106" id="0:9206"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9107" id="0:9207"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9108" id="0:9208"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9109" id="0:9209"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9110" id="0:9210"/>
         </ViewModelInstance>
     </ViewModel>
 
