@@ -10,7 +10,7 @@ realm:
   title: "SpinChain - Dawn Chorus"
   category: game
   description: "The sun has forgotten how to rise. Tap the glass harps as notes reach the rings. Play the melody, weave it into your scarf and wake the sky whale across five rides."
-  controls: [keyboard, gamepad, touch]
+  controls: [keyboard, touch]
   cover: art/cover/cover.png
 exclude:
   - tools

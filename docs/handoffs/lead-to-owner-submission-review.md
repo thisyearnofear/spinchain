@@ -3,9 +3,9 @@
 **For the owner to review before posting.** Nothing here has been posted to
 Contra or social.
 
-> **Rebuild pack ready (2027-01-01, commits `bbafeb7` → `8c6e4bc` → `8aeb790` → P4):**
-> The local/Daytona source is now **13.3 MB** (`13,287,090` bytes, **−8.6 MB**
-> vs live Sunweaver) and upgrades the world to instanced **Blender 3.4.1** 3D
+> **Rebuild pack ready (2027-01-01, commits `bbafeb7` → `8c6e4bc` → `8aeb790` → `b54807a` (P4) → `4a59113` (Cloud Kingdom vapour) → `912a71d` (cover refresh)):**
+> The local/Daytona source is now **13.3 MB** (`13,292,013` bytes at `912a71d`,
+> **−8.6 MB** vs live Sunweaver) and upgrades the world to instanced **Blender 3.4.1** 3D
 > biome kits (**Cloud Kingdom**, **Neon / Tron City**, **Garden**), a sculpted
 > 3D constellation sky whale, an analytical 2-bone IK Keeper cyclist
 > (`keeper.cwm`, 129.6 KB replacing the 2.86 MB Meshy rider), and a real
@@ -20,7 +20,7 @@ Contra or social.
 | Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 *(currently serves Sunweaver; P4 rebuild ready to publish)* |
 | Title id | `dawn-chorus-yjpg99` (`rive.yaml` → `realm.titleId`) |
 | Status | **source ready / pending publish** — re-auth `rive login` on Daytona, then publish |
-| Build size | **13.3 MB** (`13,287,090` bytes verified locally/Daytona — down from 21.9 MB Sunweaver via IK `keeper.cwm` + 64k/56k audio) |
+| Build size | **13.3 MB** (`13,292,013` bytes verified locally at `912a71d`; `13,287,090` at P4 `b54807a` — down from 21.9 MB Sunweaver via IK `keeper.cwm` + 64k/56k audio) |
 | Category / controls | game · keyboard, gamepad *(verify or drop)*, touch |
 | Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024 — hand-drawn wordmark over Cloud Kingdom bell arches, sculpted 3D sky whale, IK Keeper cyclist, and bell-sun) |
 | Showcase film | `rive/dawnchorus/build/rebuild-p4/dawn-chorus-showcase.mp4` (32 s · 390×844 · 30 fps · H.264 + AAC, headless Daytona capture across Cloud → Neon → Garden with live audio engine — **replace/supplement with real-device capture after publishing**) |
@@ -237,9 +237,9 @@ caveats in §6 still stand before anything goes public.
 - [ ] **Device pass on the live title** (iOS Safari + Android Chrome, sound on;
       `docs/handoffs/lead-to-owner-device-pass.md`). Nothing about touch
       Virtuoso, chords or sound is device-proven yet — the video is headless.
-- [ ] **Gamepad claim:** `rive.yaml` lists `gamepad` in `realm.controls` and it
-      has never been device-tested. Either test it in the device pass or drop it
-      (that needs one `--publish=realm --controls=keyboard,touch` update).
+- [x] **Gamepad claim:** dropped from `rive.yaml` `realm.controls` (never
+      device-tested) — now `keyboard, touch`; republish to update the live
+      listing if it already shipped with `gamepad`.
 - [ ] **ElevenLabs licence** (`docs/RIVE-REALM.md` §9a): stems were generated
       with Eleven Music; commercial-use terms for a royalty-earning Realm title
       are not documented. Check before promoting the title commercially.
