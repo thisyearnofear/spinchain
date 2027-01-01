@@ -16,6 +16,7 @@
             <DataBindContext sourcePathIds="0:100-0:264" propertyKey="13" id="0:8917"/>
             <DataBindContext sourcePathIds="0:100-0:265" propertyKey="14" id="0:8918"/>
             <Node x="-110" y="0" name="Medal1" id="0:8142">
+                <DataBindContext sourcePathIds="0:100-0:10037" propertyKey="15" id="0:10740"/>
                 <DataBindContext sourcePathIds="0:100-0:10014" propertyKey="16" id="0:10710"/>
                 <DataBindContext sourcePathIds="0:100-0:10015" propertyKey="17" id="0:10711"/>
                 <DataBindContext sourcePathIds="0:100-0:248" propertyKey="18" id="0:8912"/>
@@ -83,6 +84,7 @@
                 </Shape>
             </Node>
             <Node x="0" y="0" name="Medal2" id="0:8093">
+                <DataBindContext sourcePathIds="0:100-0:10038" propertyKey="15" id="0:10741"/>
                 <DataBindContext sourcePathIds="0:100-0:10016" propertyKey="16" id="0:10712"/>
                 <DataBindContext sourcePathIds="0:100-0:10017" propertyKey="17" id="0:10713"/>
                 <DataBindContext sourcePathIds="0:100-0:249" propertyKey="18" id="0:8911"/>
@@ -151,6 +153,7 @@
                 </Shape>
             </Node>
             <Node x="110" y="0" name="Medal3" id="0:8000">
+                <DataBindContext sourcePathIds="0:100-0:10039" propertyKey="15" id="0:10742"/>
                 <DataBindContext sourcePathIds="0:100-0:10018" propertyKey="16" id="0:10714"/>
                 <DataBindContext sourcePathIds="0:100-0:10019" propertyKey="17" id="0:10715"/>
                 <DataBindContext sourcePathIds="0:100-0:250" propertyKey="18" id="0:8910"/>
@@ -1661,6 +1664,25 @@
                         </Fill>
                     </Shape>
                 </Node>
+                <Node x="0" y="0" name="SigilPointer" id="0:10520">
+                    <Shape x="0" y="-28.6" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="2.3" height="2.3" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFB079" name="Color"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="0" y="-28.6" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <StraightVertex x="0" y="-3.2"/>
+                            <StraightVertex x="2.2" y="-1.90735e-06"/>
+                            <StraightVertex x="0" y="3.2"/>
+                            <StraightVertex x="-2.2" y="-1.90735e-06"/>
+                        </PointsPath>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFE8C6" name="Color"/>
+                        </Fill>
+                    </Shape>
+                </Node>
                 <Node x="0" y="0" rotation="0.000000" opacity="0" name="Ray1" id="0:10400">
                     <DataBindContext sourcePathIds="0:100-0:10029" propertyKey="18" id="0:10430"/>
                     <Shape x="0" y="-18.1" opacity="0.5" name="path">
@@ -1860,6 +1882,141 @@
                         <Fill name="Fill">
                             <SolidColor colorValue="FFFFB079" name="Color"/>
                         </Fill>
+                    </Shape>
+                </Node>
+                <Node x="0" y="0" opacity="0" name="BoilRing1" id="0:10521">
+                    <DataBindContext sourcePathIds="0:100-0:10040" propertyKey="18" id="0:10731"/>
+                    <Shape x="-0.36649" y="-0.38299" opacity="0.8" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicMirroredVertex x="23.9165" y="-5.28101" rotation="1.36318" distance="3.70967"/>
+                            <CubicMirroredVertex x="24.0165" y="5.65699" rotation="1.75914" distance="3.72793"/>
+                            <CubicMirroredVertex x="19.4935" y="15.601" rotation="2.23395" distance="3.76539"/>
+                            <CubicMirroredVertex x="10.8715" y="22.311" rotation="2.72787" distance="3.74606"/>
+                            <CubicMirroredVertex x="0.14249" y="24.628" rotation="3.13103" distance="3.72287"/>
+                            <CubicMirroredVertex x="-10.5185" y="22.301" rotation="-2.70219" distance="3.73921"/>
+                            <CubicMirroredVertex x="-19.1005" y="15.52" rotation="-2.24401" distance="3.74766"/>
+                            <CubicMirroredVertex x="-23.9015" y="5.64399" rotation="-1.8032" distance="3.75426"/>
+                            <CubicMirroredVertex x="-23.7585" y="-5.24801" rotation="-1.3107" distance="3.73289"/>
+                            <CubicMirroredVertex x="-18.8535" y="-14.994" rotation="-0.896478" distance="3.69976"/>
+                            <CubicMirroredVertex x="-10.4495" y="-21.995" rotation="-0.495124" distance="3.74205"/>
+                            <CubicMirroredVertex x="0.14849" y="-24.629" rotation="0.00565474" distance="3.77273"/>
+                            <CubicMirroredVertex x="10.8465" y="-22.079" rotation="0.463409" distance="3.7554"/>
+                            <CubicMirroredVertex x="19.3275" y="-15.144" rotation="0.908829" distance="3.73317"/>
+                        </PointsPath>
+                        <Stroke thickness="0.95" cap="round" name="Stroke">
+                            <SolidColor colorValue="FFE8B96A" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="0.44706" y="0.0919628" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicMirroredVertex x="26.9259" y="-6.16996" rotation="1.35706" distance="4.23981"/>
+                            <CubicMirroredVertex x="26.6629" y="6.13404" rotation="1.82949" distance="4.19836"/>
+                            <CubicMirroredVertex x="21.1099" y="17.045" rotation="2.25612" distance="4.15216"/>
+                            <CubicMirroredVertex x="11.5419" y="24.43" rotation="2.71434" distance="4.12186"/>
+                            <CubicMirroredVertex x="-0.31706" y="27.352" rotation="3.0839" distance="4.16226"/>
+                            <CubicMirroredVertex x="-12.3471" y="25.107" rotation="-2.71926" distance="4.23694"/>
+                            <CubicMirroredVertex x="-21.7671" y="17.33" rotation="-2.18195" distance="4.20927"/>
+                            <CubicMirroredVertex x="-26.8021" y="6.10204" rotation="-1.79967" distance="4.14612"/>
+                            <CubicMirroredVertex x="-26.9281" y="-6.07296" rotation="-1.36358" distance="4.16715"/>
+                            <CubicMirroredVertex x="-21.7161" y="-17.08" rotation="-0.894336" distance="4.17974"/>
+                            <CubicMirroredVertex x="-12.1731" y="-24.809" rotation="-0.468124" distance="4.1961"/>
+                            <CubicMirroredVertex x="-0.29906" y="-27.371" rotation="0.0443939" distance="4.17611"/>
+                            <CubicMirroredVertex x="11.5049" y="-24.361" rotation="0.457642" distance="4.1207"/>
+                            <CubicMirroredVertex x="21.3129" y="-17.008" rotation="0.825772" distance="4.19279"/>
+                        </PointsPath>
+                        <Stroke thickness="2.5" cap="round" name="Stroke">
+                            <SolidColor colorValue="FF4A2440" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node x="0" y="0" opacity="0" name="BoilRing2" id="0:10522">
+                    <DataBindContext sourcePathIds="0:100-0:10041" propertyKey="18" id="0:10732"/>
+                    <Shape x="0.152259" y="-0.143677" opacity="0.8" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicMirroredVertex x="23.7627" y="-5.41832" rotation="1.30804" distance="3.74728"/>
+                            <CubicMirroredVertex x="23.8547" y="5.48268" rotation="1.81573" distance="3.76092"/>
+                            <CubicMirroredVertex x="18.9177" y="15.2577" rotation="2.26334" distance="3.72648"/>
+                            <CubicMirroredVertex x="10.3627" y="22.0937" rotation="2.67155" distance="3.72835"/>
+                            <CubicMirroredVertex x="-0.242259" y="24.6277" rotation="3.14159" distance="3.746"/>
+                            <CubicMirroredVertex x="-10.9593" y="22.2357" rotation="-2.7028" distance="3.75507"/>
+                            <CubicMirroredVertex x="-19.5193" y="15.4017" rotation="-2.23295" distance="3.75399"/>
+                            <CubicMirroredVertex x="-24.0123" y="5.48568" rotation="-1.75672" distance="3.71468"/>
+                            <CubicMirroredVertex x="-23.9683" y="-5.44432" rotation="-1.3764" distance="3.70648"/>
+                            <CubicMirroredVertex x="-19.5153" y="-15.4093" rotation="-0.92765" distance="3.75733"/>
+                            <CubicMirroredVertex x="-11.0033" y="-22.2883" rotation="-0.432383" distance="3.76738"/>
+                            <CubicMirroredVertex x="-0.248259" y="-24.6273" rotation="0.00515722" distance="3.74872"/>
+                            <CubicMirroredVertex x="10.3587" y="-22.0653" rotation="0.469966" distance="3.72745"/>
+                            <CubicMirroredVertex x="18.8237" y="-15.1903" rotation="0.89527" distance="3.71017"/>
+                        </PointsPath>
+                        <Stroke thickness="0.95" cap="round" name="Stroke">
+                            <SolidColor colorValue="FFE8B96A" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="-0.0765181" y="0.0764065" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicMirroredVertex x="26.8135" y="-6.31041" rotation="1.35779" distance="4.17229"/>
+                            <CubicMirroredVertex x="26.5625" y="5.80159" rotation="1.82755" distance="4.13212"/>
+                            <CubicMirroredVertex x="21.2925" y="16.7776" rotation="2.20917" distance="4.13499"/>
+                            <CubicMirroredVertex x="12.0405" y="24.7906" rotation="2.64204" distance="4.21965"/>
+                            <CubicMirroredVertex x="0.164518" y="27.4966" rotation="-3.09022" distance="4.21957"/>
+                            <CubicMirroredVertex x="-11.7325" y="24.3976" rotation="-2.68017" distance="4.15224"/>
+                            <CubicMirroredVertex x="-21.3375" y="16.8446" rotation="-2.27102" distance="4.16724"/>
+                            <CubicMirroredVertex x="-26.7215" y="5.93559" rotation="-1.78853" distance="4.18481"/>
+                            <CubicMirroredVertex x="-26.7925" y="-6.35741" rotation="-1.36524" distance="4.19702"/>
+                            <CubicMirroredVertex x="-21.4345" y="-17.2994" rotation="-0.865107" distance="4.18569"/>
+                            <CubicMirroredVertex x="-11.6995" y="-24.5564" rotation="-0.412327" distance="4.12069"/>
+                            <CubicMirroredVertex x="0.188518" y="-27.4674" rotation="-0.0694462" distance="4.16003"/>
+                            <CubicMirroredVertex x="12.1875" y="-25.2514" rotation="0.430054" distance="4.23422"/>
+                            <CubicMirroredVertex x="21.7255" y="-17.5144" rotation="0.933614" distance="4.22008"/>
+                        </PointsPath>
+                        <Stroke thickness="2.5" cap="round" name="Stroke">
+                            <SolidColor colorValue="FF4A2440" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node x="0" y="0" opacity="0" name="BoilRing3" id="0:10523">
+                    <DataBindContext sourcePathIds="0:100-0:10042" propertyKey="18" id="0:10733"/>
+                    <Shape x="0.0854683" y="0.215075" opacity="0.8" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicMirroredVertex x="24.0755" y="-5.65908" rotation="1.38209" distance="3.74583"/>
+                            <CubicMirroredVertex x="23.9185" y="5.30292" rotation="1.78972" distance="3.71739"/>
+                            <CubicMirroredVertex x="19.2845" y="15.1829" rotation="2.22804" distance="3.73635"/>
+                            <CubicMirroredVertex x="10.7955" y="22.0699" rotation="2.69122" distance="3.75066"/>
+                            <CubicMirroredVertex x="0.0875317" y="24.5849" rotation="3.1299" distance="3.76292"/>
+                            <CubicMirroredVertex x="-10.5285" y="22.0379" rotation="-2.65756" distance="3.74485"/>
+                            <CubicMirroredVertex x="-18.8825" y="15.0279" rotation="-2.22645" distance="3.69814"/>
+                            <CubicMirroredVertex x="-23.7515" y="5.24492" rotation="-1.84005" distance="3.72418"/>
+                            <CubicMirroredVertex x="-24.0125" y="-5.65208" rotation="-1.35207" distance="3.76367"/>
+                            <CubicMirroredVertex x="-19.2225" y="-15.5331" rotation="-0.886389" distance="3.75928"/>
+                            <CubicMirroredVertex x="-10.5815" y="-22.3051" rotation="-0.442145" distance="3.74404"/>
+                            <CubicMirroredVertex x="0.0735317" y="-24.5801" rotation="0.0229431" distance="3.71965"/>
+                            <CubicMirroredVertex x="10.7445" y="-22.1621" rotation="0.422315" distance="3.7231"/>
+                            <CubicMirroredVertex x="19.4305" y="-15.5251" rotation="0.88035" distance="3.75894"/>
+                        </PointsPath>
+                        <Stroke thickness="0.95" cap="round" name="Stroke">
+                            <SolidColor colorValue="FFE8B96A" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                    <Shape x="-0.319321" y="-0.444888" name="path">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicMirroredVertex x="26.5243" y="-5.79011" rotation="1.33966" distance="4.12366"/>
+                            <CubicMirroredVertex x="26.9273" y="6.44489" rotation="1.73268" distance="4.19822"/>
+                            <CubicMirroredVertex x="21.8043" y="17.4769" rotation="2.27692" distance="4.22054"/>
+                            <CubicMirroredVertex x="11.9943" y="24.8239" rotation="2.72384" distance="4.15899"/>
+                            <CubicMirroredVertex x="0.0553207" y="27.5599" rotation="3.10874" distance="4.16091"/>
+                            <CubicMirroredVertex x="-11.8377" y="25.0289" rotation="-2.69097" distance="4.18806"/>
+                            <CubicMirroredVertex x="-21.4947" y="17.4249" rotation="-2.25885" distance="4.2003"/>
+                            <CubicMirroredVertex x="-26.7937" y="6.39389" rotation="-1.77837" distance="4.1988"/>
+                            <CubicMirroredVertex x="-26.3627" y="-5.72611" rotation="-1.28827" distance="4.13459"/>
+                            <CubicMirroredVertex x="-21.0257" y="-16.7101" rotation="-0.948594" distance="4.12587"/>
+                            <CubicMirroredVertex x="-11.8517" y="-24.7451" rotation="-0.495108" distance="4.21782"/>
+                            <CubicMirroredVertex x="0.0593207" y="-27.5631" rotation="0.0296304" distance="4.23052"/>
+                            <CubicMirroredVertex x="12.0373" y="-24.5881" rotation="0.459379" distance="4.19043"/>
+                            <CubicMirroredVertex x="21.3893" y="-16.8061" rotation="0.930925" distance="4.15123"/>
+                        </PointsPath>
+                        <Stroke thickness="2.5" cap="round" name="Stroke">
+                            <SolidColor colorValue="FF4A2440" name="Color"/>
+                        </Stroke>
                     </Shape>
                 </Node>
                 <Node x="0" y="0" name="SigilBase" id="0:10301">
@@ -2399,6 +2556,12 @@
         <ViewModelPropertyNumber name="artSigilRay6" id="0:10034"/>
         <ViewModelPropertyNumber name="artSigilRay7" id="0:10035"/>
         <ViewModelPropertyNumber name="artSigilRay8" id="0:10036"/>
+        <ViewModelPropertyNumber name="artMedal1Rot" id="0:10037"/>
+        <ViewModelPropertyNumber name="artMedal2Rot" id="0:10038"/>
+        <ViewModelPropertyNumber name="artMedal3Rot" id="0:10039"/>
+        <ViewModelPropertyNumber name="artSigilBoil1" id="0:10040"/>
+        <ViewModelPropertyNumber name="artSigilBoil2" id="0:10041"/>
+        <ViewModelPropertyNumber name="artSigilBoil3" id="0:10042"/>
         <ViewModelPropertyNumber name="groove" id="0:240"/>
         <ViewModelPropertyString name="timing" id="0:242"/>
         <ViewModelPropertyNumber name="practiceStep" id="0:950"/>
@@ -2554,6 +2717,12 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10034" id="0:10134"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10035" id="0:10135"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10036" id="0:10136"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10037" id="0:10137"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10038" id="0:10138"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10039" id="0:10139"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10040" id="0:10140"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10041" id="0:10141"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:10042" id="0:10142"/>
         </ViewModelInstance>
     </ViewModel>
 

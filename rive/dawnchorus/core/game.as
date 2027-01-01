@@ -398,6 +398,9 @@ export class GameCore extends Layout {
     pArtMedal2SY: PropertyNumber? = null;
     pArtMedal3SX: PropertyNumber? = null;
     pArtMedal3SY: PropertyNumber? = null;
+    pArtMedal1Rot: PropertyNumber? = null;
+    pArtMedal2Rot: PropertyNumber? = null;
+    pArtMedal3Rot: PropertyNumber? = null;
     pArtSigil: PropertyNumber? = null;
     pArtSigilX: PropertyNumber? = null;
     pArtSigilY: PropertyNumber? = null;
@@ -407,6 +410,9 @@ export class GameCore extends Layout {
     pArtSigilReady: PropertyNumber? = null;
     pArtSigilActive: PropertyNumber? = null;
     pArtSigilRelapse: PropertyNumber? = null;
+    pArtSigilBoil1: PropertyNumber? = null;
+    pArtSigilBoil2: PropertyNumber? = null;
+    pArtSigilBoil3: PropertyNumber? = null;
     pArtSigilRay: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(8);
     pArtMedals: PropertyNumber? = null;
     pArtMedalsX: PropertyNumber? = null;
@@ -506,6 +512,9 @@ export class GameCore extends Layout {
             this.pArtMedal2SY = vm.getNumber("artMedal2SY");
             this.pArtMedal3SX = vm.getNumber("artMedal3SX");
             this.pArtMedal3SY = vm.getNumber("artMedal3SY");
+            this.pArtMedal1Rot = vm.getNumber("artMedal1Rot");
+            this.pArtMedal2Rot = vm.getNumber("artMedal2Rot");
+            this.pArtMedal3Rot = vm.getNumber("artMedal3Rot");
             this.pArtSigil = vm.getNumber("artSigil");
             this.pArtSigilX = vm.getNumber("artSigilX");
             this.pArtSigilY = vm.getNumber("artSigilY");
@@ -515,6 +524,9 @@ export class GameCore extends Layout {
             this.pArtSigilReady = vm.getNumber("artSigilReady");
             this.pArtSigilActive = vm.getNumber("artSigilActive");
             this.pArtSigilRelapse = vm.getNumber("artSigilRelapse");
+            this.pArtSigilBoil1 = vm.getNumber("artSigilBoil1");
+            this.pArtSigilBoil2 = vm.getNumber("artSigilBoil2");
+            this.pArtSigilBoil3 = vm.getNumber("artSigilBoil3");
             let rayNames = ["artSigilRay1", "artSigilRay2", "artSigilRay3", "artSigilRay4",
                 "artSigilRay5", "artSigilRay6", "artSigilRay7", "artSigilRay8"];
             for (let i = 0; i < 8; i++) {
@@ -2457,20 +2469,34 @@ export class GameCore extends Layout {
             : 1;
     }
 
-    // Scale of a results medallion after its strike time: quick pop past 1,
-    // then a soft cubic settle. Used by the ArtMedals vector icons.
+    // Scale of a results medallion after its strike time: sampled spring
+    // 0.78 -> 1.08 -> 0.97 -> 1.00 over ~0.4 s, then a soft cubic settle.
+    // Used by the ArtMedals vector icons.
     medalSettle(age: f64): f64 {
         if (age <= 0) {
-            return 0.55;
+            return 0.78;
         }
-        if (age < 0.16) {
-            let k = age / 0.16;
+        if (age < 0.12) {
+            let k = age / 0.12;
             let e = 1 - (1 - k) * (1 - k);
-            return 0.55 + 0.59 * e;
+            return 0.78 + 0.30 * e;
         }
-        let k = Math.min(1, (age - 0.16) / 0.26);
+        if (age < 0.24) {
+            let k = (age - 0.12) / 0.12;
+            let e = k * k * (3 - 2 * k);
+            return 1.08 - 0.11 * e;
+        }
+        let k = Math.min(1, (age - 0.24) / 0.16);
         let e = 1 - (1 - k) * (1 - k) * (1 - k);
-        return 1.14 - 0.14 * e;
+        return 0.97 + 0.03 * e;
+    }
+
+    // Tiny rotational correction for the same medallion pop; settles to 0.
+    medalTilt(age: f64): f64 {
+        if (age <= 0) {
+            return 0;
+        }
+        return 0.06 * Math.exp(-age * 16.0) * Math.sin(age * 34.0);
     }
 
     publish(): void {
@@ -2805,6 +2831,18 @@ export class GameCore extends Layout {
         if (this.pArtMedal3SY != null) {
             this.pArtMedal3SY!.value = m3s;
         }
+        let m1r = this.medalTilt(resultsT - 0.15);
+        let m2r = this.medalTilt(resultsT - 0.45);
+        let m3r = this.medalTilt(resultsT - 0.75);
+        if (this.pArtMedal1Rot != null) {
+            this.pArtMedal1Rot!.value = m1r;
+        }
+        if (this.pArtMedal2Rot != null) {
+            this.pArtMedal2Rot!.value = m2r;
+        }
+        if (this.pArtMedal3Rot != null) {
+            this.pArtMedal3Rot!.value = m3r;
+        }
         // Dawn Sigil: the artboard vector rune replaces the script geometry;
         // layers bound to READY / ACTIVE / relapse springs and eight charge
         // petals driven by sprintCharge. Same top-right shelf as the touch
@@ -2851,6 +2889,22 @@ export class GameCore extends Layout {
         }
         if (this.pArtSigilRelapse != null) {
             this.pArtSigilRelapse!.value = sigilRelapseAmt;
+        }
+        // Boiling ink edge: three nearly identical ring variants step on twos
+        // at ~12 fps (hold-style, no blending); the centre and charge stay
+        // stable/readable. Pattern avoids an obvious 1-2-3 cycle.
+        let boilPattern = [0, 1, 2, 1, 2, 0, 2, 0, 1, 0, 2, 1];
+        let boilStep = <i32>Math.floor(this.runClock * 12.0);
+        let boil = this.screen == 4 || this.screen == 5
+            ? boilPattern[boilStep % 12] : -1;
+        if (this.pArtSigilBoil1 != null) {
+            this.pArtSigilBoil1!.value = boil == 0 ? 1 : 0;
+        }
+        if (this.pArtSigilBoil2 != null) {
+            this.pArtSigilBoil2!.value = boil == 1 ? 1 : 0;
+        }
+        if (this.pArtSigilBoil3 != null) {
+            this.pArtSigilBoil3!.value = boil == 2 ? 1 : 0;
         }
         for (let i = 0; i < 8; i++) {
             if (this.pArtSigilRay[i] != null) {

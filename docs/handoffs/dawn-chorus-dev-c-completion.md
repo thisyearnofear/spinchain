@@ -27,13 +27,18 @@ submission; this pass improves the visual result without overclaiming.
   glass bed, etched rings, eight petal rays, bell centre and beads.
 - Layers: `SigilBase` (asleep), eight independently lit `Ray1..8` charge
   petals, `SigilCore` (bright bell/sun), `SigilReady` (warm ring + outward
-  ticks), `SigilActive` (bright halo ring + long interleaved rays), and
-  `SigilRelapse` (cool blue overlay, cracks, drooping drops).
+  ticks), `SigilActive` (bright halo ring + long interleaved rays),
+  `SigilRelapse` (cool blue overlay, cracks, drooping drops), a fixed
+  `SigilPointer` dawn needle at the top of the dial, and three nearly
+  identical `BoilRing1..3` ink-edge variants.
 - State motion in `core/game.as`:
   - charge petals fill one by one from `sprintCharge`;
   - READY and ACTIVE use underdamped springs with a mild overshoot/pulse;
   - relapse ramps with `duskRelapse`, cools/dims the warm layers and shows the
-    blue overlay; pause holds the springs; title/routes/results hide it.
+    blue overlay; pause holds the springs; title/routes/results hide it;
+  - the three outer-ring variants step on twos at ~12 fps via a hold-style
+    non-repeating 12-step pattern (`boilPattern` from `runClock`), so only the
+    ink edge boils while the centre and charge value stay stable.
 - The old script-drawn `drawFirstLightSigil` in `ui/ui.as` was removed so the
   vector art is the only sigil; the touch target and `FIRST LIGHT READY`
   text contract are unchanged.
@@ -63,9 +68,11 @@ submission; this pass improves the visual result without overclaiming.
 
 - `TitleIntro` keyframes in `scene.rml` now overshoot slightly then settle:
   lettering y/scale, the sun-over-O rise/scale and the gold tail sweep.
-- Results medallions in `scene.rml` are bound to new per-medal scale
-  properties; `core/game.as` publishes a quick pop to 1.14 then cubic settle
-  to 1.0 at each medal's strike time (0.15 / 0.45 / 0.75 s).
+- Results medallions in `scene.rml` are bound to new per-medal scale and
+  rotation properties; `core/game.as` publishes a sampled spring
+  0.78 → 1.08 → 0.97 → 1.00 over ~0.4 s with a tiny damped rotational
+  correction (`medalTilt`, settling to 0) at each medal's strike time
+  (0.15 / 0.45 / 0.75 s).
 - The note board, strike line, pads and timing feedback are untouched.
 
 ### 4. Bird companion beat
@@ -121,11 +128,14 @@ Results observed at the end of this pass:
 - `recovery`: relapse peak and recovery checks pass, SUNRISE results.
 - `clean`, `landscape`, `wide`: pass.
 - `tools/dev-c-capture.mjs --check routes`: passes (title, sigil idle/casting/
-  ready, results, unlocked route 4/5 cards, landscape).
+  ready, results, unlocked route 4/5 cards, landscape), and asserts exactly one
+  boil-ring variant is visible on ride frames (zero on routes) plus the
+  medallion scales/rotations settle to 1 / 0.
 - Visual inspection: sigil asleep/charging/READY/ACTIVE/relapse distinct at
-  phone size; Highwater and First Sun frames/motifs match the first-three card
-  style and text stays legible in portrait and landscape; title reveal settles
-  with a small overshoot; results show the three medallions at settled scale.
+  phone size, with the dawn pointer and irregular ink edge visible; Highwater
+  and First Sun frames/motifs match the first-three card style and text stays
+  legible in portrait and landscape; title reveal settles with a small
+  overshoot; results show the three medallions at settled scale.
 
 ## Boundaries / not done
 
@@ -138,5 +148,8 @@ Results observed at the end of this pass:
   tree with hand-named groups beyond the named groups added here; the SVG
   source generator lived in gitignored `build/dev-c-tools/` and is not a
   shipped asset; the committed art is the editable RML shapes and bindings.
+  In particular, the boiling rings are three agent-drawn vector variants
+  stepped in code, not hand-traced in the Editor, and the medallion spring is
+  sampled in `core/game.as` rather than keyed in the Graph Editor.
 - Trailer/social edit still needs moving clips and the owner's process/
   device footage; these stills are evidence, not the finished film.

@@ -128,6 +128,10 @@ function check(dir) {
   assert.equal(idle.stalls, 0);
   assert.ok(idle.sprintCharge < 0.5, "sigil-idle should be early in the charge");
   assert.ok(idle.artSigil > 0.9, "sigil art should be visible on the ride");
+  const boilSum = (p) => p.artSigilBoil1 + p.artSigilBoil2 + p.artSigilBoil3;
+  assert.equal(boilSum(idle), 1, "exactly one boiling ink-ring variant should show");
+  assert.equal(boilSum(casting), 1, "boil should keep stepping while casting");
+  assert.equal(boilSum(ready), 1, "boil should keep stepping while ready");
 
   assert.equal(casting.screen, "ride");
   assert.equal(casting.firstLightActive, 1);
@@ -142,8 +146,13 @@ function check(dir) {
   assert.equal(results.screen, "results");
   assert.equal(results.medals, 7);
   assert.equal(results.dawnGrade, 3);
+  assert.ok(Math.abs(results.artMedal1SX - 1) < 0.01, "medallion spring should settle at 1");
+  assert.ok(Math.abs(results.artMedal1Rot) < 1e-4, "medallion tilt should settle to 0");
+  assert.ok(Math.abs(results.artMedal2Rot) < 1e-4);
+  assert.ok(Math.abs(results.artMedal3Rot) < 1e-4);
 
   assert.equal(routes.screen, "routes");
+  assert.equal(boilSum(routes), 0, "sigil boil rings should hide off the ride");
   assert.equal(routes.unlocked4, 1, "Highwater should be unlocked after route 3");
   assert.equal(routes.unlocked5, 1, "First Sun should be unlocked after route 4");
   assert.equal(routes.artCards2, 1, "route 4-5 card art layer should be visible");
