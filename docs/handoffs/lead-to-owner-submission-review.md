@@ -3,33 +3,40 @@
 **For the owner to review before posting.** Nothing here has been posted to
 Contra or social.
 
-> Sunweaver is the live listing (published 2026-12-26 02:40 UTC). Review
-> media for this release: `build/sunweaver/rc/sunweaver.mp4` (61.67 s story
-> cut), `dawn-chorus-review.mp4` (90 s continuous), `art/cover/cover.png`.
-> The films in `build/sunweaver/rc/` show this release's source in Daytona,
-> not device footage: scripted input and processor audio, no voiceover, no
-> newly hand-keyed animation. Contra and social remain drafts.
+> **Rebuild pack ready (2027-01-01, commits `bbafeb7` → `8c6e4bc` → `8aeb790` → P4):**
+> The local/Daytona source is now **13.3 MB** (`13,287,090` bytes, **−8.6 MB**
+> vs live Sunweaver) and upgrades the world to instanced **Blender 3.4.1** 3D
+> biome kits (**Cloud Kingdom**, **Neon / Tron City**, **Garden**), a sculpted
+> 3D constellation sky whale, an analytical 2-bone IK Keeper cyclist
+> (`keeper.cwm`, 129.6 KB replacing the 2.86 MB Meshy rider), and a real
+> multi-state Rive State Machine (`TitleIntro` → `TitleBreathe` ↔ `Playing`).
+> **Not yet published to Realm** — live URL still serves Sunweaver until you
+> refresh `rive login` on Daytona and approve a publish.
 
 ## 1. The thing being submitted
 
 | | |
 |---|---|
-| Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 — **serves Sunweaver** (updated 2026-12-26 02:40 UTC) |
+| Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 *(currently serves Sunweaver; P4 rebuild ready to publish)* |
 | Title id | `dawn-chorus-yjpg99` (`rive.yaml` → `realm.titleId`) |
-| Status | **live** — Sunweaver publish landed; `--list-published=realm` reports `live` (`build/sunweaver/rc/realm-{preflight,publish,status}.log`) |
-| Signed build | **21,451,613 bytes** live (file + description + cover; preflight `--check` measured 21,442,262) |
-| Category / controls | game · keyboard, gamepad, touch |
-| Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024, 1,472,462 bytes — wordmark over the Sunweaver cover: hero cyclist, whale low-left with choir staff, bell-sun right; captured headlessly at `coverShot=1`) |
+| Status | **source ready / pending publish** — re-auth `rive login` on Daytona, then publish |
+| Build size | **13.3 MB** (`13,287,090` bytes verified locally/Daytona — down from 21.9 MB Sunweaver via IK `keeper.cwm` + 64k/56k audio) |
+| Category / controls | game · keyboard, gamepad *(verify or drop)*, touch |
+| Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024 — hand-drawn wordmark over Cloud Kingdom bell arches, sculpted 3D sky whale, IK Keeper cyclist, and bell-sun) |
+| Showcase film | `rive/dawnchorus/build/rebuild-p4/dawn-chorus-showcase.mp4` (32 s · 390×844 · 30 fps · H.264 + AAC, headless Daytona capture across Cloud → Neon → Garden with live audio engine — **replace/supplement with real-device capture after publishing**) |
 | Challenge | Rive Realm Challenge — deadline 1 Jan 2027, 11:59pm PT |
 
-**One-line pitch (draft):** "The sun has forgotten how to rise. Ride the
-cloud road and wake the orchestra that brings back the morning."
+**One-line pitch (draft):** "The sun has forgotten how to rise. Ride across
+Cloud Kingdom, Neon City and Garden sanctuaries, tap the glass harps to play
+the melody, and wake the sky whale."
 
-**What the player gets:** five routes (First Light, Tailwind, Stormbreak, Highwater, First Sun) ×
-three levels (cruise, rhythm, virtuoso); holds with tail bonuses; two-lane
-chords on routes 1–3 (both lanes within 60 ms); four-zone touch play for virtuoso;
-groove that drives the dawn, sky, ring and road speed; a sprint on perfects;
-musicians who wake as you play; results with three hand-drawn medals.
+**What the player gets:** five routes (First Light, Tailwind, Stormbreak,
+Highwater, First Sun) × three levels (cruise, rhythm, virtuoso) across three
+distinct instanced 3D biomes; player-led two-stroke start (blue → gold glass
+harps); holds with tail bonuses; two-lane chords on routes 1–3 (both lanes
+within 60 ms); four-zone touch play for virtuoso; groove driving dawn, sky,
+road reflections and speed; daily ride (90 days), encore, best-run ghost;
+results with three hand-drawn medals.
 
 ## 2. Handwork note (from `PROVENANCE.md` — read this before writing any claim)
 
@@ -40,29 +47,27 @@ Stormbreak — clouds and lightning) and **three medal icons** (pennant, diamond
 sparkle, musical notes). 82 vector shapes in seven top-level groups, drawn on a
 390 × 844 transparent artboard in Rive file `2821712` (workspace
 `dawn-chorus-playtest`), merged into `scene.rml` as the `ArtTitle` / `ArtCards`
-/ `ArtMedals` groups and wired to the view model (opacity, position, card
-scale).
+/ `ArtMedals` groups and wired to the view model.
 
-**Made by agents (not in the editor):**
-everything else on screen — the 3D sky, road, rider, bike and cloud world
-(`world/*.as` + WGSL + baked mesh packs, the rider mesh is Meshy-generated);
-the HUD, board and results layout (`ui/ui.as`, `world/world3d.as`); the songs
-(Eleven Music `music_v2_5` stems + lead/mixes rendered by `tools/render-mix.mjs`
-from text scores); the chart compiler/checker and the daily generator; the
-cover render (a capture of the game with the hand-drawn wordmark on top); the
-project build.
+**Made by agents / code (not in the editor):**
+everything else on screen — the **Blender 3.4.1** procedural CWM2 3D assets
+(`neon-tower`, `neon-gate`, `cloud-arch`, `garden-arch`, `garden-tree`,
+`whale`, and the 8-frame 2-bone IK `keeper` cyclist); the baked instrument
+bicycle (`tools/bake-cycle.mjs`); the GPU instanced renderer and WGSL shaders
+(`world/*.as`, `world/*.wgsl`); the script-authored RML State Machine
+(`TitleIntro` → `TitleBreathe` ↔ `Playing` on `ArtTitle` children); the HUD,
+glass harps and results layout (`ui/ui.as`); the songs (Eleven Music
+`music_v2_5` stems for r1–r3 logged in `music/GENERATIONS.md` + synth mixes
+for r4–r5 via `tools/render-mix.mjs`); the chart compiler/checker and daily
+generator; the cover capture and showcase video.
 
 **Third-party:** Inter (SIL OFL 1.1), `@rive-app/webgl2` 2.57.1 (MIT),
 `coi-serviceworker` 0.1.7 (MIT).
 
-The title screen also shows a small tracked **SPINCHAIN** eyebrow above the
-hand-drawn wordmark — that one line is script-set text, not part of the
-hand-drawn art.
-
-**Say plainly:** the handwork is the wordmark, three route cards and three
-medals. The rider and bike are meshes; the whale and flock are shaders. Do not
-claim hand-keyed animation; the state machine's only animation is an empty 60 s
-`Live` and all motion is scripted.
+**Say plainly:** the hand-drawn Rive Editor art is the wordmark, three route
+cards, and three medals. The State Machine keyframes, 3D biomes, sky whale, and
+IK cyclist were authored via code/scripts and headless Blender. Do not claim
+hand-keyed character animation.
 
 ## 3. Walkthrough video (30 s+ requirement)
 
@@ -185,26 +190,26 @@ meshes, the HUD, the music and the charts — was made by agent streams with
 the Rive CLI.
 
 **Links:**
-- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 (live — the
-  2026-12-25 update serves this build)
-- Walkthrough: attach the final hardware capture after review.
-- Cover: `art/cover/cover.png`
+- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 *(publish the 13.3 MB P4 rebuild first)*
+- Walkthrough: `rive/dawnchorus/build/rebuild-p4/dawn-chorus-showcase.mp4` (add real-device clip after publishing)
+- Cover: `rive/dawnchorus/art/cover/cover.png`
 
 **What to be honest about (if asked):**
-Free-plan Rive splash screen on the title; ~22 MB first load (audio stems +
-fallback mixes); sound required; the handwork list is the wordmark, route cards
-and medals — the whale, flock and sunrise are scripted shader animation, not
-hand-keyed; the walkthrough is a headless autopilot capture, not a human
-performance or a device recording.
+Free-plan Rive splash screen on the title; **13.3 MB** first load (down from
+21.9 MB Sunweaver — full stems + fallback mixes for 5 routes); sound required;
+the hand-drawn Rive Editor art is the wordmark, 3 route cards, and 3 medals —
+the 3D biomes, sky whale, IK Keeper cyclist, and State Machine keyframes are
+script/Blender-authored; the showcase video is a headless autopilot capture,
+not a human performance or device recording.
 
 ## 5. Social post (draft)
 
 **X / Twitter (single post, draft):**
 
-> The sun has forgotten how to rise. Ride the cloud road and wake the
-> orchestra that brings back the morning — SpinChain - Dawn Chorus, a
-> one-minute rhythm ride on Rive Realm. One tap to play; every hit builds the
-> dawn. https://rive.app/realm/posts/dawn-chorus-yjpg99 @rive_app #RiveRealm
+> The sun has forgotten how to rise. Tap the glass harps to play the melody
+> across Cloud Kingdom, Neon City and Garden sanctuaries — SpinChain - Dawn
+> Chorus, a 13 MB multi-biome 3D rhythm game built on Rive's GPU Canvas +
+> instanced Blender assets + State Machine. https://rive.app/realm/posts/dawn-chorus-yjpg99 @rive_app #RiveRealm
 
 **Thread version (optional, three posts):**
 1. The pitch + link (above).
