@@ -2486,6 +2486,17 @@ export class GameCore extends Layout {
             // A level picked on the routes screen reloads the chart without
             // starting audio; ride entry goes through startRide instead.
             this.loadRun();
+        } else if (this.screen == 4 && !this.audioStarted
+            && (this.routeId != this.loadedRoute || this.level != this.loadedLevel)) {
+            // Practice is still pre-audio, so a host/test harness may select
+            // a route or level here without leaving the old chart underneath.
+            // loadRun resets the board for a fresh run; keep the practice gate
+            // itself open so its two teaching strokes still start the song.
+            let practiceStep = board().practice;
+            this.loadRun();
+            if (practiceStep > 0) {
+                board().practice = practiceStep;
+            }
         }
         // Pad ages tick even before audio starts (practice uses them).
         board().age(seconds);
