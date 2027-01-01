@@ -350,6 +350,20 @@ fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel:
             let mf = fract(moteQ) - 0.5;
             field += vec3f(1.0, 0.85, 0.5) * exp(-dot(mf, mf) * 60.0) * 0.5 * smoothstep(0.1, 0.4, t);
         }
+        if (env.c.y < 1.5) {
+            // Cloud Kingdom: reuse the same stable clump/stroke structure as
+            // moving vapour sculpture rather than Garden foliage. Remapping
+            // by luminance keeps the painted depth cues while pulling the
+            // banks into blue shadow, moonlit foam and warm sunlit edges.
+            let lum = max(dot(field, vec3f(0.30, 0.58, 0.12)),
+                          max(field.r, max(field.g, field.b)) * 0.55);
+            var vapour = mix(vec3f(0.045, 0.105, 0.205), vec3f(0.54, 0.71, 0.88),
+                             smoothstep(0.018, 0.32, lum));
+            vapour = mix(vapour, vec3f(0.88, 0.94, 0.96),
+                         smoothstep(0.25, 0.62, lum) * 0.48);
+            vapour += paper * smoothstep(0.40, 0.82, lum) * (0.045 + 0.11 * heat);
+            field = mix(field, vapour, 0.91);
+        }
         water = mix(water, field, fieldMask);
     }
     // Horizon haze ties road and field into one band of air.
