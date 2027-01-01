@@ -33,6 +33,7 @@ struct VOut {
     @location(3) local: vec3f,
     @location(4) vcolor: vec3f,
     @location(5) clipSide: f32,
+    @location(6) variant: f32,
 };
 
 @vertex
@@ -198,6 +199,7 @@ fn vs_mesh(
     let clipY = (viewY / projectionZ) * focal - PITCH;
     let depth01 = clamp(1.0 - exp(-z * 0.018), 0.02, 0.98);
     o.clipSide = clipX;
+    o.variant = instB.w;
     o.pos = vec4f(clipX * meshEnv.g.y, clipY * meshEnv.g.z, depth01, 1.0);
     o.n = normalize(baseNormal);
     o.depth = z;
@@ -391,14 +393,28 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         base = max(i.vcolor, vec3f(0.012, 0.018, 0.044));
         let cyanGlow = smoothstep(0.55, 0.88, base.b) * smoothstep(0.50, 0.85, base.g) * (1.0 - smoothstep(0.25, 0.55, base.r));
         let goldGlow = smoothstep(0.72, 0.96, base.r) * smoothstep(0.48, 0.82, base.g) * (1.0 - smoothstep(0.38, 0.72, base.b));
-        let emissive = max(cyanGlow, goldGlow);
+        let storm = i.variant > 2.5 && i.variant < 3.5;
+        var cyanEmission = vec3f(0.14, 0.86, 1.0);
+        var goldEmission = vec3f(1.0, 0.66, 0.16);
+        var rimEmission = mix(vec3f(0.14, 0.86, 1.0), vec3f(1.0, 0.72, 0.36), meshEnv.f.w);
+        if (storm) {
+            // Stormbreak is the violet half of Neon City: cyan signage is
+            // electrically re-hued magenta while amber windows stay hot.
+            base = mix(base, vec3f(max(base.r, base.b) * 0.95, base.g * 0.16, max(base.b, base.g)), cyanGlow);
+            cyanEmission = vec3f(1.0, 0.16, 0.62);
+            goldEmission = vec3f(1.0, 0.43, 0.10);
+            rimEmission = mix(vec3f(1.0, 0.16, 0.62), vec3f(1.0, 0.48, 0.16), meshEnv.f.w * 0.55);
+        }
         let pulse = 0.84 + 0.16 * sin(meshEnv.a.z * 2.8 + i.depth * 0.09);
         let baseAO = mix(0.40, 1.04, smoothstep(-0.2, 2.2, i.local.y));
         let course = 0.94 + 0.06 * smoothstep(0.0, 0.18, fract(i.local.y * 3.8));
         var propCol = base * (meshEnv.f.x * 0.65 + diff * 0.78 + wrap * 0.18) * baseAO * course;
-        propCol += base * emissive * (1.55 * pulse + meshEnv.f.w * 0.35);
-        propCol += mix(vec3f(0.14, 0.86, 1.0), vec3f(1.0, 0.72, 0.36), meshEnv.f.w) * rim * meshEnv.f.y * 0.48;
-        let pFog = mix(vec3f(0.07, 0.10, 0.24), vec3f(0.92, 0.66, 0.50), meshEnv.f.w * 0.50);
+        propCol += (cyanEmission * cyanGlow + goldEmission * goldGlow) * (1.55 * pulse + meshEnv.f.w * 0.35);
+        propCol += rimEmission * rim * meshEnv.f.y * 0.48;
+        var pFog = mix(vec3f(0.07, 0.10, 0.24), vec3f(0.92, 0.66, 0.50), meshEnv.f.w * 0.50);
+        if (storm) {
+            pFog = mix(vec3f(0.12, 0.045, 0.20), vec3f(0.72, 0.28, 0.48), meshEnv.f.w * 0.42);
+        }
         let pFogAmt = (1.0 - exp(-i.depth * 0.013)) * meshEnv.f.z * 0.78;
         return vec4f(mix(propCol, pFog, clamp(pFogAmt, 0.0, 0.72)), meshEnv.e.a);
     } else if (mode > 7.5) {

@@ -568,11 +568,19 @@ fn fs_main(o: Out) -> @location(0) vec4f {
             let gx = abs(fract(fwx * 0.65) - 0.5);
             let gz = abs(fract(fst * 0.65) - 0.5);
             let grid = (1.0 - smoothstep(0.0, 0.045, min(gx, gz))) * smoothstep(0.04, 0.32, ft);
+            let storm = env.c.y > 2.5 && env.c.y < 3.5;
+            var gridGlow = vec3f(0.08, 0.86, 1.0);
+            var curbGlow = vec3f(0.10, 0.90, 1.0);
             var obs = mix(vec3f(0.014, 0.024, 0.068), vec3f(0.025, 0.075, 0.155), (1.0 - ft * 0.5));
-            obs += vec3f(0.08, 0.86, 1.0) * grid * (0.28 + 0.20 * heat);
+            if (storm) {
+                gridGlow = vec3f(1.0, 0.13, 0.56);
+                curbGlow = vec3f(0.92, 0.16, 0.68);
+                obs = mix(vec3f(0.022, 0.010, 0.060), vec3f(0.095, 0.025, 0.150), (1.0 - ft * 0.5));
+            }
+            obs += gridGlow * grid * (0.28 + 0.20 * heat);
             obs += vec3f(1.0, 0.52, 0.14) * exp(-abs(fwx) * 0.18) * (1.0 - ft) * 0.14;
             let curb = (1.0 - smoothstep(0.015, 0.055, abs(fbank - 1.0)));
-            var road = floorCol * vec3f(0.55, 0.68, 0.92) + vec3f(0.10, 0.90, 1.0) * curb * 0.62;
+            var road = floorCol * vec3f(0.55, 0.68, 0.92) + curbGlow * curb * 0.62;
             floorCol = mix(road, obs, outside);
         } else if (isGarden) {
             floorCol *= vec3f(0.88, 1.04, 0.92);
