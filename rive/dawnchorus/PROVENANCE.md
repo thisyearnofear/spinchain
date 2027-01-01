@@ -49,6 +49,8 @@ by hand in the Rive Editor.
 | `tools/web/` browser harness | Copied from `rive/spikes/s2-song-clock/web/` and adapted |
 | Title "Wake the sky" / "Choose route" buttons, ride hint line, finale + whaleWake sky staging | AnimaScript view-model numbers and shader uniforms animating existing shader primitives (whale/sun/flock/citadel/clouds in `cloudway.wgsl`); no hand-placed art or new geometry |
 | `site/` production staging | Assembled by copying the preview build, vendored runtime and page from `tools/web/` |
+| First Light / Dawnwave rescue pass: `core/game.as`, `scene.rml`, `ui/ui.as`, `world/sky3d.as`, `world/cloudway.wgsl`, `world/mesh.wgsl` | Authored AnimaScript/RML/WGSL implementing the song-clock event contract, charged/manual First Light cast, clean-phrase Dawnwaves, persistent world-wake density, dusk relapse/recovery, musician ability state, wake toasts, results Dawn Portrait, depth-ordered mesh ignition and the sleeping-to-answering 3D whale transition. Scripted/agent-authored; not hand-drawn or hand-keyed in the Rive Editor |
+| `tools/proof-capture.mjs`, `tools/green-build.sh` | Authored deterministic headless evidence harness and green-build gate for the rescue candidate. Captures are scripted autopilot/keyboard/tap streams, not human performance or device recordings |
 
 ## Third-party assets
 
@@ -85,6 +87,12 @@ This Realm link is the only live URL. The static harness in `site/web/` holds
 a historical Dec 25 signed build (`dawnchorus.riv`, 25,129,772 bytes — the
 earlier pre-Ember publish, not the build the live title now serves) as the
 reference for a first-party host; it is not deployed.
+
+**Rescue-candidate status (2027-01-01):** the First Light / Dawnwave rescue
+commits after the Dec 26 publish are local candidate work until a new signed
+build is explicitly published. Do not describe the live Realm link as serving
+First Light, dusk relapse, musician abilities or the results Dawn Portrait
+until that publish has completed and the live link has been checked.
 
 ## Owner passes
 
