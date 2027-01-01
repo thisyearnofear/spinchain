@@ -3105,10 +3105,16 @@ export class GameCore extends Layout {
         // stay ordinary lane presses at every other moment.
         if (this.screen == 4 && this.sprintLeft <= 0 && this.sprintCharge >= 1.0) {
             let w = this.width > 0 ? this.width : 390;
-            // The sigil shelf is deliberately small: outside it, every touch
-            // remains ordinary lane input even while First Light is ready.
-            if (event.position.x >= w - 78
-                && event.position.y >= 8 && event.position.y <= 58) {
+            let h = this.height > 0 ? this.height : 844;
+            // Mirror drawFirstLightSigil: in compact/landscape it moves left of
+            // the accuracy/multiplier stack instead of staying at the corner.
+            // The shelf is deliberately small: outside it, every touch remains
+            // ordinary lane input even while First Light is ready.
+            let top = h * 0.072;
+            let sigilX = h < 560 ? w - 140 : w - 45;
+            let sigilY = h < 560 ? top + 6 : 31;
+            if (Math.abs(event.position.x - sigilX) <= 30
+                && Math.abs(event.position.y - sigilY) <= 30) {
                 this.activateFirstLight(false);
                 event.hit();
                 return;
