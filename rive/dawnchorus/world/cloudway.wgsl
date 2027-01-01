@@ -282,13 +282,30 @@ fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel:
 
     // Travelling Dawnwave: a gold/cyan front races away from the rider and
     // briefly charges the wet spine, road edges and vein filaments it crosses.
+    // The broad luminous charge alone disappeared into the already-bright wet
+    // spine, so the cast also carries one crisp curved leading edge. This is
+    // the freeze-frame cue: even a still thumbnail shows a transverse arc of
+    // dawn moving up the causeway. It passes quickly and never covers the
+    // board's 2D notes, which are drawn above the world.
     if (waveBand > 0.001) {
+        let curvedZ = z + lane * lane * (0.65 + 0.18 * wavePower);
+        let dz = curvedZ - waveFront;
         let leading = smoothstep(-0.8, 0.8, z - waveFront);
         let edgeLift = smoothstep(0.58, 0.98, bank) * 0.42;
         let veinLift = veinThreads * 0.52;
         water += mix(vec3f(0.16, 0.86, 1.0), paper, 0.70) * waveBand
             * (0.28 + 0.24 * window + edgeLift + veinLift) * (0.72 + 0.22 * leading);
         water += paper * exp(-abs(z - waveFront) / 1.6) * waveEnv * 0.055;
+
+        // Crisp leading lip: gold at the centerline, cyan toward the banks.
+        let lipWidth = 0.082 + 0.018 * wavePower;
+        let lip = exp(-abs(dz) / lipWidth) * waveEnv;
+        let lipColor = mix(paper * 1.08, vec3f(0.20, 0.92, 1.0), smoothstep(0.42, 0.96, bank) * 0.45);
+        water += lipColor * lip * (0.64 + 0.13 * wavePower);
+        // A short cool shadow immediately behind the lip gives it contrast;
+        // the following warmth then reads as earned light rather than bloom.
+        let trough = exp(-abs(dz + 0.42) / 0.24) * waveEnv * (1.0 - smoothstep(0.72, 1.0, bank));
+        water = mix(water, water * vec3f(0.68, 0.78, 1.04), clamp(trough * 0.22, 0.0, 0.28));
     }
     // Rider contact shadow: a soft bed plus two tire spots that follow the
     // hero camera (span/foot/yaw in env.f, rider x in env.e.y).

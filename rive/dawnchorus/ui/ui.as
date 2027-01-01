@@ -1419,6 +1419,8 @@ export class Hud extends Layout {
         this.faint.thickness = 2.1;
         this.faint.cap = StrokeCap.round;
         renderer.drawPath(this.padRing, this.faint);
+        this.faint.style = PaintStyle.fill;
+        this.faint.thickness = 1;
         if (lit > 0 || ready || active) {
             this.padRing.reset();
             let rays = active || ready ? 8 : lit;

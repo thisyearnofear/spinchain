@@ -190,7 +190,7 @@ class MeshModel {
     indexBuffer: GPUBuffer? = null;
     ubo: GPUBuffer? = null;
     bindGroup: GPUBindGroup? = null;
-    uniformBytes: ArrayBuffer = new ArrayBuffer(112);
+    uniformBytes: ArrayBuffer = new ArrayBuffer(128);
     uniforms: Float32Array = new Float32Array(0);
     ambient: f32 = 0.34;
     rim: f32 = 0.16;
@@ -251,7 +251,7 @@ class MeshModel {
             colorBytes = copyRange(bytes, colorOffset, vc * 12);
         }
         this.colorBuffer = new GPUBuffer(BufferUsage.vertex, <u32>(vc * 12), colorBytes, true);
-        this.ubo = new GPUBuffer(BufferUsage.uniform, 112);
+        this.ubo = new GPUBuffer(BufferUsage.uniform, 128);
         this.bindGroup = new GPUBindGroup(meshPipeline.getBindGroupLayout(0), [new GPUBindGroupUBO(0, this.ubo!)]);
     }
 
@@ -288,6 +288,10 @@ class MeshModel {
         dawn: f32,
         mode: f32,
         travel: f32,
+        waveAge: f32 = 99,
+        wavePower: f32 = 0,
+        wakeDensity: f32 = 0,
+        firstLight: f32 = 0,
     ): void {
         let u = this.uniforms;
         u[0] = <f32>width;
@@ -330,10 +334,15 @@ class MeshModel {
         u[25] = 1;
         u[26] = 1;
         u[27] = this.gw;
+        // h: Dawnwave age/power, persistent wake density, First Light.
+        u[28] = waveAge;
+        u[29] = wavePower;
+        u[30] = wakeDensity;
+        u[31] = firstLight;
         u[10] = this.frameMix;
         let ubo = this.ubo;
         if (ubo != null) {
-            ubo.update(0, this.uniformBytes, 0, 112);
+            ubo.update(0, this.uniformBytes, 0, 128);
         }
     }
 }
@@ -1531,7 +1540,7 @@ export class Sky extends Layout {
         if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
             return;
         }
-        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel);
+        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[0]);
@@ -1546,7 +1555,7 @@ export class Sky extends Layout {
         if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
             return;
         }
-        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel);
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[0]);
@@ -1767,7 +1776,7 @@ export class Sky extends Layout {
         mesh.frameMix = <f32>(pos - Math.floor(pos));
         mesh.yaw = <f32>this.riderYaw;
         mesh.gw = -lean;
-        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel);
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[f0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[f1]);

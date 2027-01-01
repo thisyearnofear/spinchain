@@ -15,8 +15,11 @@ struct MeshEnv {
     e: vec4f,
     // x ambient, y rim, z fog strength, w dawn
     f: vec4f,
-    // x travel; yz ndc scale (kept 1); w reserved
+    // x travel; yz ndc scale (kept 1); w rider-family lean roll
     g: vec4f,
+    // x Dawnwave age seconds, y cast power, z persistent world-wake density,
+    // w First Light active flag
+    h: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> meshEnv: MeshEnv;
@@ -218,6 +221,25 @@ fn vs_mesh(
     return o;
 }
 
+// Mesh-side Dawnwave propagation. The road shader owns the visible front on
+// the causeway; meshes use the same song-clock age but allow the light to
+// continue beyond the compressed horizon so arches, gates, the whale and the
+// destination citadel answer in depth order rather than all flashing at once.
+fn meshWaveEnvelope(age: f32) -> f32 {
+    return smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(2.05, 2.65, age));
+}
+
+fn meshWaveFrontZ(age: f32) -> f32 {
+    return 4.0 + min(age, 1.1) * 26.0 + max(age - 1.1, 0.0) * 48.0;
+}
+
+fn meshWaveBand(depth: f32) -> f32 {
+    let age = meshEnv.h.x;
+    let power = clamp(meshEnv.h.y, 0.0, 2.8);
+    let front = meshWaveFrontZ(age);
+    return exp(-abs(depth - front) / (1.35 + 0.45 * power)) * meshWaveEnvelope(age) * power;
+}
+
 @fragment
 fn fs_mesh(i: VOut) -> @location(0) vec4f {
     let n = normalize(i.n + vec3f(0.0001, 0.0002, 0.0003));
@@ -411,6 +433,14 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         var propCol = base * (meshEnv.f.x * 0.65 + diff * 0.78 + wrap * 0.18) * baseAO * course;
         propCol += (cyanEmission * cyanGlow + goldEmission * goldGlow) * (1.55 * pulse + meshEnv.f.w * 0.35);
         propCol += rimEmission * rim * meshEnv.f.y * 0.48;
+        // The Dawnwave physically passes the prop depth: emissive accents flare
+        // as the front crosses, then a smaller persistent share remains with
+        // the world-woken density. This is the mesh-side cause-and-effect cue.
+        let propWave = meshWaveBand(i.depth);
+        let propWake = clamp(meshEnv.h.z, 0.0, 1.0);
+        propCol += (cyanEmission * cyanGlow + goldEmission * goldGlow)
+            * propWave * (0.85 + 0.25 * clamp(meshEnv.h.w, 0.0, 1.0));
+        propCol += goldEmission * goldGlow * propWake * 0.20;
         var pFog = mix(vec3f(0.07, 0.10, 0.24), vec3f(0.92, 0.66, 0.50), meshEnv.f.w * 0.50);
         if (storm) {
             pFog = mix(vec3f(0.12, 0.045, 0.20), vec3f(0.72, 0.28, 0.48), meshEnv.f.w * 0.42);
@@ -431,6 +461,7 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         wCol += vec3f(0.62, 0.88, 1.0) * starDot * (0.75 + 0.35 * sin(meshEnv.a.z * 3.0 + sHash * 30.0));
         wCol += vec3f(1.0, 0.80, 0.30) * eyeGlow * 2.4;
         wCol += mix(vec3f(0.32, 0.72, 1.0), vec3f(1.0, 0.76, 0.36), wake) * rim * (0.55 + 0.85 * wake);
+        wCol += vec3f(1.0, 0.76, 0.32) * rim * meshWaveBand(i.depth) * 0.62;
         let wFog = mix(vec3f(0.14, 0.16, 0.34), vec3f(0.95, 0.70, 0.52), meshEnv.f.w * 0.52);
         let wFogAmt = (1.0 - exp(-i.depth * 0.010)) * meshEnv.f.z * 0.45;
         return vec4f(mix(wCol, wFog, clamp(wFogAmt, 0.0, 0.38)), meshEnv.e.a);
@@ -451,6 +482,9 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         // bar one; dawn and the ringers deepen the glow as earned light.
         base += vec3f(0.85, 0.42, 0.05) * windowGold * (0.85 + meshEnv.f.w * 0.6);
         base += vec3f(1.0, 0.66, 0.16) * windowGold * meshEnv.g.x * 2.1;
+        let citadelWave = meshWaveBand(i.depth);
+        base += vec3f(1.0, 0.68, 0.20) * windowGold * citadelWave * 1.25;
+        base += vec3f(0.90, 0.48, 0.10) * windowGold * clamp(meshEnv.h.z, 0.0, 1.0) * 0.35;
         // Thin warm rim on the sun side only.
         base += vec3f(1.0, 0.72, 0.38) * rim * (0.06 + meshEnv.f.w * 0.20);
     }
