@@ -431,13 +431,27 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         let baseAO = mix(0.40, 1.04, smoothstep(-0.2, 2.2, i.local.y));
         let course = 0.94 + 0.06 * smoothstep(0.0, 0.18, fract(i.local.y * 3.8));
         var propCol = base * (meshEnv.f.x * 0.65 + diff * 0.78 + wrap * 0.18) * baseAO * course;
-        propCol += (cyanEmission * cyanGlow + goldEmission * goldGlow) * (1.55 * pulse + meshEnv.f.w * 0.35);
+        // Sleeping props keep only embers of their signage/lamplight. Earned
+        // world-wake restores the rest, so the first minutes and the finale
+        // are structurally different rather than the same lit set getting a
+        // global brightness lift. First Light temporarily pushes the emission
+        // toward its finale intensity without moving the board.
+        let propWake = clamp(meshEnv.h.z, 0.0, 1.0);
+        let firstLight = clamp(meshEnv.h.w, 0.0, 1.0);
+        // The painted gold/cyan accent material itself wakes up too, not just
+        // its additive bloom: while asleep it is cold metal/glass, then the
+        // earned hue returns as the persistent world-wake density rises.
+        let accentWake = clamp(0.24 + propWake * 0.90 + firstLight * 0.32, 0.0, 1.0);
+        let accentMask = max(cyanGlow, goldGlow);
+        let coldAccent = base * vec3f(0.24, 0.32, 0.54);
+        base = mix(base, mix(coldAccent, base, accentWake), accentMask);
+        let earnedPropLight = 0.30 + propWake * 1.20 + meshEnv.f.w * 0.20 + firstLight * 0.25;
+        propCol += (cyanEmission * cyanGlow + goldEmission * goldGlow) * (earnedPropLight * pulse);
         propCol += rimEmission * rim * meshEnv.f.y * 0.48;
         // The Dawnwave physically passes the prop depth: emissive accents flare
         // as the front crosses, then a smaller persistent share remains with
         // the world-woken density. This is the mesh-side cause-and-effect cue.
         let propWave = meshWaveBand(i.depth);
-        let propWake = clamp(meshEnv.h.z, 0.0, 1.0);
         propCol += (cyanEmission * cyanGlow + goldEmission * goldGlow)
             * propWave * (0.85 + 0.25 * clamp(meshEnv.h.w, 0.0, 1.0));
         propCol += goldEmission * goldGlow * propWake * 0.20;
@@ -484,13 +498,14 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         base = mix(base, vec3f(0.055, 0.125, 0.185), wall * 0.72);
         base *= 0.93 + 0.07 * smoothstep(0.0, 0.14, fract(i.local.y * 8.0));
         let windowGold = max(0.0, base.r * 0.9 + base.g * 0.35 - base.b * 0.75);
-        // True gold windows — inhabited light, not white fill — lit from
-        // bar one; dawn and the ringers deepen the glow as earned light.
-        base += vec3f(0.85, 0.42, 0.05) * windowGold * (0.85 + meshEnv.f.w * 0.6);
-        base += vec3f(1.0, 0.66, 0.16) * windowGold * meshEnv.g.x * 2.1;
+        // True gold windows — inhabited light, not white fill. Only a few
+        // embers are lit before the performance earns them; world-wake and
+        // dawn restore the citadel instead of travel simply warming it up.
+        let citadelWake = clamp(meshEnv.h.z, 0.0, 1.0);
+        base += vec3f(0.85, 0.42, 0.05) * windowGold * (0.20 + citadelWake * 1.05 + meshEnv.f.w * 0.28);
         let citadelWave = meshWaveBand(i.depth);
         base += vec3f(1.0, 0.68, 0.20) * windowGold * citadelWave * 1.25;
-        base += vec3f(0.90, 0.48, 0.10) * windowGold * clamp(meshEnv.h.z, 0.0, 1.0) * 0.35;
+        base += vec3f(0.90, 0.48, 0.10) * windowGold * citadelWake * 0.35;
         // Thin warm rim on the sun side only.
         base += vec3f(1.0, 0.72, 0.38) * rim * (0.06 + meshEnv.f.w * 0.20);
     }
