@@ -924,11 +924,9 @@ export class Hud extends Layout {
         if (who == 0) {
             text = "FLOCK JOINS · FIRST LIGHT CHARGES FASTER";
         } else if (who == 1) {
-            text = "WHALE JOINS · ONE MISS IS FORGIVEN";
+            text = "WHALE JOINS · FIRST MISS PER PHRASE FORGIVEN";
         } else if (who == 2) {
-            text = "BELLS JOIN · DAWNWAVES BURN BRIGHTER";
-        } else if (who == 3) {
-            text = "RINGERS JOIN · THE CITADEL ANSWERS";
+            text = "HARMONY JOINS · DAWNWAVES BURN BRIGHTER";
         }
         let age = this.wakeToastAge;
         let fadeIn = Math.min(1, age / 0.16);
@@ -939,7 +937,7 @@ export class Hud extends Layout {
         }
         let rise = (1 - fadeIn) * 7;
         let y = (h < 560 ? h * 0.17 : h * 0.166) + rise;
-        let width = who == 0 ? 314 : who == 1 ? 276 : who == 2 ? 292 : 250;
+        let width = who == 0 ? 314 : who == 1 ? 314 : who == 2 ? 302 : 210;
         this.scrimShape.reset();
         roundRect(this.scrimShape, w * 0.5 - width * 0.5, y - 8, width, 30, 15);
         this.panel.color = Color.rgba(7, 14, 38, <i32>(205 * toastAlpha));
