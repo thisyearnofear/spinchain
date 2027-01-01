@@ -1465,17 +1465,6 @@
         <ViewModelPropertyNumber name="groove" id="0:240"/>
         <ViewModelPropertyString name="timing" id="0:242"/>
         <ViewModelPropertyNumber name="practiceStep" id="0:950"/>
-        <ViewModelPropertyNumber name="waveSeq" id="0:9100"/>
-        <ViewModelPropertyNumber name="wavePower" id="0:9101"/>
-        <ViewModelPropertyNumber name="phrasePower" id="0:9102"/>
-        <ViewModelPropertyNumber name="firstLightReady" id="0:9103"/>
-        <ViewModelPropertyNumber name="firstLightActive" id="0:9104"/>
-        <ViewModelPropertyNumber name="firstLightSeq" id="0:9105"/>
-        <ViewModelPropertyNumber name="firstLightLeft" id="0:9106"/>
-        <ViewModelPropertyNumber name="cleanPhrases" id="0:9107"/>
-        <ViewModelPropertyNumber name="worldWoken" id="0:9108"/>
-        <ViewModelPropertyNumber name="musiciansAwake" id="0:9109"/>
-        <ViewModelPropertyNumber name="dawnGrade" id="0:9110"/>
     <ViewModelPropertyNumber name="forceFallback" id="0:4101"/>
         <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
@@ -1591,17 +1580,6 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:311" id="0:313"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:279" id="0:281"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:950" id="0:951"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9100" id="0:9200"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9101" id="0:9201"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9102" id="0:9202"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9103" id="0:9203"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9104" id="0:9204"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9105" id="0:9205"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9106" id="0:9206"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9107" id="0:9207"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9108" id="0:9208"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9109" id="0:9209"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:9110" id="0:9210"/>
         </ViewModelInstance>
     </ViewModel>
 

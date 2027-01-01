@@ -22,6 +22,11 @@ struct Env {
     e: vec4f,
     // x riderSpan, y riderFoot, z riderYaw, w portraitMix (2 = cover shot)
     f: vec4f,
+    // x Dawnwave age seconds, y cast power, z persistent world-wake density,
+    // w First Light active flag
+    g: vec4f,
+    // x dusk relapse (0..1, performance-caused desaturation), yzw reserved
+    h: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> env: Env;
@@ -200,6 +205,18 @@ fn paintSky(p: vec2f, light: vec2f, radius: f32, heat: f32, paper: vec3f, time: 
     return sky;
 }
 
+// Dawnwave shaping. The front starts at the rider's end of the projective
+// causeway (z about 4) and reaches the horizon (z about 32) in a little over
+// a second. Power scales width and luminance; the envelope never stops the
+// song clock or the board, it only eases presentation.
+fn waveEnvelope(age: f32) -> f32 {
+    return smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(1.34, 1.86, age));
+}
+
+fn waveFrontZ(age: f32) -> f32 {
+    return 4.0 + min(age, 1.45) * 21.0;
+}
+
 // ---------------------------------------------------------------------
 // Ground: a wet music causeway to the horizon flanked by night-blooming
 // fields. Projective surface coords keep it stable in motion.
@@ -216,6 +233,13 @@ fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel:
     let wx = px * z;
     let station = z + travel * 0.48;
     let surface = vec2f(wx, station);
+    let waveAge = env.g.x;
+    let wavePower = max(env.g.y, 0.0);
+    let waveEnv = waveEnvelope(waveAge) * clamp(wavePower, 0.0, 2.8);
+    let waveFront = waveFrontZ(waveAge);
+    let waveBand = exp(-abs(z - waveFront) / (0.55 + 0.20 * wavePower)) * waveEnv;
+    let wakeDensity = clamp(env.g.z, 0.0, 1.0);
+    let firstLight = clamp(env.g.w, 0.0, 1.0);
     let scatter = noise(surface * vec2f(3.6, 2.3));
     let brush = mix(0.5, noise(surface * vec2f(4.0, 14.0)), smoothstep(0.06, 0.38, t));
     let sideWind = noise(vec2f(wx * 0.9, station * 2.0)) - 0.5;
@@ -246,6 +270,26 @@ fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel:
     water += paper * cap * (0.30 + 0.25 * heat) * (0.4 + 0.6 * brush);
     let inlay = (1.0 - smoothstep(0.012, 0.05, abs(bank - 0.72))) * smoothstep(0.08, 0.35, t);
     water += vec3f(0.55, 0.85, 0.80) * inlay * 0.16;
+
+    // Persistent luminous veins: the road keeps a record of clean phrases.
+    // They are organic noise filaments rather than machined grid lines, and
+    // their density follows the run's world-woken share.
+    let veinNoise = fbm3(vec2f(wx * 0.88 + 3.7, station * 0.31));
+    let veinThreads = smoothstep(0.555, 0.615, veinNoise) * (1.0 - smoothstep(0.68, 0.76, veinNoise));
+    let veinMask = veinThreads * smoothstep(0.07, 0.34, t) * smoothstep(0.03, 0.72, wakeDensity);
+    water += mix(vec3f(0.10, 0.72, 0.76), paper, 0.58) * veinMask
+        * (0.09 + 0.24 * wakeDensity + 0.10 * firstLight);
+
+    // Travelling Dawnwave: a gold/cyan front races away from the rider and
+    // briefly charges the wet spine, road edges and vein filaments it crosses.
+    if (waveBand > 0.001) {
+        let leading = smoothstep(-0.8, 0.8, z - waveFront);
+        let edgeLift = smoothstep(0.58, 0.98, bank) * 0.42;
+        let veinLift = veinThreads * 0.52;
+        water += mix(vec3f(0.16, 0.86, 1.0), paper, 0.70) * waveBand
+            * (0.28 + 0.24 * window + edgeLift + veinLift) * (0.72 + 0.22 * leading);
+        water += paper * exp(-abs(z - waveFront) / 1.6) * waveEnv * 0.055;
+    }
     // Rider contact shadow: a soft bed plus two tire spots that follow the
     // hero camera (span/foot/yaw in env.f, rider x in env.e.y).
     let span = max(0.005, env.f.x);
@@ -339,10 +383,14 @@ fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel:
             field += vec3f(1.0, 0.9, 0.6) * petal * centre * 0.35;
             glow += petal * 0.4;
         }
-        // Golden tips catching the light near the causeway edge, and the
-        // scored-stroke wave of gold rolling up the struck bank.
+        // Golden tips catching the light near the causeway edge, the
+        // scored-stroke wave of gold rolling up the struck bank, and the
+        // larger Dawnwave bloom as its front crosses this depth slice.
         field += paper * glow * 0.18;
         field += paper * resonance * (0.11 + glow * 0.86 + 0.23 * stroke);
+        field += mix(vec3f(0.08, 0.72, 0.70), paper, 0.64) * waveBand
+            * (0.12 + glow * 0.62 + stroke * 0.18);
+        field += paper * wakeDensity * glow * 0.16;
         // Stray drifting starfire motes just above the field.
         let moteQ = surface * vec2f(1.1, 0.7) + vec2f(time * 0.05, -travel * 0.10);
         let mcell = floor(moteQ);
@@ -522,7 +570,7 @@ fn fs_main(o: Out) -> @location(0) vec4f {
     let uv = st * 2.0 - vec2f(1.0, 1.0); // NDC for whale/flock/moths
 
     let open = smoothstep(0.18, 0.98, env.c.z);
-    let heat = clamp(0.64 * dawn + 0.36 * open, 0.0, 1.0);
+    let heat = clamp(0.64 * dawn + 0.36 * open + 0.10 * clamp(env.g.w, 0.0, 1.0), 0.0, 1.0);
     // The bell-sun hangs off-axis right so the left whale stays readable;
     // on the cover it slides further out to clear the wordmark.
     var light = vec2f(min(0.095, 0.235 * aspect), 0.362 - 0.026 * dawn - 0.139 * open);
@@ -541,6 +589,14 @@ fn fs_main(o: Out) -> @location(0) vec4f {
     var col = vec3f(0.0);
     if (st.y < 0.404) {
         col = paintSky(p, light, radius, heat, paper, time, travel);
+        // The cast reads above the horizon too: a restrained warm pressure
+        // ring around the bell-sun, never a board-covering flash.
+        let waveEnvSky = waveEnvelope(env.g.x) * clamp(env.g.y, 0.0, 2.8);
+        if (waveEnvSky > 0.001) {
+            let rr = length((p - light) * vec2f(1.0, 1.7));
+            let halo = exp(-abs(rr - (0.08 + env.g.x * 0.20)) * 24.0);
+            col += paper * halo * waveEnvSky * 0.075;
+        }
         if (isNeon) {
             // Deep midnight-indigo neon skyline mood with subtle cyan/magenta horizon glow.
             let skyGlow = exp(-pow((st.y - 0.39) * 8.5, 2.0));
@@ -605,6 +661,16 @@ fn fs_main(o: Out) -> @location(0) vec4f {
             let glow2 = exp(-dot(q, q) / (2.0 * 0.006 * 0.006));
             col += vec3f(1.0, 0.72, 0.34) * glow2 * 0.16 * env.d.z * (0.7 + 0.3 * sin(env.c.x * 6.28318 + fm));
         }
+    }
+
+    // Broken phrases pull the world back toward dusk. This is deliberately
+    // a grade change rather than a flash: saturation and warmth fall away,
+    // then the same painted scene returns as the player recovers.
+    let relapse = clamp(env.h.x, 0.0, 1.0);
+    if (relapse > 0.001) {
+        let luma = dot(col, vec3f(0.30, 0.58, 0.12));
+        col = mix(col, vec3f(luma) * vec3f(0.56, 0.68, 1.02), relapse * 0.48);
+        col *= 1.0 - relapse * 0.16;
     }
 
     return vec4f(max(col, vec3f(0.0)), 1.0);

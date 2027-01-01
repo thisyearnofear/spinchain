@@ -87,6 +87,17 @@ export class Hud extends Layout {
     pHitSeq: PropertyNumber? = null;
     pSprinting: PropertyBoolean? = null;
     pSprintCharge: PropertyNumber? = null;
+    pFirstLightReady: PropertyNumber? = null;
+    pFirstLightActive: PropertyNumber? = null;
+    pFirstLightLeft: PropertyNumber? = null;
+    pWorldWoken: PropertyNumber? = null;
+    pDawnGrade: PropertyNumber? = null;
+    pDawn: PropertyNumber? = null;
+    pDuskRelapse: PropertyNumber? = null;
+    pCleanPhrases: PropertyNumber? = null;
+    pMusiciansAwake: PropertyNumber? = null;
+    pWaveSeq: PropertyNumber? = null;
+    pWavePower: PropertyNumber? = null;
     pResult: PropertyString? = null;
     pScreen: PropertyEnum? = null;
     pScreenPrev: PropertyEnum? = null;
@@ -224,6 +235,10 @@ export class Hud extends Layout {
     lastMult: string = "";
     lastTiming: string = "";
     sprintLabel: Text = new Text();
+    lastSprintLabel: string = "";
+    worldWokenLabel: Text = new Text();
+    lastWorldWoken: string = "";
+    dawnCaption: Text = new Text();
     encore: Text = new Text();
     lastEncore: string = "";
     ghostBest: Text = new Text();
@@ -268,6 +283,17 @@ export class Hud extends Layout {
             this.pHitSeq = vm.getNumber("hitSeq");
             this.pSprinting = vm.getBoolean("sprinting");
             this.pSprintCharge = vm.getNumber("sprintCharge");
+            this.pFirstLightReady = vm.getNumber("firstLightReady");
+            this.pFirstLightActive = vm.getNumber("firstLightActive");
+            this.pFirstLightLeft = vm.getNumber("firstLightLeft");
+            this.pWorldWoken = vm.getNumber("worldWoken");
+            this.pDawnGrade = vm.getNumber("dawnGrade");
+            this.pDawn = vm.getNumber("dawn");
+            this.pDuskRelapse = vm.getNumber("duskRelapse");
+            this.pCleanPhrases = vm.getNumber("cleanPhrases");
+            this.pMusiciansAwake = vm.getNumber("musiciansAwake");
+            this.pWaveSeq = vm.getNumber("waveSeq");
+            this.pWavePower = vm.getNumber("wavePower");
             this.pResult = vm.getString("resultLine");
             this.pScreen = vm.getEnum("screen");
             this.pScreenPrev = vm.getEnum("screenPrev");
@@ -386,6 +412,9 @@ export class Hud extends Layout {
     lastTimingText: string = "";
     sprintingSeen: bool = false;
     sprintAge: f64 = 99;
+    lastWaveSeq: i32 = -1;
+    wavePulseAge: f64 = 99;
+    duskSmooth: f64 = 0;
 
     override advance(seconds: f64): bool {
         this.frameSeconds = seconds;
@@ -393,6 +422,9 @@ export class Hud extends Layout {
         this.scorePop += seconds;
         this.timingAge += seconds;
         this.sprintAge += seconds;
+        this.wavePulseAge += seconds;
+        let duskTarget = this.pDuskRelapse != null ? clamp01(this.pDuskRelapse!.value) : 0;
+        this.duskSmooth += (duskTarget - this.duskSmooth) * Math.min(1, seconds * 6);
         return true;
     }
 
@@ -1247,6 +1279,182 @@ export class Hud extends Layout {
         renderer.drawPath(this.tickLit, this.accent);
     }
 
+    // Dawn tug-of-war bloom, left HUD shelf: eight rays fill with the live
+    // dawn value, settle warm on recovery, and drain toward cold blue under
+    // duskRelapse. A clean-phrase cast pulses a short ring; it never enters
+    // the note corridor.
+    drawDawnBloom(renderer: Renderer, w: f64, h: f64, alpha: f64, top: f64): void {
+        let dawn = this.pDawn != null ? clamp01(this.pDawn!.value) : 0;
+        let dusk = clamp01(this.duskSmooth);
+        let waveSeq = this.pWaveSeq != null ? <i32>this.pWaveSeq!.value : 0;
+        if (waveSeq == 0) {
+            this.lastWaveSeq = 0;
+            this.wavePulseAge = 99;
+        } else if (waveSeq != this.lastWaveSeq) {
+            if (this.lastWaveSeq >= 0) {
+                this.wavePulseAge = 0;
+            }
+            this.lastWaveSeq = waveSeq;
+        }
+        let cx = 31;
+        let cy = top + (h < 560 ? 86 : 78);
+        // Dark glass bed keeps the small bloom readable over sky and road.
+        this.padShape.reset();
+        ellipse(this.padShape, cx, cy, 17, 17);
+        this.panel.color = Color.rgba(14, 10, 30, <i32>((64 + 42 * dawn) * alpha));
+        renderer.drawPath(this.padShape, this.panel);
+
+        // Dim base rays, then the earned warm rays on top.
+        this.padRing.reset();
+        for (let i = 0; i < 8; i++) {
+            let a = -Math.PI * 0.5 + <f64>i * Math.PI * 0.25 + 0.10 * Math.sin(this.clock * 0.7);
+            let ca = Math.cos(a);
+            let sa = Math.sin(a);
+            this.padRing.moveTo(point(cx + ca * 7.4, cy + sa * 7.4));
+            this.padRing.lineTo(point(cx + ca * 11.6, cy + sa * 11.6));
+        }
+        this.faint.color = Color.rgba(<i32>(255 - 70 * dusk), <i32>(232 - 24 * dusk), <i32>(198 + 50 * dusk), <i32>((44 + 10 * (1 - dusk)) * alpha));
+        this.faint.style = PaintStyle.stroke;
+        this.faint.thickness = 2.1;
+        this.faint.cap = StrokeCap.round;
+        renderer.drawPath(this.padRing, this.faint);
+
+        let litCount = <i32>Math.floor(dawn * 8.0 + 0.0001);
+        if (litCount > 0) {
+            this.padRing.reset();
+            for (let i = 0; i < litCount && i < 8; i++) {
+                let a = -Math.PI * 0.5 + <f64>i * Math.PI * 0.25 + 0.10 * Math.sin(this.clock * 0.7);
+                let ca = Math.cos(a);
+                let sa = Math.sin(a);
+                this.padRing.moveTo(point(cx + ca * 7.4, cy + sa * 7.4));
+                this.padRing.lineTo(point(cx + ca * 14.2, cy + sa * 14.2));
+            }
+            this.accent.style = PaintStyle.stroke;
+            this.accent.thickness = 2.3;
+            this.accent.cap = StrokeCap.round;
+            this.accent.color = Color.rgba(<i32>(255 - 100 * dusk), <i32>(200 - 20 * dusk), <i32>(116 + 86 * dusk), <i32>((198 - 90 * dusk) * alpha));
+            renderer.drawPath(this.padRing, this.accent);
+            this.accent.style = PaintStyle.fill;
+            this.accent.thickness = 1;
+        }
+
+        // Warm heart of the bloom: dim seed at dusk, bright sun at full dawn.
+        let heartR = 2.8 + 2.4 * dawn;
+        this.padShape.reset();
+        ellipse(this.padShape, cx, cy, heartR, heartR);
+        this.accent.color = Color.rgba(<i32>(255 - 110 * dusk), <i32>(205 - 30 * dusk), <i32>(128 + 84 * dusk), <i32>((120 + 130 * dawn) * (1 - 0.45 * dusk) * alpha));
+        renderer.drawPath(this.padShape, this.accent);
+
+        // Cast pulse: a small ring expands from the bloom on every Dawnwave.
+        if (this.wavePulseAge < 0.9) {
+            let t = this.wavePulseAge / 0.9;
+            let power = this.pWavePower != null ? Math.max(1, this.pWavePower!.value) : 1;
+            let r = 17 + (7 + 4 * Math.min(power, 2.5)) * t;
+            this.padShape.reset();
+            ellipse(this.padShape, cx, cy, r, r);
+            this.accent.style = PaintStyle.stroke;
+            this.accent.thickness = 1.7;
+            this.accent.color = Color.rgba(255, 210, 132, <i32>((1 - t) * 150 * alpha));
+            renderer.drawPath(this.padShape, this.accent);
+            this.accent.style = PaintStyle.fill;
+            this.accent.thickness = 1;
+        }
+        if (this.dawnCaption.isEmpty) {
+            this.dawnCaption.append("DAWN", this.capStyle!);
+        }
+        this.faint.color = Color.rgba(<i32>(255 - 70 * dusk), <i32>(232 - 24 * dusk), <i32>(198 + 50 * dusk), <i32>((150 - 55 * dusk) * alpha));
+        this.drawAt(renderer, this.dawnCaption, cx, cy + 21, true);
+        this.faint.style = PaintStyle.fill;
+        this.faint.thickness = 1;
+    }
+
+    // First Light sigil shelf, top right. This is deliberately simple script
+    // geometry for now: it establishes the state contract and touch target so
+    // the hand-refined Rive Editor version can replace it without changing
+    // gameplay. Eight rays fill with accurate play; READY pulses but never
+    // covers the note corridor.
+    drawFirstLightSigil(renderer: Renderer, w: f64, alpha: f64): void {
+        let charge = this.pSprintCharge != null ? clamp01(this.pSprintCharge!.value) : 0;
+        let active = this.pFirstLightActive != null
+            ? this.pFirstLightActive!.value > 0.5
+            : (this.pSprinting != null && this.pSprinting!.value);
+        let ready = this.pFirstLightReady != null
+            ? this.pFirstLightReady!.value > 0.5
+            : (!active && charge >= 0.995);
+        let cx = w - 45;
+        let cy = 31;
+
+        // Dark glass bed makes the small target readable over sky and road.
+        this.padShape.reset();
+        ellipse(this.padShape, cx, cy, 21, 21);
+        this.panel.color = Color.rgba(14, 10, 30, <i32>((ready || active || charge > 0.03 ? 118 : 54) * alpha));
+        renderer.drawPath(this.padShape, this.panel);
+
+        // Center sun: dim seed while charging, warm when ready, hot when cast.
+        let centerR = 5.2 + charge * 2.2 + (active ? 1.4 : 0);
+        this.padShape.reset();
+        ellipse(this.padShape, cx, cy, centerR, centerR);
+        if (active) {
+            this.accent.color = Color.rgba(255, 226, 158, <i32>(245 * alpha));
+        } else if (ready) {
+            this.accent.color = Color.rgba(255, 205, 112, <i32>((205 + 45 * Math.sin(this.clock * 8.0)) * alpha));
+        } else {
+            this.accent.color = Color.rgba(255, 188, 105, <i32>((52 + 145 * charge) * alpha));
+        }
+        renderer.drawPath(this.padShape, this.accent);
+
+        // Eight charging rays around the sun. They are short round strokes,
+        // brightening one by one so the meter reads at phone size.
+        this.padRing.reset();
+        let lit = <i32>Math.floor(charge * 8.0 + 0.0001);
+        for (let i = 0; i < 8; i++) {
+            let a = -Math.PI * 0.5 + <f64>i * Math.PI * 0.25;
+            let ca = Math.cos(a);
+            let sa = Math.sin(a);
+            this.padRing.moveTo(point(cx + ca * 10.5, cy + sa * 10.5));
+            this.padRing.lineTo(point(cx + ca * 15.4, cy + sa * 15.4));
+        }
+        this.faint.color = Color.rgba(255, 232, 198, <i32>(58 * alpha));
+        this.faint.style = PaintStyle.stroke;
+        this.faint.thickness = 2.1;
+        this.faint.cap = StrokeCap.round;
+        renderer.drawPath(this.padRing, this.faint);
+        if (lit > 0 || ready || active) {
+            this.padRing.reset();
+            let rays = active || ready ? 8 : lit;
+            for (let i = 0; i < rays; i++) {
+                let a = -Math.PI * 0.5 + <f64>i * Math.PI * 0.25;
+                let ca = Math.cos(a);
+                let sa = Math.sin(a);
+                this.padRing.moveTo(point(cx + ca * 10.5, cy + sa * 10.5));
+                this.padRing.lineTo(point(cx + ca * 15.4, cy + sa * 15.4));
+            }
+            this.accent.style = PaintStyle.stroke;
+            this.accent.thickness = ready || active ? 2.7 : 2.2;
+            this.accent.cap = StrokeCap.round;
+            this.accent.color = active
+                ? Color.rgba(255, 232, 160, <i32>(245 * alpha))
+                : Color.rgba(255, 194, 105, <i32>((ready ? 235 : 170) * alpha));
+            renderer.drawPath(this.padRing, this.accent);
+            this.accent.style = PaintStyle.fill;
+            this.accent.thickness = 1;
+        }
+
+        if (ready || active) {
+            // A thin overshooting outer pulse marks the actionable state. It
+            // stays inside the HUD shelf and never enters the note corridor.
+            let pulse = active ? 0.85 : 0.5 + 0.5 * Math.sin(this.clock * 6.5);
+            this.padShape.reset();
+            ellipse(this.padShape, cx, cy, 18.5 + pulse * 2.8, 18.5 + pulse * 2.8);
+            this.accent.style = PaintStyle.stroke;
+            this.accent.thickness = 1.4;
+            this.accent.color = Color.rgba(255, 214, 135, <i32>((active ? 150 : 90 + 90 * pulse) * alpha));
+            renderer.drawPath(this.padShape, this.accent);
+            this.accent.style = PaintStyle.fill;
+            this.accent.thickness = 1;
+        }
+    }
+
     drawStats(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
         let score = this.pScore != null ? <i64>this.pScore!.value : 0;
         let streak = this.pStreak != null ? <i32>this.pStreak!.value : 0;
@@ -1289,21 +1497,33 @@ export class Hud extends Layout {
         this.lastMult = this.set(this.mult, "×" + m.toString(), this.lastMult, this.multStyle!);
         this.drawRight(renderer, this.mult, w - 24, top + 34);
 
-        // Sprint: a ring burst at the entry, then a pulsing badge under the
-        // multiplier while it lasts.
+        // Dawn tug-of-war bloom, then First Light: the charged sigil shelf is
+        // always visible; READY and active states get words under the
+        // multiplier, while the cast entry keeps the old ring burst.
+        this.drawDawnBloom(renderer, w, h, alpha, top);
+        this.drawFirstLightSigil(renderer, w, alpha);
         let sprinting = this.pSprinting != null && this.pSprinting!.value;
+        let firstActive = this.pFirstLightActive != null && this.pFirstLightActive!.value > 0.5;
+        let firstReady = this.pFirstLightReady != null && this.pFirstLightReady!.value > 0.5;
         if (sprinting != this.sprintingSeen) {
             if (sprinting) {
                 this.sprintAge = 0;
             }
             this.sprintingSeen = sprinting;
         }
-        if (sprinting) {
-            let pulse = 0.5 + 0.5 * Math.sin(this.clock * 14);
+        if (sprinting || firstActive || firstReady) {
+            let pulse = 0.5 + 0.5 * Math.sin(this.clock * (firstActive || sprinting ? 14 : 7));
             this.accent.color = Color.rgba(255, 208, 150, <i32>((170 + pulse * 70) * alpha));
-            if (this.sprintLabel.isEmpty) {
-                this.sprintLabel.append("SPRINT ×2", this.capStyle!);
+            let label = "FIRST LIGHT READY";
+            if (firstActive || sprinting) {
+                let left = this.pFirstLightLeft != null ? Math.max(0, this.pFirstLightLeft!.value) : 0;
+                let secs = Math.round(left * 10) / 10;
+                label = "FIRST LIGHT ×2 · " + secs.toString() + "s";
+            } else {
+                let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
+                label = "FIRST LIGHT READY · " + (mode == 0 ? "TAP SIGIL" : mode == 2 ? "SOUTH" : "SPACE");
             }
+            this.lastSprintLabel = this.set(this.sprintLabel, label, this.lastSprintLabel, this.capStyle!);
             this.drawRight(renderer, this.sprintLabel, w - 24, top + 62);
         }
         if (this.sprintAge < 0.55) {
@@ -1562,8 +1782,26 @@ export class Hud extends Layout {
         this.drawAt(renderer, this.doneAcc, cx, top + (compact ? 88 : 116), true);
 
         let line = this.pResult != null ? this.pResult!.value : "";
+        let woken = this.pWorldWoken != null ? this.pWorldWoken!.value : 0;
         this.faint.color = Color.rgba(255, 232, 198, <i32>(110 * alpha));
-        if (line != "") {
+        if (woken > 0.01) {
+            let gradeValue = this.pDawnGrade != null ? <i32>this.pDawnGrade!.value : 0;
+            let gradeName = gradeValue >= 3 ? "FIRST LIGHT" : gradeValue == 2 ? "SUNRISE" : gradeValue == 1 ? "DAWN" : "DUSK";
+            let clean = this.pCleanPhrases != null ? <i32>this.pCleanPhrases!.value : 0;
+            let awakeCount = this.pMusiciansAwake != null ? <i32>this.pMusiciansAwake!.value : 0;
+            let total = this.pChorusTotal != null ? <i32>this.pChorusTotal!.value : 0;
+            let wokenText = gradeName + " · " + (Math.round(woken * 10) / 10).toString() + "% WOKEN"
+                + " · " + (<i64>clean).toString() + " CLEAN";
+            if (total > 0) {
+                wokenText += " · " + (<i64>awakeCount).toString() + "/" + (<i64>total).toString() + " MUSICIANS";
+            }
+            this.lastWorldWoken = this.set(this.worldWokenLabel, wokenText, this.lastWorldWoken, this.lineStyle!);
+            this.accent.color = Color.rgba(255, 205, 135, <i32>(210 * alpha));
+            let bounds = this.worldWokenLabel.bounds();
+            let textW = bounds.v1.x - bounds.v0.x;
+            let textScale = textW > 0 ? Math.min(1, (w * 0.92) / textW) : 1;
+            this.drawAtScale(renderer, this.worldWokenLabel, cx, top + (compact ? 110 : 146), true, textScale);
+        } else if (line != "") {
             this.lastResult = this.set(this.doneLine, line, this.lastResult, this.lineStyle!);
             this.drawAt(renderer, this.doneLine, cx, top + (compact ? 110 : 146), true);
         }

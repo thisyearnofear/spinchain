@@ -371,7 +371,7 @@ export class Sky extends Layout {
     bloomAPassDesc: GPUPassDesc = new GPUPassDesc();
     bloomBPassDesc: GPUPassDesc = new GPUPassDesc();
     finalPassDesc: GPUPassDesc = new GPUPassDesc();
-    scratch: ArrayBuffer = new ArrayBuffer(96);
+    scratch: ArrayBuffer = new ArrayBuffer(128);
     sf: Float32Array = new Float32Array(0);
     sampler: ImageSampler = ImageSampler(ImageWrap.clamp, ImageWrap.clamp, ImageFilter.bilinear);
     cloudTower: MeshModel = new MeshModel();
@@ -421,6 +421,7 @@ export class Sky extends Layout {
     routeProp: PropertyNumber? = null;
     route: f64 = 1;
     ticksProp: PropertyNumber? = null;
+    songSecondsProp: PropertyNumber? = null;
     hitSeqProp: PropertyNumber? = null;
     hitLaneProp: PropertyNumber? = null;
     hitGradeProp: PropertyNumber? = null;
@@ -434,9 +435,23 @@ export class Sky extends Layout {
     coverProp: PropertyNumber? = null;
     finaleProp: PropertyNumber? = null;
     whaleWakeProp: PropertyNumber? = null;
+    waveSeqProp: PropertyNumber? = null;
+    wavePowerProp: PropertyNumber? = null;
+    waveAtProp: PropertyNumber? = null;
+    worldWokenProp: PropertyNumber? = null;
+    firstLightActiveProp: PropertyNumber? = null;
+    duskRelapseProp: PropertyNumber? = null;
     screenProp: PropertyEnum? = null;
     finale: f64 = 0;
     whaleWake: f64 = 0;
+    // Dawnwave render state. waveAge is measured on the song clock (waveAt
+    // versus songSeconds), not wall/render time, so pauses freeze the front
+    // with the chart exactly as the state contract requires.
+    waveAge: f64 = 99;
+    wavePower: f64 = 0;
+    worldWoken: f64 = 0;
+    firstLightActive: f64 = 0;
+    duskRelapse: f64 = 0;
     // Pedalling, lean and the shoulder drop. The crank turns half a
     // revolution per beat, phase-locked to the song clock; on menus it
     // idles. Lean eases out over 120 ms, the drop over 200 ms.
@@ -544,6 +559,7 @@ export class Sky extends Layout {
             this.startedProp = vm.getBoolean("started");
             this.routeProp = vm.getNumber("routeId");
             this.ticksProp = vm.getNumber("songTicks");
+            this.songSecondsProp = vm.getNumber("songSeconds");
             this.hitSeqProp = vm.getNumber("hitSeq");
             this.speedProp = vm.getNumber("speed");
             this.nextLaneProp = vm.getNumber("nextLane");
@@ -557,6 +573,12 @@ export class Sky extends Layout {
             this.coverProp = vm.getNumber("coverShot");
             this.finaleProp = vm.getNumber("finale");
             this.whaleWakeProp = vm.getNumber("whaleWake");
+            this.waveSeqProp = vm.getNumber("waveSeq");
+            this.wavePowerProp = vm.getNumber("wavePower");
+            this.waveAtProp = vm.getNumber("waveAt");
+            this.worldWokenProp = vm.getNumber("worldWoken");
+            this.firstLightActiveProp = vm.getNumber("firstLightActive");
+            this.duskRelapseProp = vm.getNumber("duskRelapse");
             this.screenProp = vm.getEnum("screen");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
@@ -703,7 +725,7 @@ export class Sky extends Layout {
         desc.colorTargets = [color];
         desc.depthStencil = depth;
         this.envPipeline = new GPUPipeline(desc);
-        this.envUbo = new GPUBuffer(BufferUsage.uniform, 96);
+        this.envUbo = new GPUBuffer(BufferUsage.uniform, 128);
         this.envBindGroup = new GPUBindGroup(this.envPipeline!.getBindGroupLayout(0), [new GPUBindGroupUBO(0, this.envUbo!)]);
     }
 
@@ -1026,6 +1048,29 @@ export class Sky extends Layout {
         if (this.whaleWakeProp != null) {
             this.whaleWake = clamp01(this.whaleWakeProp!.value);
         }
+        // Dawnwave age comes from the song-clock timestamps published by
+        // core. Edge-detecting waveSeq here would make pause/resume stretch
+        // the effect on wall time and could miss a cast across low-FPS gaps.
+        let waveSeqNow = this.waveSeqProp != null ? <i32>this.waveSeqProp!.value : 0;
+        let waveAtNow = this.waveAtProp != null ? this.waveAtProp!.value : 0;
+        let songNow = this.songSecondsProp != null ? this.songSecondsProp!.value : 0;
+        if (waveSeqNow <= 0 || waveAtNow <= 0) {
+            this.waveAge = 99;
+            this.wavePower = 0;
+        } else {
+            this.waveAge = Math.max(0, songNow - waveAtNow);
+            this.wavePower = this.wavePowerProp != null
+                ? Math.max(0, this.wavePowerProp!.value) : 1;
+        }
+        if (this.worldWokenProp != null) {
+            this.worldWoken = clamp01(this.worldWokenProp!.value / 100.0);
+        }
+        if (this.firstLightActiveProp != null) {
+            this.firstLightActive = clamp01(this.firstLightActiveProp!.value);
+        }
+        if (this.duskRelapseProp != null) {
+            this.duskRelapse = clamp01(this.duskRelapseProp!.value);
+        }
         let hs = this.hitSeqProp;
         if (hs != null) {
             let seq = <i32>hs!.value;
@@ -1222,9 +1267,20 @@ export class Sky extends Layout {
         sf[21] = <f32>this.riderFoot;
         sf[22] = <f32>this.riderYaw;
         sf[23] = <f32>(cover ? 2.0 : this.portraitMix);
+        // g: Dawnwave age/power, persistent world-wake density, First Light.
+        sf[24] = <f32>Math.min(20, this.waveAge);
+        sf[25] = <f32>this.wavePower;
+        sf[26] = <f32>this.worldWoken;
+        sf[27] = <f32>this.firstLightActive;
+        // h: dusk relapse/desaturation pressure. Three lanes are reserved
+        // for the next choreography pass without another layout change.
+        sf[28] = <f32>this.duskRelapse;
+        sf[29] = 0;
+        sf[30] = 0;
+        sf[31] = 0;
         let envUbo = this.envUbo;
         if (envUbo != null) {
-            envUbo.update(0, this.scratch, 0, 96);
+            envUbo.update(0, this.scratch, 0, 128);
         }
     }
 

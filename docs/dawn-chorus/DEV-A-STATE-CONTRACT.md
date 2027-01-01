@@ -118,3 +118,28 @@ Set `data autopilot=<N>` in a headless `--commands` stream (mode 0 is off).
   every phrase missed — the two misses before the whale wakes fail, every
   one-miss phrase after it stays clean; results `worldWoken=93.7`,
   `dawnGrade=3`, stable.
+
+## Consumers (world + UI)
+
+- `world/sky3d.as` reads `waveSeq`, `wavePower`, `waveAt`, `songSeconds`,
+  `worldWoken`, `firstLightActive` and `duskRelapse`. Dawnwave age is
+  `songSeconds - waveAt` on the song clock, so pauses freeze the front; the
+  128-byte env uniform is `a..h` (`g`: wave age/power, world-woken density,
+  First Light; `h.x`: dusk relapse).
+- `world/cloudway.wgsl` consumes `env.g` for the travelling front, persistent
+  luminous veins, field catch-light and First Light heat, and `env.h.x` for
+  the dusk-relapse grade change.
+- `ui/ui.as` reads `sprintCharge`, `firstLightReady`, `firstLightActive`,
+  `firstLightLeft`, `hintMode`, `worldWoken`, `dawnGrade`, `dawn`,
+  `duskRelapse`, `cleanPhrases`, `musiciansAwake`, `chorusTotal`, `waveSeq`
+  and `wavePower`: the top-right First Light sigil and READY/active labels
+  with the Space/tap/south hint and remaining seconds, the left HUD dawn bloom
+  that fills with `dawn` and cools under `duskRelapse`, the cast pulse ring,
+  and the results Dawn Portrait line (grade, world woken %, clean phrases,
+  musicians awakened). All of it stays in the HUD shelves outside the note
+  corridor (horizon at 0.40h, strike at 0.80h).
+
+Combined-tree verification after wiring: `rive . --verify` 0 errors; headless
+Daytona mode 4 and mode 5 runs with `draw 1` at checkpoints boot the sky
+(`skyOk=1`), draw without errors, and show live `worldWoken`, `duskRelapse`
+recovery, and frozen results (`97.5`, grade 3 and `76.5`, grade 2).
