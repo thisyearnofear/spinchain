@@ -292,6 +292,7 @@ class MeshModel {
         wavePower: f32 = 0,
         wakeDensity: f32 = 0,
         firstLight: f32 = 0,
+        cameraZoom: f32 = 1,
     ): void {
         let u = this.uniforms;
         u[0] = <f32>width;
@@ -331,8 +332,8 @@ class MeshModel {
         u[22] = fog;
         u[23] = dawn;
         u[24] = this.useGx ? this.gx : travel;
-        u[25] = 1;
-        u[26] = 1;
+        u[25] = cameraZoom;
+        u[26] = cameraZoom;
         u[27] = this.gw;
         // h: Dawnwave age/power, persistent wake density, First Light.
         u[28] = waveAge;
@@ -468,6 +469,9 @@ export class Sky extends Layout {
     // Sunweaver hero camera: 1 = title's three-quarter close shot, 0 = the
     // ride's rear chase view. Eased toward the goal each advance.
     portraitMix: f64 = 1;
+    // Subtle world-only push-in (the 2D board never moves). Driven by earned
+    // dawn, First Light and the finale; eased, never shaken.
+    camZoom: f64 = 1;
     riderYaw: f64 = 0;
     riderSpan: f64 = 0.1;
     riderFoot: f64 = 0.96;
@@ -1110,6 +1114,20 @@ export class Sky extends Layout {
         this.carveX += (carveTarget - this.carveX) * Math.min(1, seconds * 3.2);
         this.leanAge += seconds;
         this.dropAge += seconds;
+        // Subtle world-only camera push: the 2D board and HUD never move.
+        // Slow push-in as the world wakes, an eased push on First Light, and
+        // a gentle finale push; pauses and menus hold zoom at 1.
+        let screenName = this.screenProp != null ? this.screenProp!.value : "";
+        let finaleEase = this.finale * this.finale * (3.0 - 2.0 * this.finale);
+        let zoomRaw = 1.0 + 0.005 * this.worldWoken
+            + 0.009 * this.firstLightActive
+            + 0.014 * finaleEase
+            + 0.0022 * Math.sin(songNow * 0.42);
+        let zoomTarget = this.riding && screenName == "ride" && !holdStill
+            ? Math.max(1.0, Math.min(1.035, zoomRaw)) : 1.0;
+        if (!holdStill) {
+            this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, seconds * 2.4);
+        }
         // Chorus creatures fade in over two beats when their musician wakes.
         let bpm = this.route > 2.5 ? 136.0 : (this.route > 1.5 ? 124.0 : 112.0);
         let fadeRate = seconds / (2.0 * 60.0 / bpm);
@@ -1281,10 +1299,9 @@ export class Sky extends Layout {
         sf[25] = <f32>this.wavePower;
         sf[26] = <f32>this.worldWoken;
         sf[27] = <f32>this.firstLightActive;
-        // h: dusk relapse/desaturation pressure. Three lanes are reserved
-        // for the next choreography pass without another layout change.
+        // h: x dusk relapse/desaturation pressure; y camera zoom (world only).
         sf[28] = <f32>this.duskRelapse;
-        sf[29] = 0;
+        sf[29] = <f32>this.camZoom;
         sf[30] = 0;
         sf[31] = 0;
         let envUbo = this.envUbo;
@@ -1540,7 +1557,7 @@ export class Sky extends Layout {
         if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
             return;
         }
-        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive);
+        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive, <f32>this.camZoom);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[0]);
@@ -1555,7 +1572,7 @@ export class Sky extends Layout {
         if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
             return;
         }
-        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive);
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive, <f32>this.camZoom);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[0]);
@@ -1781,7 +1798,7 @@ export class Sky extends Layout {
         mesh.frameMix = <f32>(pos - Math.floor(pos));
         mesh.yaw = <f32>this.riderYaw;
         mesh.gw = -lean;
-        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive);
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive, <f32>this.camZoom);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[f0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[f1]);
