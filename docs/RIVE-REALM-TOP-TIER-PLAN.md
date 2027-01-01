@@ -330,7 +330,7 @@ with a fresh `--publish=realm --check` immediately before it.
 | Daily wiring touches `songs.bin` format | version bump (v2) + round-trip test; cut C2 if it destabilises the pack |
 | Routes 4–5 need palettes/weather + audio | they are last in the cut order; scores/charts already pass the checker |
 | Size trim changes audio | re-encode only (same duration/levels); re-verify + re-capture; keep the originals in `build/` |
-| ElevenLabs licence on royalty-earning title | C5's synth audio for r4/r5 avoids new spend; r1–r3 stems remain a documented open question (§9a of `docs/RIVE-REALM.md`) |
+| ElevenLabs licence on royalty-earning title | Owner confirmed paid-plan generation + Indie Game status on 2027-01-01; assessed low contractual risk. Monitor revenue thresholds; no standalone stem/soundtrack distribution (see `rive/dawnchorus/music/GENERATIONS.md`) |
 | Overclaiming human touch | `PROVENANCE.md` is the source of truth; the submission note lists exactly what was made in the editor |
 
 ---

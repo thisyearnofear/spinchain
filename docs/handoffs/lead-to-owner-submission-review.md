@@ -184,8 +184,8 @@ with three hand-drawn medals under 'You woke the morning'."
 **Other channels:** same copy works on Bluesky/LinkedIn — drop the @handle if
 the platform doesn't resolve it, keep the link first. **Nothing here has been
 posted** — these are drafts for review; the challenge requires tagging
-@rive_app and linking the Realm post, and the device pass / ElevenLabs licence
-caveats in §6 still stand before anything goes public.
+@rive_app and linking the Realm post, and the device-pass caveat
+in §6 still stands before anything goes public.
 
 ## 6. Before you post — the open items
 
@@ -195,9 +195,12 @@ caveats in §6 still stand before anything goes public.
 - [x] **Gamepad claim:** dropped from `rive.yaml` `realm.controls` (never
       device-tested) — now `keyboard, touch`; published to the live listing
       on 2027-01-01.
-- [ ] **ElevenLabs licence** (`docs/RIVE-REALM.md` §9a): stems were generated
-      with Eleven Music; commercial-use terms for a royalty-earning Realm title
-      are not documented. Check before promoting the title commercially.
+- [x] **ElevenLabs licence:** owner confirmed on 2027-01-01 that the r1–r3
+      stems were generated on a paid ElevenLabs plan and that the title meets
+      the Music Terms' Indie Game revenue thresholds. Assessed as permitted /
+      low contractual risk for the current indie game and promotional use;
+      monitor the thresholds and do not release the raw stems or a standalone
+      streaming soundtrack as a music product. See `rive/dawnchorus/music/GENERATIONS.md`.
 - [x] **Name collision:** the Realm title is now **SpinChain - Dawn Chorus**
       (renamed 2026-12-25, same link and title id) — distinct from the itch.io
       visual novel of the same short name. Keep the prefix in posts and listings.

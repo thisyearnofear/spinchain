@@ -18,23 +18,31 @@ Point-in-time handoffs stay in `docs/handoffs/`.
 > go/no-go gate in
 > [`RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md#rive-showcase-plan-current--2027-01-01-25-h-remaining).
 >
-> **2027-01-01 08:00 UTC status:** the showcase rebuild is committed locally
-> through `098df89` on `rive-realm-dawn-chorus`; `build/` evidence is present
-> locally again; `music/GENERATIONS.md` now documents `r1`–`r3`; and the
+> **2027-01-01 post-publish status:** the showcase rebuild is committed locally
+> through `098df89` on `rive-realm-dawn-chorus` (plus docs-only commits) and was
+> **published to Realm at 14:41 UTC from `747b1f5`**; `build/` evidence is
+> present locally again; `music/GENERATIONS.md` documents `r1`–`r3`; and the
 > submission pack copy has been corrected for the two-stroke practice start,
-> keyboard/touch controls, current biomes, and final build size. The 3
-> unrelated deleted ZK circuit files under `public/circuits/effort_threshold/`
-> remain deliberately uncommitted. Remaining blockers are owner-only:
-> `rive login` + Realm publish, real-device QA with sound on, ElevenLabs
-> commercial-use verification, and the Contra/social posting decision.
+> keyboard/touch controls, current biomes, and final build size. The owner has
+> confirmed the ElevenLabs paid-plan and Indie Game facts, so stem licensing is
+> assessed as low contractual risk rather than an open blocker. The 3 unrelated
+> deleted ZK circuit files under `public/circuits/effort_threshold/` remain
+> deliberately uncommitted. Remaining blockers are owner-only: real-device QA
+> with sound on, final copy review, and the Contra/social posting decision.
 
-**[Sunweaver is live](https://rive.app/realm/posts/dawn-chorus-yjpg99)**
-(2026-12-26 02:40 UTC). Signed build 21,451,613 bytes, file + description +
-cover. This replaces Ember and includes the player-led start, backing-only
-mixes, glass harps, Tideglass world, new bicycle, score scarf and whale
-finale. Logs: `rive/dawnchorus/build/sunweaver/rc/realm-{preflight,publish,status}.log`.
-Rive lists it as live. iOS and Android performance and audio still need
-real-device testing. No Contra or social post.
+**[The rebuilt title is live](https://rive.app/realm/posts/dawn-chorus-yjpg99)**
+(2027-01-01 14:41 UTC, published from `747b1f5`; publish build 12,902,740
+bytes, `--verify` 13,314,051 bytes, controls `keyboard, touch`). It replaces
+the Sunweaver build with the instanced multi-biome world, IK Keeper cyclist,
+sculpted whale, windborne motes, refreshed cover, and final audio/visual
+passes. iOS and Android performance and audio still need real-device testing.
+No Contra or social post.
+
+**Historical Sunweaver publish** (2026-12-26 02:40 UTC). Signed build
+21,451,613 bytes, file + description + cover. It replaced Ember and included
+the player-led start, backing-only mixes, glass harps, Tideglass world, new
+bicycle, score scarf and whale finale. Logs:
+`rive/dawnchorus/build/sunweaver/rc/realm-{preflight,publish,status}.log`.
 [Showcase plan and go/no-go gate](RIVE-REALM-TOP-TIER-PLAN.md#rive-showcase-plan-current--2027-01-01-25-h-remaining).
 
 ---
@@ -895,10 +903,11 @@ recording, and Realm validation.
   real phone for the heavier shader work.
 - **Open:** title; composer; streak-break ducking vs never-sleep; whether a
   rejected submission leaves any update path (assume no).
-- **Dec 25 additions:** (a) ElevenLabs stem licensing for a royalty-earning
-  Realm title is logged in `music/GENERATIONS.md` as generation provenance
-  only — commercial-use rights are not yet documented; check before
-  submitting, do not assume. (b) "Dawn Chorus" is also an existing itch.io
+- **Dec 25 additions:** (a) ElevenLabs stem licensing is logged in
+  `music/GENERATIONS.md`; on 2027-01-01 the owner confirmed generation on a
+  paid plan and Indie Game status, so the current use is assessed as low
+  contractual risk with threshold monitoring, not an open submission blocker.
+  (b) "Dawn Chorus" is also an existing itch.io
   visual novel — the Realm title is now **SpinChain - Dawn Chorus** (Dec 25)
   so the search name is distinct; keep the prefix in posts and listings. (c) File
   size: current CLI warns over 10 MB (advice, not a refusal; Realm's limit is

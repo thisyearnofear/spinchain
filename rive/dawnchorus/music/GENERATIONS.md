@@ -60,7 +60,23 @@
 
 ## Licensing status
 
-- Commercial-use rights for Eleven Music `music_v2_5` stems (`r1`, `r2`, `r3`)
-  on a royalty-earning Rive Realm title have **not yet been verified** against
-  the owner's active ElevenLabs subscription tier. Confirm before commercial
-  promotion.
+- Owner confirmation (2027-01-01): the r1–r3 Eleven Music stems were generated
+  while the owner's ElevenLabs account was on a **paid plan**, and
+  **SpinChain - Dawn Chorus qualifies as an Indie Game** under the ElevenLabs
+  Music Terms revenue thresholds (game lifetime revenue under $500k and the
+  developer/publisher entity's all-game revenue under $1m in the most recently
+  completed financial year).
+- Assessment based on those facts: use of the r1–r3 stems in the current indie
+  game, showcase video, and promotional posts is **permitted / low contractual
+  risk**. ElevenLabs documents the Music API as paid-only, says content
+  generated during a paid subscription remains commercially usable
+  indefinitely, and gives self-serve paid plans broad media rights except
+  film/TV/radio and **Studio Games**. An Indie Game is outside the Studio Game
+  category even if the game is monetized or royalty-earning.
+- Continuing obligations: monitor the Indie Game revenue thresholds. If the
+  game ceases to qualify, the Music Terms give 60 days to obtain a plan that
+  permits Studio Game use. Do not distribute the raw stems as a standalone
+  music library or music download pack; music-streaming distribution has its
+  own plan-specific row. This is a project risk assessment, not legal advice.
+- Conservative public credit, if included: “Backing stems for routes 1–3
+  created in collaboration with ElevenLabs.”
