@@ -6,6 +6,13 @@ session with sound on. Look for the side-on cyclist and red musical scarf
 above Wake the sky; a small rear cyclist with a cape means an older build.
 Record cold load time; Rive flagged size on mobile.
 
+> **Update 2027-01-01 — rescue candidate:** this page is the original Sunweaver
+> checklist. For the First Light / Dawnwave / dusk-recovery build use the
+> updated real-device pass in
+> [`dawn-chorus-dev-e-runbook.md`](dawn-chorus-dev-e-runbook.md) §5. No
+> physical device test has been run on the rescue build; the live Realm link
+> still serves `747b1f5` until the owner approves a publish.
+
 ## On each device (iOS Safari, Android Chrome)
 
 Run the live Realm link above, with sound **on** (not silent

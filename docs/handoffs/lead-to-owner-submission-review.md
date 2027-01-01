@@ -3,6 +3,15 @@
 **For the owner to review before posting.** Nothing here has been posted to
 Contra or social.
 
+> **Update 2027-01-01 16:35 UTC — Dev E rescue pack:** the 35+ rescue adds
+> First Light (charged/READY/cast), persistent Dawnwaves, whale/flock/bells
+> abilities, dusk relapse/recovery and the results Dawn Portrait. Refreshed
+> draft copy, proof evidence, device checklist and trailer/social plan are in
+> [`dawn-chorus-dev-e-runbook.md`](dawn-chorus-dev-e-runbook.md). The copy in
+> this file is superseded on mechanics. The live Realm link still serves the
+> earlier rebuild (`747b1f5`), not the rescue candidate; nothing has been
+> published or posted.
+
 > **Rebuild pack ready (2027-01-01, commits `bbafeb7` → `8c6e4bc` → `8aeb790` → `b54807a` (P4) → `4a59113` (Cloud Kingdom vapour) → `912a71d` / `adc8dfa` (cover refreshes) → `15a793b` (windborne motes + pedal/whale readability) → `e70e0b3` (Stormbreak split) → `098df89` (pre-audio route reload + fallback film audio)):**
 > The local/Daytona source is now **13.3 MB** (`13,314,051` bytes reported by
 > `--verify` at `098df89`, **−8.1 MB** vs live Sunweaver) and upgrades the world to instanced **Blender 3.4.1** 3D
