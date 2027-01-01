@@ -1648,13 +1648,18 @@ export class Sky extends Layout {
             data[o + 7] = <f32>r;
         }
 
-        // Sculpted 3D Sky Whale (mode 8): swims upper-left above the horizon,
-        // raised slightly higher in Neon so it glides clearly above the gates.
-        let wake = Math.max(this.awakeLevels[1], this.whaleWake);
-        let wz = cover ? 26.0 : (36.0 - this.finale * 4.5);
-        let wx = cover ? -4.15 : (isNeon ? -2.0 : (-2.95 + Math.sin(this.time * 0.35) * 0.9 + this.finale * 1.8));
-        let wy = cover ? 6.5 : ((isNeon ? 8.35 : 7.0) + Math.sin(this.time * 0.72) * 0.40 + this.whaleWake * 1.5 + this.finale * 1.3);
-        let ws = cover ? 1.42 : ((isNeon ? 1.18 : 1.28) + 0.22 * wake + 0.18 * this.finale);
+        // Sculpted 3D Sky Whale (mode 8): before the bass musician wakes it
+        // is only a small distant sleeping silhouette at the left cloud edge.
+        // whaleWake then eases it toward the riders over one bar, so the first
+        // visible entrance is caused by the player's effort rather than looking
+        // like a fish that happened to be flying there since the title screen.
+        let wake = cover ? 1.0 : Math.max(this.awakeLevels[1], this.whaleWake);
+        let swimX = (isNeon ? -2.0 : (-2.95 + Math.sin(this.time * 0.35) * 0.9 + this.finale * 1.8));
+        let swimY = (isNeon ? 8.35 : 7.0) + Math.sin(this.time * 0.72) * 0.40 + this.whaleWake * 1.5 + this.finale * 1.3;
+        let wz = cover ? 26.0 : (58.0 + (36.0 - this.finale * 4.5 - 58.0) * wake);
+        let wx = cover ? -4.15 : (-8.4 + (swimX + 8.4) * wake);
+        let wy = cover ? 6.5 : (10.2 + (swimY - 10.2) * wake);
+        let ws = cover ? 1.42 : ((0.46 + ((isNeon ? 1.18 : 1.28) - 0.46) * wake) + 0.22 * wake + 0.18 * this.finale);
         let wo = whaleSlot * 8;
         data[wo] = <f32>wx;
         data[wo + 1] = <f32>wy;

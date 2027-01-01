@@ -456,11 +456,17 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         let starCell = floor(i.local.xz * 8.2 + vec2f(i.local.y * 4.5, 1.3));
         let sHash = fract(sin(dot(starCell, vec2f(127.1, 311.7))) * 43758.5453);
         let starDot = step(0.84, sHash) * isBack;
-        let wake = clamp(meshEnv.f.w * 0.65 + meshEnv.b.x * 0.6, 0.0, 1.0);
-        var wCol = base * (0.45 + diff * 0.55 + wrap * 0.32);
-        wCol += vec3f(0.62, 0.88, 1.0) * starDot * (0.75 + 0.35 * sin(meshEnv.a.z * 3.0 + sHash * 30.0));
-        wCol += vec3f(1.0, 0.80, 0.30) * eyeGlow * 2.4;
-        wCol += mix(vec3f(0.32, 0.72, 1.0), vec3f(1.0, 0.76, 0.36), wake) * rim * (0.55 + 0.85 * wake);
+        // instB.w is the musician wake amount for this one instance. Before
+        // it rises the whale is a dim sleeping silhouette: the gold eye is
+        // almost closed, stars are muted, and the warm answer rim arrives with
+        // the wake rather than being part of the starting scenery.
+        let instanceWake = clamp(i.variant, 0.0, 1.0);
+        let wake = clamp(instanceWake + meshEnv.f.w * 0.22, 0.0, 1.0);
+        var wCol = base * (0.45 + diff * 0.55 + wrap * 0.32) * (0.42 + 0.58 * instanceWake);
+        wCol += vec3f(0.62, 0.88, 1.0) * starDot
+            * (0.75 + 0.35 * sin(meshEnv.a.z * 3.0 + sHash * 30.0)) * (0.22 + 0.78 * instanceWake);
+        wCol += vec3f(1.0, 0.80, 0.30) * eyeGlow * (0.10 + 2.30 * smoothstep(0.04, 0.48, instanceWake));
+        wCol += mix(vec3f(0.32, 0.72, 1.0), vec3f(1.0, 0.76, 0.36), wake) * rim * (0.12 + 1.28 * wake);
         wCol += vec3f(1.0, 0.76, 0.32) * rim * meshWaveBand(i.depth) * 0.62;
         let wFog = mix(vec3f(0.14, 0.16, 0.34), vec3f(0.95, 0.70, 0.52), meshEnv.f.w * 0.52);
         let wFogAmt = (1.0 - exp(-i.depth * 0.010)) * meshEnv.f.z * 0.45;
