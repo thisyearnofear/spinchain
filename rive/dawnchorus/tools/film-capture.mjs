@@ -81,7 +81,7 @@ function emitRecovery(framesDir) {
     lines.push(`pointer down@${xy}`, `pointer up@${xy}`);
   };
   for (let frame = 0; frame < RECOVERY_END; frame++) {
-    if (TAPS[frame] && frame < 100) click(TAPS[frame]);
+    if (TAPS[frame]) click(TAPS[frame]);
     lines.push("advance 2");
     lines.push(`screenshot ${framesDir}/rec/${String(frame).padStart(4, "0")}.png`);
     if (frame % 150 === 0 || [450, 600, 700, 1000, 1200, 1400].includes(frame)) {
