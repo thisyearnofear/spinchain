@@ -1,4 +1,5 @@
-// Executes the shipped compiled circuit under the installed @noir-lang/noir_js.
+// Executes the tracked compiled circuit (circuits/effort_threshold/artifacts/,
+// synced into public/ at build time) under the installed @noir-lang/noir_js.
 // Synthetic inputs only; no chain, no network.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ const circuit = JSON.parse(
   readFileSync(
     path.resolve(
       __dirname,
-      "../../../public/circuits/effort_threshold/target/effort_threshold.json",
+      "../../../circuits/effort_threshold/artifacts/effort_threshold.json",
     ),
     "utf-8",
   ),

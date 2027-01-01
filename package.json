@@ -8,9 +8,10 @@
     "pnpm": ">=10"
   },
   "scripts": {
-    "dev": "next dev -p 3210",
-    "build": "next build",
-    "build:web": "next build",
+    "dev": "node scripts/zk/sync-circuit-artifacts.mjs && next dev -p 3210",
+    "build": "node scripts/zk/sync-circuit-artifacts.mjs && next build",
+    "build:web": "node scripts/zk/sync-circuit-artifacts.mjs && next build",
+    "zk:sync": "node scripts/zk/sync-circuit-artifacts.mjs",
     "mobile:sync": "npx cap sync",
     "mobile:sync:ios": "npx cap sync ios",
     "mobile:sync:android": "npx cap sync android",
@@ -21,7 +22,7 @@
     "test:e2e": "playwright test tests/wedge-guard.spec.ts tests/browser-smoke.spec.ts tests/receipt-first.spec.ts tests/device-ingest.spec.ts tests/fake-bike.spec.ts tests/effort-world.spec.ts tests/webgl-fallback.spec.ts tests/visual-regression.spec.ts",
     "rive:build": "rive rive/rider --publish && rive rive/effort-aura --publish && rive rive/coach-orb --publish && rive rive/flow-badge --publish && cp rive/rider/build/rider.riv rive/effort-aura/build/effort-aura.riv rive/coach-orb/build/coach-orb.riv rive/flow-badge/build/flow-badge.riv public/rive/",
     "rive:verify": "rive rive/rider --verify && rive rive/effort-aura --verify && rive rive/coach-orb --verify && rive rive/flow-badge --verify",
-    "postinstall": "node scripts/copy-rive-wasm.mjs",
+    "postinstall": "node scripts/copy-rive-wasm.mjs && node scripts/zk/sync-circuit-artifacts.mjs",
     "mint:rider": "node scripts/mint/generate-rider.mjs",
     "worldlabs:world": "node scripts/worldlabs/generate-world.mjs",
     "doctor": "npx react-doctor@latest",
