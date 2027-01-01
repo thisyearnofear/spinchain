@@ -30,6 +30,13 @@ import { board } from "../core/notes";
 const PITCH: f64 = -0.20;
 const IDLE_SPEED: f64 = 2.0;
 const RIDE_SPEED: f64 = 9.0;
+// Fixed instance-pool layout. The seed motes are numerous but tiny (a
+// 24-vertex octahedron each); reserve slots once so quality scaling never
+// reallocates the GPU buffer.
+const MOTE_CAPACITY = 144;
+const CITADEL_RESERVE = 7;
+const RIDER_FAMILY_COUNT = 4;
+const BIOME_OBJECT_RESERVE = 37;
 
 function clamp01(v: f64): f64 {
     return Math.max(0, Math.min(1, v));
@@ -740,10 +747,10 @@ export class Sky extends Layout {
         desc.depthStencil = depth;
         desc.indexFormat = IndexFormat.uint32;
         this.meshPipeline = new GPUPipeline(desc);
-        // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
-        // citadels, then 4 rider-family instances, then 20 flanking biome
-        // props, 4 overhead gates, 1 sculpted 3D sky whale, and 12 garden trees.
-        let byteCount = <u32>((this.clouds.length + 43 + 4 + 37) * 32);
+        // Leading lanes: cloud copies. Appended lanes: the fixed mote pool,
+        // reserved citadel slots, 4 rider-family instances, then the biome
+        // props/gates/whale/tree tail.
+        let byteCount = <u32>((this.clouds.length + MOTE_CAPACITY + CITADEL_RESERVE + RIDER_FAMILY_COUNT + BIOME_OBJECT_RESERVE) * 32);
         this.cloudInstanceBytes = Buffer.create(byteCount);
         this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
         this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
@@ -1110,7 +1117,7 @@ export class Sky extends Layout {
             : (wide ? 0.902 : Math.min(0.768, (titleButtonY(this.height) - 13) / Math.max(this.height, 1)));
         this.riderFoot = 0.965 + (heroFoot - 0.965) * t;
         this.riderYaw = (this.ridingLevel == 2 ? 0.20 : 0.34) * (1.0 - t)
-            + (1.05 + 0.11 * Math.sin(this.time * 0.65)) * t;
+            + (0.82 + 0.09 * Math.sin(this.time * 0.65)) * t;
         // On wide titles the hero stands left of the CTA column.
         this.riderX = this.carveX * 1.28 * this.focalScale / 10.4
             + (wide && !cover ? (-0.5 * aspect + 1.37 * sideSpan + 0.015) * t : 0);
@@ -1362,28 +1369,73 @@ export class Sky extends Layout {
         }
         let base = this.clouds.length;
 
-        // Windborne seed motes: depth-tested instances drifting through a
-        // bounded corridor, kept out of the road trapezoid like the clouds.
+        // Windborne seed motes: a fixed pool advances toward the camera
+        // through a bounded depth corridor. Most are tiny grains at the road
+        // edges; a minority cross high in front of the rider so the world has
+        // real near/far motion instead of a flat painted backdrop. The wrap
+        // is hidden at both ends and the integer cycle reseeds lateral
+        // placement only while the seed is invisible.
         this.moteInstanceCount = 0;
+        let activeMotes = MOTE_CAPACITY;
+        if (this.quality.level == 1) {
+            activeMotes = 104;
+        } else if (this.quality.level >= 2) {
+            activeMotes = 72;
+        }
         let moteBase = base;
-        for (let si = 0; si < 36; si++) {
+        let corridorSeed = 34.0;
+        for (let si = 0; si < MOTE_CAPACITY; si++) {
+            if (si >= activeMotes) {
+                continue;
+            }
             let fs = <f64>si;
             let h1 = seeded01(2300 + fs * 11);
             let h2 = seeded01(2400 + fs * 17);
             let h3 = seeded01(2500 + fs * 23);
-            let corridorSeed = 34.0;
-            let wrapped = positiveFract((h1 * corridorSeed + this.travel * (0.72 + h2 * 0.28) + this.time * (0.10 + h3 * 0.16)) / corridorSeed);
-            let z = 0.85 + wrapped * corridorSeed;
-            let nearFade = clamp01((z - 0.85) / 1.8);
-            let farFade = clamp01((34.8 - z) / 8.0);
+            let station = h1 * corridorSeed - this.travel * (0.72 + h2 * 0.28) + this.time * (0.10 + h3 * 0.16);
+            let wrapped = positiveFract(station / corridorSeed);
+            let cycle = Math.floor(station / corridorSeed);
+            let z = 0.72 + wrapped * corridorSeed;
+            let nearFade = clamp01((z - 0.72) / 1.65);
+            let farFade = clamp01((34.7 - z) / 8.0);
             let fade = Math.min(nearFade, farFade);
             let phase = h1 * Math.PI * 2;
-            let scale = (0.026 + h2 * 0.031) * fade * 0.9;
+            // Mostly grains, with a few recognizable seeds. Distant instances
+            // stay small in world units and perspective supplies the depth.
+            // Perspective still supplies most of the depth cue, but the
+            // large end of the distribution must be big enough to read as a
+            // seed rather than sub-pixel noise on a phone.
+            let baseScale = 0.022 + h2 * 0.033;
+            if (h3 < 0.25) {
+                baseScale = 0.070 + h2 * 0.052;
+            }
+            let scale = baseScale * fade;
             if (scale <= 0.001) {
                 continue;
             }
-            let x = this.corridorClamp((h2 - 0.5) * 7.2 + Math.sin(this.time * 0.9 + phase) * 0.22, -0.72 + h3 * 3.15, z, scale);
-            let y = -0.72 + h3 * 3.15 + Math.sin(this.time * (1.1 + h2) + phase) * 0.12;
+            let lateralSeed = seeded01(2600 + fs * 29 + cycle * 17.0);
+            let crossing = lateralSeed > 0.70;
+            let x = 0.0;
+            let y = 0.0;
+            if (crossing) {
+                // Small high seeds may cross the centre; their size and
+                // altitude keep the rhythm lanes readable.
+                x = (h2 - 0.5) * 2.25 + Math.sin(this.time * 0.9 + phase) * 0.24;
+                y = 0.62 + h3 * 2.34 + Math.sin(this.time * (1.0 + h2) + phase) * 0.10;
+            } else {
+                // Edge pollen/seeds live outside the road trapezoid and race
+                // past the rider as fixed world-space markers.
+                let side = lateralSeed < 0.39 ? -1.0 : 1.0;
+                x = side * (1.34 + h2 * 2.75 + lateralSeed * 0.55) + Math.sin(this.time * 0.72 + phase) * 0.24;
+                y = -0.72 + h3 * 3.15 + Math.sin(this.time * (1.1 + h2) + phase) * 0.12;
+                x = this.corridorClamp(x, y, z, scale);
+            }
+            let kind = h3 < 0.34 ? 1.0 : 3.0; // cloud: gold seeds among pearl-blue grains
+            if (this.route > 1.5 && this.route < 3.5) {
+                kind = h3 < 0.48 ? 1.0 : 3.0; // neon: warm/cool glints
+            } else if (this.route >= 3.5) {
+                kind = h3 < 0.76 ? 1.0 : 3.0; // garden: mostly golden pollen
+            }
             let slotIndex = moteBase + <i32>this.moteInstanceCount;
             let o = slotIndex * 8;
             data[o] = <f32>x;
@@ -1393,7 +1445,7 @@ export class Sky extends Layout {
             data[o + 4] = <f32>(scale * 1.25);
             data[o + 5] = <f32>(scale * 0.78);
             data[o + 6] = <f32>(phase + h2 * 3.0);
-            data[o + 7] = 3;
+            data[o + 7] = <f32>kind;
             this.moteInstanceCount += 1;
         }
 
@@ -1401,7 +1453,7 @@ export class Sky extends Layout {
         // glitches. It grounds on the pool (the vertex shader flattens below
         // its seawall) and approaches slowly with the ride.
         this.citadelInstanceCount = 0;
-        let citadelBase = base + 36;
+        let citadelBase = base + MOTE_CAPACITY;
         let destZ = 75.0 - this.progress * 17.0;
         if (destZ > 30.0) {
             let o = citadelBase * 8;
@@ -1416,7 +1468,7 @@ export class Sky extends Layout {
             data[o + 7] = 0;
             this.citadelInstanceCount += 1;
         }
-        buffer.update(<u32>(base * 32), bytes, <u32>(base * 32), 43 * 32);
+        buffer.update(<u32>(base * 32), bytes, <u32>(base * 32), <u32>((MOTE_CAPACITY + CITADEL_RESERVE) * 32));
     }
 
     drawCloudKind(pass: GPURenderPass, mesh: MeshModel, instanceOffset: u32, instanceCount: u32): void {
@@ -1462,7 +1514,7 @@ export class Sky extends Layout {
         this.writeObjectInstances();
         let base = <u32>(this.clouds.length * 32);
         this.drawObjectKind(pass, this.wisp, base, this.moteInstanceCount);
-        this.drawObjectKind(pass, this.citadel, base + 36 * 32, this.citadelInstanceCount);
+        this.drawObjectKind(pass, this.citadel, base + <u32>(MOTE_CAPACITY * 32), this.citadelInstanceCount);
         this.drawBiomeAndWhale(pass);
     }
 
@@ -1473,7 +1525,7 @@ export class Sky extends Layout {
         if (data == null || bytes == null || buffer == null) {
             return;
         }
-        let propSlot = this.clouds.length + 47;
+        let propSlot = this.clouds.length + MOTE_CAPACITY + CITADEL_RESERVE + RIDER_FAMILY_COUNT;
         let gateSlot = propSlot + 20;
         let whaleSlot = propSlot + 24;
         let treeSlot = propSlot + 25;
@@ -1545,7 +1597,7 @@ export class Sky extends Layout {
         data[wo + 3] = <f32>ws;
         data[wo + 4] = <f32>ws;
         data[wo + 5] = <f32>ws;
-        data[wo + 6] = <f32>(cover ? -0.28 : (-0.22 + Math.sin(this.time * 0.4) * 0.14));
+        data[wo + 6] = <f32>(cover ? -0.78 : (-0.62 + Math.sin(this.time * 0.4) * 0.18));
         data[wo + 7] = <f32>wake;
 
         // Instanced Garden canopy trees (12 instances framing the viaduct in r4/r5)
@@ -1613,7 +1665,7 @@ export class Sky extends Layout {
         if (data == null) {
             return;
         }
-        let base = this.clouds.length + 43;
+        let base = this.clouds.length + MOTE_CAPACITY + CITADEL_RESERVE;
         let meshes = [this.bike, this.crank, this.rider, this.cloak];
         for (let i = 0; i < 4; i++) {
             let o = (base + i) * 8;
@@ -1680,7 +1732,7 @@ export class Sky extends Layout {
         if (bytes == null || buffer == null) {
             return;
         }
-        let base = <u32>((this.clouds.length + 43) * 32);
+        let base = <u32>((this.clouds.length + MOTE_CAPACITY + CITADEL_RESERVE) * 32);
         buffer!.update(base, bytes!, base, 4 * 32);
         // Eased lean: 3 degrees toward the struck side, gone in 120 ms.
         var lean = 0.0;

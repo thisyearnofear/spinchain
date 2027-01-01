@@ -446,10 +446,10 @@ def build_sky_whale(out_path):
     # Forked sculpted tail flukes
     def add_fluke(side):
         stations = [
-            (-2.68, side * 0.05, 0.04, 0.26, 0.065),
-            (-2.88, side * 0.42, 0.10, 0.34, 0.048),
-            (-3.16, side * 0.86, 0.18, 0.26, 0.032),
-            (-3.46, side * 1.24, 0.26, 0.11, 0.018),
+            (-2.68, side * 0.05, 0.04, 0.29, 0.105),
+            (-2.90, side * 0.42, 0.15, 0.44, 0.090),
+            (-3.18, side * 0.86, 0.34, 0.38, 0.068),
+            (-3.52, side * 1.26, 0.58, 0.20, 0.044),
         ]
         frings = []
         for (cx, cy, cz, chord, thick) in stations:
@@ -466,12 +466,18 @@ def build_sky_whale(out_path):
                 jn = (j + 1) % 4
                 f = bm.faces.new((a[j], b[j], b[jn], a[jn]))
                 f.smooth = True
+                # The broadside camera mostly sees the fluke underside; give
+                # those lower strips the same warm pleated cream as the belly
+                # so the fork reads as a whale tail instead of a dark wire.
+                col = cream if j in (2, 3) else fin_tint
+                if j == 3:
+                    col = (cream[0] * 0.72, cream[1] * 0.56, cream[2] * 0.48)
                 for lp in f.loops:
-                    lp[color_layer] = (indigo_deep[0], indigo_deep[1], indigo_deep[2], 1.0)
+                    lp[color_layer] = (col[0], col[1], col[2], 1.0)
         ft = bm.faces.new(tuple(frings[-1]))
         ft.smooth = True
         for lp in ft.loops:
-            lp[color_layer] = (gold[0] * 0.55, gold[1] * 0.55, gold[2] * 0.55, 1.0)
+            lp[color_layer] = (gold[0] * 0.72, gold[1] * 0.72, gold[2] * 0.72, 1.0)
 
     add_fluke(1.0)
     add_fluke(-1.0)

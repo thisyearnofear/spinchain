@@ -303,6 +303,14 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         base = max(i.vcolor, vec3f(0.02, 0.03, 0.065));
         let helmGlow = smoothstep(0.85, 0.99, base.r) * smoothstep(0.55, 0.78, base.g) * (1.0 - smoothstep(0.28, 0.55, base.b));
         base += vec3f(0.28, 0.16, 0.02) * helmGlow * (0.45 + 0.35 * meshEnv.f.w);
+        // The Keeper is numerically locked to the pedals; make the gold
+        // boot soles bright enough for that contact to read at phone size.
+        let soleGlow = smoothstep(0.82, 0.93, base.r) * smoothstep(0.64, 0.75, base.g) * smoothstep(0.23, 0.32, base.b) * (1.0 - smoothstep(0.42, 0.55, base.b));
+        base += vec3f(0.34, 0.22, 0.035) * soleGlow;
+        // Lift the indigo tights just enough for knee/shin silhouettes to
+        // separate from the mint frame in the title close-up.
+        let tightness = (1.0 - smoothstep(0.055, 0.09, base.r)) * (1.0 - smoothstep(0.15, 0.21, base.b));
+        base += vec3f(0.026, 0.038, 0.082) * tightness;
     } else if (mode > 0.5 && mode < 1.5) {
         // Rider material zoning, carried over from the Flowstate mesh: the
         // baked vertex colours do the design work, skin-toned lower-body
@@ -352,7 +360,12 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         let crankZone = (1.0 - smoothstep(0.20, 0.23, crankR)) * crankSide;
         base = mix(base, vec3f(0.035, 0.065, 0.11), clamp(crankZone * 1.15, 0.0, 0.90));
         let pedalZone = crankZone * smoothstep(0.10, 0.16, abs(i.local.x));
-        base = mix(base, vec3f(0.86, 0.25, 0.18), clamp(pedalZone * 0.60, 0.0, 0.60));
+        // Crank arms catch a brass edge and the pedal bodies stay ember-bright:
+        // the pedal stroke must be legible beneath the Keeper's gold soles.
+        let armZone = crankZone * (1.0 - smoothstep(0.10, 0.16, abs(i.local.x)));
+        base = mix(base, vec3f(0.58, 0.42, 0.20), clamp(armZone * 0.62, 0.0, 0.62));
+        base = mix(base, vec3f(1.0, 0.34, 0.12), clamp(pedalZone * 1.15, 0.0, 0.95));
+        base += vec3f(1.0, 0.72, 0.24) * pedalZone * (0.16 + 0.20 * wrap);
         // Mint enamel hubs and thin luminous brass/ivory rims — the wheels
         // read as wheels at any size.
         let hub = 1.0 - smoothstep(0.05, 0.10, wheelR);
@@ -366,7 +379,7 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         var warm = mix(vec3f(1.0, 0.48, 0.10), vec3f(1.0, 0.92, 0.48), vertical);
         let kind = i.vcolor.x;
         if (kind > 2.5) {
-            warm = mix(vec3f(0.42, 0.68, 0.82), vec3f(0.92, 0.96, 0.90), vertical) * 0.72;
+            warm = mix(vec3f(0.48, 0.76, 0.94), vec3f(1.0, 1.0, 0.96), vertical) * 0.95;
         }
         base = warm;
         base += vec3f(0.24, 0.12, 0.02) * pow(max(dot(n, key), 0.0), 2.0);
