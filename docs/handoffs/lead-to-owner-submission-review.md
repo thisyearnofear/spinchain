@@ -11,20 +11,21 @@ Contra or social.
 > (`keeper.cwm`, 129.6 KB replacing the 2.86 MB Meshy rider), dense windborne
 > seed/pollen instancing, and a real multi-state Rive State Machine
 > (`TitleIntro` → `TitleBreathe` ↔ `Playing`).
-> **Not yet published to Realm** — live URL still serves Sunweaver until you
-> refresh `rive login` on Daytona and approve a publish.
+> **Published to Realm on 2027-01-01** (14:41 UTC) from commit `747b1f5`, so
+> the live URL now serves the rebuilt title (publish build `12,902,740` bytes,
+> `--verify` `13,314,051` bytes, 0 errors; controls `keyboard, touch`).
 
 ## 1. The thing being submitted
 
 | | |
 |---|---|
-| Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 *(currently serves Sunweaver; P4 rebuild ready to publish)* |
+| Live title | **SpinChain - Dawn Chorus** — https://rive.app/realm/posts/dawn-chorus-yjpg99 *(live — rebuilt title published 2027-01-01 from `747b1f5`)* |
 | Title id | `dawn-chorus-yjpg99` (`rive.yaml` → `realm.titleId`) |
-| Status | **source ready / pending publish** — re-auth `rive login` on Daytona, then publish |
+| Status | **published** — live serves rebuild `747b1f5`; device pass and Contra/social posts remain (§6) |
 | Build size | **13.3 MB** (`13,314,051` bytes reported by `--verify` at `098df89`; `13,287,090` at P4 `b54807a` — down from 21.9 MB Sunweaver via IK `keeper.cwm` + 64k/56k audio) |
 | Category / controls | game · keyboard, touch |
 | Cover | `rive/dawnchorus/art/cover/cover.png` (1024×1024 — hand-drawn wordmark over Cloud Kingdom bell arches, sculpted 3D sky whale, IK Keeper cyclist, and bell-sun) |
-| Showcase film | `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4` (58.10 s · 390×844 · 30 fps · H.264 + AAC, headless Daytona capture across Cloud → cyan/violet Neon → Garden with game audio — **replace/supplement with real-device capture after publishing**) |
+| Showcase film | `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4` (58.10 s · 390×844 · 30 fps · H.264 + AAC, headless Daytona capture across Cloud → cyan/violet Neon → Garden with game audio — **replace/supplement with real-device capture after the device pass**) |
 | Challenge | Rive Realm Challenge — deadline 1 Jan 2027, 11:59pm PT |
 
 **One-line pitch (draft):** "The sun has forgotten how to rise. Ride across
@@ -142,8 +143,8 @@ Rive Editor; everything else — the world, the rider and bike meshes, the HUD,
 the music and the charts — was made by agent streams with the Rive CLI.
 
 **Links:**
-- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 *(publish the 13.3 MB rebuild first)*
-- Walkthrough: `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4` (add real-device clip after publishing)
+- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 *(live, rebuilt title published 2027-01-01)*
+- Walkthrough: `rive/dawnchorus/build/showcase-final/dawn-chorus-showcase.mp4` (add a real-device clip after the device pass)
 - Cover: `rive/dawnchorus/art/cover/cover.png`
 
 **What to be honest about (if asked):**
@@ -192,8 +193,8 @@ caveats in §6 still stand before anything goes public.
       `docs/handoffs/lead-to-owner-device-pass.md`). Nothing about touch
       Virtuoso, chords or sound is device-proven yet — the video is headless.
 - [x] **Gamepad claim:** dropped from `rive.yaml` `realm.controls` (never
-      device-tested) — now `keyboard, touch`; republish to update the live
-      listing if it already shipped with `gamepad`.
+      device-tested) — now `keyboard, touch`; published to the live listing
+      on 2027-01-01.
 - [ ] **ElevenLabs licence** (`docs/RIVE-REALM.md` §9a): stems were generated
       with Eleven Music; commercial-use terms for a royalty-earning Realm title
       are not documented. Check before promoting the title commercially.
