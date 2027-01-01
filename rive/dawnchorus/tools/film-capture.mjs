@@ -26,7 +26,7 @@
 // holds three seconds of title hero before interaction. The route-1 run is
 // correspondingly longer; results tap moves with it.
 const TAP_SHIFT = 60;
-const TAPS = { 30 + TAP_SHIFT: "195,703", 45 + TAP_SHIFT: "70,764", 60 + TAP_SHIFT: "320,764", 2610 + TAP_SHIFT: "319,677" };
+const TAPS = { [30 + TAP_SHIFT]: "195,703", [45 + TAP_SHIFT]: "70,764", [60 + TAP_SHIFT]: "320,764", [2610 + TAP_SHIFT]: "319,677" };
 const RESULTS_LEVELS = "316,681";
 const ROUTE_CARDS = { 2: "195,233", 3: "305,233", 4: "112,305", 5: "277,305" };
 const CRUISE = "195,389";
