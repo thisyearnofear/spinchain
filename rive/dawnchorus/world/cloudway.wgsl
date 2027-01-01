@@ -532,6 +532,11 @@ fn fs_main(o: Out) -> @location(0) vec4f {
             let skyGlow = exp(-pow((st.y - 0.39) * 8.5, 2.0));
             col = mix(col * vec3f(0.50, 0.56, 0.86), vec3f(0.09, 0.56, 0.78), skyGlow * 0.42);
             col += vec3f(0.58, 0.16, 0.44) * exp(-pow((st.y - 0.36) * 14.0, 2.0)) * 0.22;
+        } else if (isGarden) {
+            // Golden-hour botanical sanctuary glow along the low horizon.
+            let goldBand = exp(-pow((st.y - 0.37) * 7.0, 2.0));
+            col = mix(col, vec3f(0.98, 0.74, 0.44), goldBand * 0.28);
+            col = mix(col, col * vec3f(0.92, 1.06, 0.96), 0.22);
         }
     }
     if (st.y >= 0.398) {

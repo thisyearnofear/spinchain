@@ -508,6 +508,50 @@ def build_sky_whale(out_path):
     bm.free()
 
 
+def build_garden_tree(out_path):
+    """Sculpted curving Garden/Greenwood canopy tree with layered emerald/teal foliage
+    clusters and warm sunlit crown tips — compact instanced alternative to baked blobs.
+    """
+    clear_scene()
+    bm = bmesh.new()
+    cl = bm.loops.layers.color.new("Col")
+
+    bark = (0.14, 0.095, 0.085)
+    canopy_deep = (0.032, 0.165, 0.145)
+    canopy_mid = (0.065, 0.305, 0.225)
+    canopy_lit = (0.28, 0.56, 0.32)
+    blossom = (1.0, 0.72, 0.32)
+
+    # Gently curved multi-segment trunk leaning slightly inward toward the path
+    add_cylinder(bm, (0.0, 0.0, 1.05), 0.30, 0.20, 2.20, 8, bark, cl)
+    add_cylinder(bm, (0.18, 0.04, 2.75), 0.20, 0.13, 1.50, 8, bark, cl)
+    # Branch forks supporting upper canopy puffs
+    add_cylinder(bm, (-0.36, 0.10, 3.45), 0.11, 0.06, 1.20, 6, bark, cl)
+    add_cylinder(bm, (0.52, -0.06, 3.55), 0.11, 0.06, 1.15, 6, bark, cl)
+
+    def add_puff(center, rx, ry, rz, color):
+        mat = Matrix.Translation(center) @ Matrix.Diagonal((rx, ry, rz, 1.0))
+        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=mat)
+        for v in res["verts"]:
+            for f in v.link_faces:
+                f.smooth = False
+                for lp in f.loops:
+                    lp[cl] = (color[0], color[1], color[2], 1.0)
+
+    # Layered gouache-like faceted canopy silhouette (deep shadow base -> sunlit crown)
+    add_puff((0.18, 0.0, 3.95), 1.48, 1.22, 0.88, canopy_deep)
+    add_puff((-0.72, 0.18, 4.10), 1.02, 0.90, 0.72, canopy_mid)
+    add_puff((0.88, -0.14, 4.25), 0.98, 0.88, 0.68, canopy_mid)
+    add_puff((0.22, 0.12, 4.78), 1.12, 0.95, 0.66, canopy_lit)
+    # Warm golden blossom accents catching the low sun
+    add_puff((-0.48, -0.42, 3.68), 0.30, 0.28, 0.24, blossom)
+    add_puff((0.76, -0.35, 3.95), 0.26, 0.24, 0.22, blossom)
+    add_puff((0.16, -0.52, 4.65), 0.28, 0.26, 0.22, blossom)
+
+    export_cwm2(bm, out_path)
+    bm.free()
+
+
 def main():
     argv = sys.argv
     out_dir = "world"
@@ -521,6 +565,7 @@ def main():
     build_neon_gate(os.path.join(out_dir, "neon-gate.cwm"))
     build_cloud_arch(os.path.join(out_dir, "cloud-arch.cwm"))
     build_garden_arch(os.path.join(out_dir, "garden-arch.cwm"))
+    build_garden_tree(os.path.join(out_dir, "garden-tree.cwm"))
     build_sky_whale(os.path.join(out_dir, "whale.cwm"))
 
 

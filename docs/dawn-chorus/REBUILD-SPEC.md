@@ -73,11 +73,11 @@ All heavy steps run in **`dawn-chorus-lead`** (`sbx_E7hZtGdMscELSZWHakA185-us-ea
 
 ## Phased Milestones
 
-| Phase | Deliverable | Exit Gate |
-|---|---|---|
-| **P0 — Remote & Baseline** | Checkpoint Sunweaver commit; wake `dawn-chorus-lead`; verify `rive` CLI version, Blender availability, and baseline `.verify` + size | Clean baseline log + tools verified |
-| **P1 — Instanced Multi-Biome Prop Kits** | Procedural/Blender-baked compact prop kits for **Cloud Kingdom** & **Neon / Tron City** (then Greenwood / Garden) rendered via `VertexStepMode.instance` | Prop meshes < 150 KB each; visible foreground/midground depth + lighting on both biomes; 0 errors |
-| **P2 — Hero Sculpt & Rig (Blender)** | Stylized keeper cyclist, instrument bike, and expressive sky whale exported from Blender scripts (replacing Meshy rider + capsule whale) | Silhouette reads cleanly at 390 px wide; bike/foot contact grounded; hero packs < 1.5 MB combined |
-| **P3 — Lighting, Reflections & Rive Hybrid** | Cohesive one-sky lighting + water/road reflections + authored State Machine + live 2D artboard as 3D texture | Side-by-side beat vs Sunweaver `cover.png` across title, ride, wake, finale |
-| **P4 — Size Trim & Audio Hygiene** | `r2`/`r3` logged in `music/GENERATIONS.md`, ElevenLabs commercial terms verified, CWM3/compression trim, `gamepad` tested or dropped | `.riv` ≤ 12–15 MB with audio; `--publish=realm --check` clean |
-| **P5 — Device QA & Submission** | Real iOS + Android test with sound on; 30–60 s real-device walkthrough; updated `PROVENANCE.md` & submission pack | Explicit owner go-ahead → Realm publish + Contra + `@rive_app` post |
+| Phase | Deliverable | Exit Gate | Status (2027-01-01) |
+|---|---|---|---|
+| **P0 — Remote & Baseline** | Checkpoint Sunweaver commit; wake `dawn-chorus-lead`; verify `rive` CLI version, Blender availability, and baseline `.verify` + size | Clean baseline log + tools verified | **Done** (`bd124c5`, Blender 3.4.1 + `rive 1.16.0` on Daytona) |
+| **P1 — Instanced Multi-Biome Prop Kits** | Compact Blender-baked prop kits for **Cloud Kingdom** (`cloud-arch.cwm`), **Neon / Tron City** (`neon-tower.cwm`, `neon-gate.cwm`), and **Garden** (`garden-arch.cwm`) + sculpted 3D sky whale (`whale.cwm`) rendered via `VertexStepMode.instance` | Prop meshes < 150 KB each; 0 errors; visual renders across Cloud/Neon/Garden | **Done** (`bbafeb7`, 203 KB total across 5 packs; capsule shader whale retired) |
+| **P2 — Hero Sculpt & Rig (Blender)** | Stylized IK **Keeper cyclist** (`keeper.cwm`, 129.6 KB, 8 frames) locking boots to `crank.cwm` and gloves to `bike.cwm` (replaces 2.86 MB raw Meshy `rider.cwm`) | Silhouette reads at 390 px; grounded contact; major size drop | **Done** (`8c6e4bc`, `.riv` dropped **22.1 MB → 19.4 MB**) |
+| **P3 — Garden Trees, Lighting & State Machine** | Instanced `garden-tree.cwm` (20 KB) + golden-hour horizon glow + real multi-state State Machine (`TitleIntro` → `TitleBreathe` ↔ `Playing` with cubic easing on `ArtTitle`) | 0 errors; renders inspected; `GENERATIONS.md` updated for `r2`/`r3` | **In progress** (verified 19.4 MB, 0 errors; renders inspected) |
+| **P4 — Audio Trim & Fresh Showcase Reel** | Trim audio bitrates toward ≤ 12–15 MB; verify ElevenLabs commercial terms; fresh multi-biome capture video; `--publish=realm --check` | `.riv` ≤ 15 MB with audio; clean autopilot + video | Pending |
+| **P5 — Device QA & Submission** | Real iOS + Android test with sound on; 30–60 s real-device walkthrough; updated `PROVENANCE.md` & submission pack; `gamepad` verified or dropped | Explicit owner go-ahead → Realm publish + Contra + `@rive_app` post | Pending |

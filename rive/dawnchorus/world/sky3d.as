@@ -376,6 +376,7 @@ export class Sky extends Layout {
     neonTower: MeshModel = new MeshModel();
     neonGate: MeshModel = new MeshModel();
     gardenArch: MeshModel = new MeshModel();
+    gardenTree: MeshModel = new MeshModel();
     whale: MeshModel = new MeshModel();
     rider: MeshModel = new MeshModel();
     bike: MeshModel = new MeshModel();
@@ -495,6 +496,10 @@ export class Sky extends Layout {
         this.gardenArch.ambient = 0.34;
         this.gardenArch.rim = 0.52;
         this.gardenArch.fog = 0.40;
+        this.gardenTree.mode = 5;
+        this.gardenTree.ambient = 0.38;
+        this.gardenTree.rim = 0.62;
+        this.gardenTree.fog = 0.40;
         this.whale.mode = 8;
         this.whale.useGx = true;
         this.whale.ambient = 0.48;
@@ -737,8 +742,8 @@ export class Sky extends Layout {
         this.meshPipeline = new GPUPipeline(desc);
         // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
         // citadels, then 4 rider-family instances, then 20 flanking biome
-        // props, 4 overhead gates, and 1 sculpted 3D sky whale.
-        let byteCount = <u32>((this.clouds.length + 43 + 4 + 25) * 32);
+        // props, 4 overhead gates, 1 sculpted 3D sky whale, and 12 garden trees.
+        let byteCount = <u32>((this.clouds.length + 43 + 4 + 37) * 32);
         this.cloudInstanceBytes = Buffer.create(byteCount);
         this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
         this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
@@ -839,6 +844,7 @@ export class Sky extends Layout {
             this.neonTower.load(c, "neon-tower");
             this.neonGate.load(c, "neon-gate");
             this.gardenArch.load(c, "garden-arch");
+            this.gardenTree.load(c, "garden-tree");
             this.whale.load(c, "whale");
             this.rider.load(c, "rider");
             this.bike.load(c, "bike");
@@ -856,6 +862,7 @@ export class Sky extends Layout {
                 this.neonTower.prepareStatic(p);
                 this.neonGate.prepareStatic(p);
                 this.gardenArch.prepareStatic(p);
+                this.gardenTree.prepareStatic(p);
                 this.whale.prepareStatic(p);
                 this.rider.prepareStatic(p);
                 this.bike.prepareStatic(p);
@@ -900,6 +907,10 @@ export class Sky extends Layout {
             }
             if (!this.gardenArch.framesComplete()) {
                 this.gardenArch.uploadNextFrame();
+                pending = true;
+            }
+            if (!this.gardenTree.framesComplete()) {
+                this.gardenTree.uploadNextFrame();
                 pending = true;
             }
             if (!this.whale.framesComplete()) {
@@ -1465,6 +1476,7 @@ export class Sky extends Layout {
         let propSlot = this.clouds.length + 47;
         let gateSlot = propSlot + 20;
         let whaleSlot = propSlot + 24;
+        let treeSlot = propSlot + 25;
         let r = this.route;
         let isNeon = r > 1.5 && r < 3.5;
         let isGarden = r >= 3.5;
@@ -1536,13 +1548,37 @@ export class Sky extends Layout {
         data[wo + 6] = <f32>(cover ? -0.28 : (-0.22 + Math.sin(this.time * 0.4) * 0.14));
         data[wo + 7] = <f32>wake;
 
-        buffer.update(<u32>(propSlot * 32), bytes, <u32>(propSlot * 32), 25 * 32);
+        // Instanced Garden canopy trees (12 instances framing the viaduct in r4/r5)
+        let treeCount: u32 = isGarden ? 12 : 0;
+        for (let ti = 0; ti < <i32>treeCount; ti++) {
+            let fti = <f64>ti;
+            let side = (ti % 2 == 0) ? -1.0 : 1.0;
+            let pairIdx = Math.floor(fti * 0.5);
+            let u = positiveFract(pairIdx / 6.0 - (this.travel * 0.88) / span + 0.08 + seeded01(810 + fti) * 0.06);
+            let z = 9.0 + u * span;
+            let fade = clamp01(Math.min(u * 9.0, (1.0 - u) * 5.0));
+            let sc = (1.65 + seeded01(910 + fti) * 0.65) * (0.40 + 0.60 * fade);
+            let lat = side * (12.6 + seeded01(1010 + fti) * 6.5);
+            let yaw = (side < 0 ? 0.0 : Math.PI) + (seeded01(1110 + fti) - 0.5) * 0.9;
+            let o = (treeSlot + ti) * 8;
+            data[o] = <f32>lat;
+            data[o + 1] = -4.65;
+            data[o + 2] = <f32>z;
+            data[o + 3] = <f32>sc;
+            data[o + 4] = <f32>(sc * (0.95 + seeded01(1210 + fti) * 0.25));
+            data[o + 5] = <f32>sc;
+            data[o + 6] = <f32>yaw;
+            data[o + 7] = <f32>r;
+        }
+
+        buffer.update(<u32>(propSlot * 32), bytes, <u32>(propSlot * 32), 37 * 32);
 
         if (isNeon) {
             this.drawObjectKind(pass, this.neonTower, <u32>(propSlot * 32), propCount);
             this.drawObjectKind(pass, this.neonGate, <u32>(gateSlot * 32), gateCount);
         } else if (isGarden) {
             this.drawObjectKind(pass, this.gardenArch, <u32>(propSlot * 32), propCount);
+            this.drawObjectKind(pass, this.gardenTree, <u32>(treeSlot * 32), treeCount);
         } else {
             this.drawObjectKind(pass, this.cloudArch, <u32>(propSlot * 32), propCount);
         }
