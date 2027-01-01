@@ -98,6 +98,8 @@ export class Hud extends Layout {
     pMusiciansAwake: PropertyNumber? = null;
     pWaveSeq: PropertyNumber? = null;
     pWavePower: PropertyNumber? = null;
+    pWakeSeq: PropertyNumber? = null;
+    pWakeWho: PropertyNumber? = null;
     pResult: PropertyString? = null;
     pScreen: PropertyEnum? = null;
     pScreenPrev: PropertyEnum? = null;
@@ -225,6 +227,8 @@ export class Hud extends Layout {
     lineStyle: TextRunStyle? = null;
     btnStyle: TextRunStyle? = null;
     capStyle: TextRunStyle? = null;
+    sprintStyle: TextRunStyle? = null;
+    portraitStyle: TextRunStyle? = null;
     bigValueStyle: TextRunStyle? = null;
     cardStyle: TextRunStyle? = null;
     touchStyle: TextRunStyle? = null;
@@ -236,6 +240,8 @@ export class Hud extends Layout {
     lastTiming: string = "";
     sprintLabel: Text = new Text();
     lastSprintLabel: string = "";
+    wakeToast: Text = new Text();
+    lastWakeToast: string = "";
     worldWokenLabel: Text = new Text();
     lastWorldWoken: string = "";
     dawnCaption: Text = new Text();
@@ -294,6 +300,8 @@ export class Hud extends Layout {
             this.pMusiciansAwake = vm.getNumber("musiciansAwake");
             this.pWaveSeq = vm.getNumber("waveSeq");
             this.pWavePower = vm.getNumber("wavePower");
+            this.pWakeSeq = vm.getNumber("wakeSeq");
+            this.pWakeWho = vm.getNumber("wakeWho");
             this.pResult = vm.getString("resultLine");
             this.pScreen = vm.getEnum("screen");
             this.pScreenPrev = vm.getEnum("screenPrev");
@@ -371,6 +379,8 @@ export class Hud extends Layout {
         this.lineStyle = this.style(12, this.faint, 0.2);
         this.btnStyle = this.style(15, this.pale, 0.6);
         this.capStyle = this.style(11, this.faint, 0.4);
+        this.sprintStyle = this.style(11, this.accent, 0.8);
+        this.portraitStyle = this.style(11, this.accent, 0.5);
         this.bigValueStyle = this.style(30, this.accent, 0.5);
         this.cardStyle = this.style(11, this.pale, 0.8);
         this.touchStyle = this.style(17, this.touchLabelPaint, 1);
@@ -414,6 +424,9 @@ export class Hud extends Layout {
     sprintAge: f64 = 99;
     lastWaveSeq: i32 = -1;
     wavePulseAge: f64 = 99;
+    lastWakeSeqSeen: i32 = -1;
+    wakeToastAge: f64 = 99;
+    wakeToastWho: i32 = -1;
     duskSmooth: f64 = 0;
 
     override advance(seconds: f64): bool {
@@ -423,6 +436,7 @@ export class Hud extends Layout {
         this.timingAge += seconds;
         this.sprintAge += seconds;
         this.wavePulseAge += seconds;
+        this.wakeToastAge += seconds;
         let duskTarget = this.pDuskRelapse != null ? clamp01(this.pDuskRelapse!.value) : 0;
         this.duskSmooth += (duskTarget - this.duskSmooth) * Math.min(1, seconds * 6);
         return true;
@@ -880,9 +894,59 @@ export class Hud extends Layout {
         // practice copy already says what to do.
         if (practice == 0 && seconds >= 0) {
             this.drawRideHint(renderer, w, h, alpha);
+            this.drawWakeToast(renderer, w, h, alpha);
         }
         // Small pause button, top centre, outside the lane corridor.
         this.drawPauseButton(renderer, w, alpha, live);
+    }
+
+    // Musician wake toast: one short mechanical sentence at the moment the
+    // chorus changes. This is what turns the creature icons from decoration
+    // into readable depth; it uses the same sky plate as the teaching line and
+    // never enters the note corridor.
+    drawWakeToast(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
+        let seq = this.pWakeSeq != null ? <i32>this.pWakeSeq!.value : 0;
+        if (seq == 0) {
+            this.lastWakeSeqSeen = -1;
+            this.wakeToastAge = 99;
+            return;
+        }
+        if (seq != this.lastWakeSeqSeen) {
+            this.lastWakeSeqSeen = seq;
+            this.wakeToastAge = 0;
+            this.wakeToastWho = this.pWakeWho != null ? <i32>this.pWakeWho!.value : -1;
+        }
+        if (this.wakeToastAge >= 2.55) {
+            return;
+        }
+        let who = this.wakeToastWho;
+        let text = "THE CHORUS THICKENS";
+        if (who == 0) {
+            text = "FLOCK JOINS · FIRST LIGHT CHARGES FASTER";
+        } else if (who == 1) {
+            text = "WHALE JOINS · ONE MISS IS FORGIVEN";
+        } else if (who == 2) {
+            text = "BELLS JOIN · DAWNWAVES BURN BRIGHTER";
+        } else if (who == 3) {
+            text = "RINGERS JOIN · THE CITADEL ANSWERS";
+        }
+        let age = this.wakeToastAge;
+        let fadeIn = Math.min(1, age / 0.16);
+        let fadeOut = Math.min(1, (2.55 - age) / 0.42);
+        let toastAlpha = clamp01(Math.min(fadeIn, fadeOut)) * alpha;
+        if (toastAlpha <= 0.01) {
+            return;
+        }
+        let rise = (1 - fadeIn) * 7;
+        let y = (h < 560 ? h * 0.17 : h * 0.166) + rise;
+        let width = who == 0 ? 314 : who == 1 ? 276 : who == 2 ? 292 : 250;
+        this.scrimShape.reset();
+        roundRect(this.scrimShape, w * 0.5 - width * 0.5, y - 8, width, 30, 15);
+        this.panel.color = Color.rgba(7, 14, 38, <i32>(205 * toastAlpha));
+        renderer.drawPath(this.scrimShape, this.panel);
+        this.accent.color = Color.rgba(255, 214, 145, <i32>(238 * toastAlpha));
+        this.lastWakeToast = this.set(this.wakeToast, text, this.lastWakeToast, this.capStyle!);
+        this.drawAt(renderer, this.wakeToast, w * 0.5, y + 1, true);
     }
 
     // First-ride teaching line: only on Cruise, through the count-in and the
@@ -1373,7 +1437,7 @@ export class Hud extends Layout {
     // the hand-refined Rive Editor version can replace it without changing
     // gameplay. Eight rays fill with accurate play; READY pulses but never
     // covers the note corridor.
-    drawFirstLightSigil(renderer: Renderer, w: f64, alpha: f64): void {
+    drawFirstLightSigil(renderer: Renderer, w: f64, h: f64, alpha: f64, top: f64): void {
         let charge = this.pSprintCharge != null ? clamp01(this.pSprintCharge!.value) : 0;
         let active = this.pFirstLightActive != null
             ? this.pFirstLightActive!.value > 0.5
@@ -1381,8 +1445,11 @@ export class Hud extends Layout {
         let ready = this.pFirstLightReady != null
             ? this.pFirstLightReady!.value > 0.5
             : (!active && charge >= 0.995);
-        let cx = w - 45;
-        let cy = 31;
+        // Landscape/compact: the top-right accuracy and multiplier share the
+        // shelf, so the sigil moves left of them instead of overprinting.
+        let compact = h < 560;
+        let cx = compact ? w - 140 : w - 45;
+        let cy = compact ? top + 6 : 31;
 
         // Dark glass bed makes the small target readable over sky and road.
         this.padShape.reset();
@@ -1503,7 +1570,7 @@ export class Hud extends Layout {
         // always visible; READY and active states get words under the
         // multiplier, while the cast entry keeps the old ring burst.
         this.drawDawnBloom(renderer, w, h, alpha, top);
-        this.drawFirstLightSigil(renderer, w, alpha);
+        this.drawFirstLightSigil(renderer, w, h, alpha, top);
         let sprinting = this.pSprinting != null && this.pSprinting!.value;
         let firstActive = this.pFirstLightActive != null && this.pFirstLightActive!.value > 0.5;
         let firstReady = this.pFirstLightReady != null && this.pFirstLightReady!.value > 0.5;
@@ -1525,7 +1592,7 @@ export class Hud extends Layout {
                 let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
                 label = "FIRST LIGHT READY · " + (mode == 0 ? "TAP SIGIL" : mode == 2 ? "SOUTH" : "SPACE");
             }
-            this.lastSprintLabel = this.set(this.sprintLabel, label, this.lastSprintLabel, this.capStyle!);
+            this.lastSprintLabel = this.set(this.sprintLabel, label, this.lastSprintLabel, this.sprintStyle!);
             this.drawRight(renderer, this.sprintLabel, w - 24, top + 62);
         }
         if (this.sprintAge < 0.55) {
@@ -1797,7 +1864,7 @@ export class Hud extends Layout {
             if (total > 0) {
                 wokenText += " · " + (<i64>awakeCount).toString() + "/" + (<i64>total).toString() + " MUSICIANS";
             }
-            this.lastWorldWoken = this.set(this.worldWokenLabel, wokenText, this.lastWorldWoken, this.lineStyle!);
+            this.lastWorldWoken = this.set(this.worldWokenLabel, wokenText, this.lastWorldWoken, this.portraitStyle!);
             this.accent.color = Color.rgba(255, 205, 135, <i32>(210 * alpha));
             let bounds = this.worldWokenLabel.bounds();
             let textW = bounds.v1.x - bounds.v0.x;
