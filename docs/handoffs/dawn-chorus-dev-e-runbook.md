@@ -396,7 +396,7 @@ note tapping; show cause and effect.
 | 0:45–1:05 | Whale answer + flock/companion beat; world visibly transformed | Proof f940, f1400; clip needed |
 | 1:05–1:20 | Miss → dusk relapse → clean recovery | Recovery mode 5 f600/f1000/f1200/f1400 + clean comparison; evidence stills exist; clip needed |
 | 1:20–1:40 | Biome montage using the same transformation grammar (Tailwind, Stormbreak, Highwater, First Sun) | Not yet captured with rescue mechanics; capture routes 2–5 after freeze |
-| 1:40–2:05 | Human process: Rive Editor wordmark/cards/medals, sigil/keying, handwork | **Not yet in hand** — needs editor process recording/stills; existing hand-drawn art assets and PROVENANCE are available |
+| 1:40–2:05 | Human process: Rive Editor wordmark/cards/medals, sigil/keying, handwork | **Game-side evidence now available** via `tools/dev-c-capture.mjs routes` (title, sigil idle/casting/ready, results, unlocked Highwater/First Sun cards, landscape) and proof/recovery stills; an authentic Rive Editor screen recording/keying proof is still owner-only, so do not present the agent-authored Dev C sigil/cards as hand-drawn |
 | 2:05–2:20 | Finale sunrise, results Dawn Portrait, end card with Realm link | Proof f2505, f2609; clip needed |
 
 **Social cut: 35 s, gameplay-forward, tagged `@rive_app`, Realm link.**

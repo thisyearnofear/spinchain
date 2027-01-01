@@ -726,8 +726,9 @@ export class Hud extends Layout {
             this.drawAt(renderer, this.routeDetails[i], x + routeW * 0.5, cardsY + routeH * 0.56, true);
         }
 
-        // Routes 4-5: a second row of two script-drawn cards (their art is not
-        // hand-drawn yet; the frames match the style).
+        // Routes 4-5: a second row of two vector cards (Card4/5 in scene.rml,
+        // bound to artCard4/5 and lifting on pick). The script draws only the
+        // text and the hit region, matching the first row.
         let row2Y = cardsY + routeH + routeGap;
         let w2 = (cardW - routeGap) * 0.5;
         let ids2 = [BTN_ROUTE4, BTN_ROUTE5];
@@ -739,20 +740,15 @@ export class Hud extends Layout {
             if (live) {
                 buttons().push(ids2[i], x, row2Y, w2, routeH, open);
             }
+            // Dark glass bed keeps the row-2 title/detail text readable over
+            // the bright sunrise/citadel; Card4/5 vector frames draw over it.
             this.rect.reset();
-            roundRect(this.rect, x, row2Y, w2, routeH, Math.min(10, routeH * 0.3));
-            if (picked) {
-                this.btnFill.color = Color.rgba(64, 44, 88, <i32>(220 * alpha));
-            } else {
-                this.btnFill.color = open
-                    ? Color.rgba(30, 22, 52, <i32>(170 * alpha))
-                    : Color.rgba(18, 15, 32, <i32>(140 * alpha));
-            }
+            roundRect(this.rect, x + 1, row2Y + 1, w2 - 2, routeH - 2, 5);
+            this.btnFill.color = picked
+                ? Color.rgba(44, 30, 66, <i32>(210 * alpha))
+                : (open ? Color.rgba(28, 20, 46, <i32>(188 * alpha))
+                    : Color.rgba(18, 15, 32, <i32>(150 * alpha)));
             renderer.drawPath(this.rect, this.btnFill);
-            this.btnEdge.color = picked
-                ? Color.rgba(255, 205, 130, <i32>(200 * alpha))
-                : Color.rgba(255, 217, 160, <i32>((open ? 60 : 24) * alpha));
-            renderer.drawPath(this.rect, this.btnEdge);
             let cardTitle = this.routeInfo(idx, 0);
             if (this.routeCaps[idx].isEmpty && cardTitle.length > 0) {
                 this.routeCaps[idx].append(cardTitle.toUpperCase(), this.cardStyle!);
@@ -1430,98 +1426,6 @@ export class Hud extends Layout {
         this.faint.thickness = 1;
     }
 
-    // First Light sigil shelf, top right. This is deliberately simple script
-    // geometry for now: it establishes the state contract and touch target so
-    // the hand-refined Rive Editor version can replace it without changing
-    // gameplay. Eight rays fill with accurate play; READY pulses but never
-    // covers the note corridor.
-    drawFirstLightSigil(renderer: Renderer, w: f64, h: f64, alpha: f64, top: f64): void {
-        let charge = this.pSprintCharge != null ? clamp01(this.pSprintCharge!.value) : 0;
-        let active = this.pFirstLightActive != null
-            ? this.pFirstLightActive!.value > 0.5
-            : (this.pSprinting != null && this.pSprinting!.value);
-        let ready = this.pFirstLightReady != null
-            ? this.pFirstLightReady!.value > 0.5
-            : (!active && charge >= 0.995);
-        // Landscape/compact: the top-right accuracy and multiplier share the
-        // shelf, so the sigil moves left of them instead of overprinting.
-        let compact = h < 560;
-        let cx = compact ? w - 140 : w - 45;
-        let cy = compact ? top + 6 : 31;
-
-        // Dark glass bed makes the small target readable over sky and road.
-        this.padShape.reset();
-        ellipse(this.padShape, cx, cy, 21, 21);
-        this.panel.color = Color.rgba(14, 10, 30, <i32>((ready || active || charge > 0.03 ? 118 : 54) * alpha));
-        renderer.drawPath(this.padShape, this.panel);
-
-        // Center sun: dim seed while charging, warm when ready, hot when cast.
-        let centerR = 5.2 + charge * 2.2 + (active ? 1.4 : 0);
-        this.padShape.reset();
-        ellipse(this.padShape, cx, cy, centerR, centerR);
-        if (active) {
-            this.accent.color = Color.rgba(255, 226, 158, <i32>(245 * alpha));
-        } else if (ready) {
-            this.accent.color = Color.rgba(255, 205, 112, <i32>((205 + 45 * Math.sin(this.clock * 8.0)) * alpha));
-        } else {
-            this.accent.color = Color.rgba(255, 188, 105, <i32>((52 + 145 * charge) * alpha));
-        }
-        renderer.drawPath(this.padShape, this.accent);
-
-        // Eight charging rays around the sun. They are short round strokes,
-        // brightening one by one so the meter reads at phone size.
-        this.padRing.reset();
-        let lit = <i32>Math.floor(charge * 8.0 + 0.0001);
-        for (let i = 0; i < 8; i++) {
-            let a = -Math.PI * 0.5 + <f64>i * Math.PI * 0.25;
-            let ca = Math.cos(a);
-            let sa = Math.sin(a);
-            this.padRing.moveTo(point(cx + ca * 10.5, cy + sa * 10.5));
-            this.padRing.lineTo(point(cx + ca * 15.4, cy + sa * 15.4));
-        }
-        this.faint.color = Color.rgba(255, 232, 198, <i32>(58 * alpha));
-        this.faint.style = PaintStyle.stroke;
-        this.faint.thickness = 2.1;
-        this.faint.cap = StrokeCap.round;
-        renderer.drawPath(this.padRing, this.faint);
-        this.faint.style = PaintStyle.fill;
-        this.faint.thickness = 1;
-        if (lit > 0 || ready || active) {
-            this.padRing.reset();
-            let rays = active || ready ? 8 : lit;
-            for (let i = 0; i < rays; i++) {
-                let a = -Math.PI * 0.5 + <f64>i * Math.PI * 0.25;
-                let ca = Math.cos(a);
-                let sa = Math.sin(a);
-                this.padRing.moveTo(point(cx + ca * 10.5, cy + sa * 10.5));
-                this.padRing.lineTo(point(cx + ca * 15.4, cy + sa * 15.4));
-            }
-            this.accent.style = PaintStyle.stroke;
-            this.accent.thickness = ready || active ? 2.7 : 2.2;
-            this.accent.cap = StrokeCap.round;
-            this.accent.color = active
-                ? Color.rgba(255, 232, 160, <i32>(245 * alpha))
-                : Color.rgba(255, 194, 105, <i32>((ready ? 235 : 170) * alpha));
-            renderer.drawPath(this.padRing, this.accent);
-            this.accent.style = PaintStyle.fill;
-            this.accent.thickness = 1;
-        }
-
-        if (ready || active) {
-            // A thin overshooting outer pulse marks the actionable state. It
-            // stays inside the HUD shelf and never enters the note corridor.
-            let pulse = active ? 0.85 : 0.5 + 0.5 * Math.sin(this.clock * 6.5);
-            this.padShape.reset();
-            ellipse(this.padShape, cx, cy, 18.5 + pulse * 2.8, 18.5 + pulse * 2.8);
-            this.accent.style = PaintStyle.stroke;
-            this.accent.thickness = 1.4;
-            this.accent.color = Color.rgba(255, 214, 135, <i32>((active ? 150 : 90 + 90 * pulse) * alpha));
-            renderer.drawPath(this.padShape, this.accent);
-            this.accent.style = PaintStyle.fill;
-            this.accent.thickness = 1;
-        }
-    }
-
     drawStats(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
         let score = this.pScore != null ? <i64>this.pScore!.value : 0;
         let streak = this.pStreak != null ? <i32>this.pStreak!.value : 0;
@@ -1564,11 +1468,10 @@ export class Hud extends Layout {
         this.lastMult = this.set(this.mult, "×" + m.toString(), this.lastMult, this.multStyle!);
         this.drawRight(renderer, this.mult, w - 24, top + 34);
 
-        // Dawn tug-of-war bloom, then First Light: the charged sigil shelf is
-        // always visible; READY and active states get words under the
-        // multiplier, while the cast entry keeps the old ring burst.
+        // Dawn tug-of-war bloom stays script-drawn; the First Light sigil is
+        // now the DawnSigil vector group in scene.rml (top-right shelf), and
+        // READY/active states get words under the multiplier.
         this.drawDawnBloom(renderer, w, h, alpha, top);
-        this.drawFirstLightSigil(renderer, w, h, alpha, top);
         let sprinting = this.pSprinting != null && this.pSprinting!.value;
         let firstActive = this.pFirstLightActive != null && this.pFirstLightActive!.value > 0.5;
         let firstReady = this.pFirstLightReady != null && this.pFirstLightReady!.value > 0.5;

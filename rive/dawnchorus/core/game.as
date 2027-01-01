@@ -230,6 +230,15 @@ export class GameCore extends Layout {
     // A short dusk relapse after a miss or a broken phrase: dawn dims, then
     // recovers as the player finds the pocket again.
     duskRelapse: f64 = 0;
+    // Dev C artboard motion: underdamped springs for the First Light sigil
+    // READY/ACTIVE layers and a short settle timer for the picked route card.
+    sigilReadyAnim: f64 = 0;
+    sigilReadyVel: f64 = 0;
+    sigilActiveAnim: f64 = 0;
+    sigilActiveVel: f64 = 0;
+    sigilRelapseAnim: f64 = 0;
+    pickedRouteSeen: i32 = -1;
+    pickedAge: f64 = 99;
     worldWokenValue: f64 = 0;
     finalWoken: f64 = 0;
     // Musician wake events: sequence, song-clock time and musician index.
@@ -367,6 +376,38 @@ export class GameCore extends Layout {
     pArtCard1: PropertyNumber? = null;
     pArtCard2: PropertyNumber? = null;
     pArtCard3: PropertyNumber? = null;
+    // Dev C artboard state: route 4-5 cards, card pick lift, medallion settle
+    // and the Dawn Sigil state layers.
+    pArtCards2: PropertyNumber? = null;
+    pArtCards2X: PropertyNumber? = null;
+    pArtCards2Y: PropertyNumber? = null;
+    pArtCards2SX: PropertyNumber? = null;
+    pArtCards2SY: PropertyNumber? = null;
+    pArtCard4: PropertyNumber? = null;
+    pArtCard5: PropertyNumber? = null;
+    pArtCard4X: PropertyNumber? = null;
+    pArtCard5X: PropertyNumber? = null;
+    pArtCard1Y: PropertyNumber? = null;
+    pArtCard2Y: PropertyNumber? = null;
+    pArtCard3Y: PropertyNumber? = null;
+    pArtCard4Y: PropertyNumber? = null;
+    pArtCard5Y: PropertyNumber? = null;
+    pArtMedal1SX: PropertyNumber? = null;
+    pArtMedal1SY: PropertyNumber? = null;
+    pArtMedal2SX: PropertyNumber? = null;
+    pArtMedal2SY: PropertyNumber? = null;
+    pArtMedal3SX: PropertyNumber? = null;
+    pArtMedal3SY: PropertyNumber? = null;
+    pArtSigil: PropertyNumber? = null;
+    pArtSigilX: PropertyNumber? = null;
+    pArtSigilY: PropertyNumber? = null;
+    pArtSigilSX: PropertyNumber? = null;
+    pArtSigilSY: PropertyNumber? = null;
+    pArtSigilCore: PropertyNumber? = null;
+    pArtSigilReady: PropertyNumber? = null;
+    pArtSigilActive: PropertyNumber? = null;
+    pArtSigilRelapse: PropertyNumber? = null;
+    pArtSigilRay: StaticArray<PropertyNumber?> = new StaticArray<PropertyNumber?>(8);
     pArtMedals: PropertyNumber? = null;
     pArtMedalsX: PropertyNumber? = null;
     pArtMedalsY: PropertyNumber? = null;
@@ -445,6 +486,40 @@ export class GameCore extends Layout {
             this.pArtCard1 = vm.getNumber("artCard1");
             this.pArtCard2 = vm.getNumber("artCard2");
             this.pArtCard3 = vm.getNumber("artCard3");
+            this.pArtCards2 = vm.getNumber("artCards2");
+            this.pArtCards2X = vm.getNumber("artCards2X");
+            this.pArtCards2Y = vm.getNumber("artCards2Y");
+            this.pArtCards2SX = vm.getNumber("artCards2SX");
+            this.pArtCards2SY = vm.getNumber("artCards2SY");
+            this.pArtCard4 = vm.getNumber("artCard4");
+            this.pArtCard5 = vm.getNumber("artCard5");
+            this.pArtCard4X = vm.getNumber("artCard4X");
+            this.pArtCard5X = vm.getNumber("artCard5X");
+            this.pArtCard1Y = vm.getNumber("artCard1Y");
+            this.pArtCard2Y = vm.getNumber("artCard2Y");
+            this.pArtCard3Y = vm.getNumber("artCard3Y");
+            this.pArtCard4Y = vm.getNumber("artCard4Y");
+            this.pArtCard5Y = vm.getNumber("artCard5Y");
+            this.pArtMedal1SX = vm.getNumber("artMedal1SX");
+            this.pArtMedal1SY = vm.getNumber("artMedal1SY");
+            this.pArtMedal2SX = vm.getNumber("artMedal2SX");
+            this.pArtMedal2SY = vm.getNumber("artMedal2SY");
+            this.pArtMedal3SX = vm.getNumber("artMedal3SX");
+            this.pArtMedal3SY = vm.getNumber("artMedal3SY");
+            this.pArtSigil = vm.getNumber("artSigil");
+            this.pArtSigilX = vm.getNumber("artSigilX");
+            this.pArtSigilY = vm.getNumber("artSigilY");
+            this.pArtSigilSX = vm.getNumber("artSigilSX");
+            this.pArtSigilSY = vm.getNumber("artSigilSY");
+            this.pArtSigilCore = vm.getNumber("artSigilCore");
+            this.pArtSigilReady = vm.getNumber("artSigilReady");
+            this.pArtSigilActive = vm.getNumber("artSigilActive");
+            this.pArtSigilRelapse = vm.getNumber("artSigilRelapse");
+            let rayNames = ["artSigilRay1", "artSigilRay2", "artSigilRay3", "artSigilRay4",
+                "artSigilRay5", "artSigilRay6", "artSigilRay7", "artSigilRay8"];
+            for (let i = 0; i < 8; i++) {
+                this.pArtSigilRay[i] = vm.getNumber(rayNames[i]);
+            }
             this.pArtMedals = vm.getNumber("artMedals");
             this.pArtMedalsX = vm.getNumber("artMedalsX");
             this.pArtMedalsY = vm.getNumber("artMedalsY");
@@ -713,6 +788,11 @@ export class GameCore extends Layout {
         this.firstLightSeq = 0;
         this.firstLightAt = 0;
         this.duskRelapse = 0;
+        this.sigilReadyAnim = 0;
+        this.sigilReadyVel = 0;
+        this.sigilActiveAnim = 0;
+        this.sigilActiveVel = 0;
+        this.sigilRelapseAnim = 0;
         this.worldWokenValue = 0;
         this.finalWoken = 0;
         this.wakeSeq = 0;
@@ -2377,6 +2457,22 @@ export class GameCore extends Layout {
             : 1;
     }
 
+    // Scale of a results medallion after its strike time: quick pop past 1,
+    // then a soft cubic settle. Used by the ArtMedals vector icons.
+    medalSettle(age: f64): f64 {
+        if (age <= 0) {
+            return 0.55;
+        }
+        if (age < 0.16) {
+            let k = age / 0.16;
+            let e = 1 - (1 - k) * (1 - k);
+            return 0.55 + 0.59 * e;
+        }
+        let k = Math.min(1, (age - 0.16) / 0.26);
+        let e = 1 - (1 - k) * (1 - k) * (1 - k);
+        return 1.14 - 0.14 * e;
+    }
+
     publish(): void {
         let ticks = this.ticksF();
         let shownTicks = ticks > 0 ? ticks : 0;
@@ -2613,6 +2709,59 @@ export class GameCore extends Layout {
             this.pArtCard3!.value = this.routeId == 3 ? 1
                 : (this.routeFinished(2) ? 0.78 : 0.3);
         }
+        // Route 4-5 card art (second row) and the picked-card lift/settle.
+        let w2 = (cardW - routeGap) * 0.5;
+        let row2Y = cardsY + routeH + routeGap;
+        let cards2SX = w2 / 100;
+        if (this.pArtCards2 != null) {
+            this.pArtCards2!.value = this.screen == 1 ? artFade : 0;
+        }
+        if (this.pArtCards2X != null) {
+            this.pArtCards2X!.value = acx;
+        }
+        if (this.pArtCards2Y != null) {
+            this.pArtCards2Y!.value = row2Y + routeH * 0.5;
+        }
+        if (this.pArtCards2SX != null) {
+            this.pArtCards2SX!.value = cards2SX;
+        }
+        if (this.pArtCards2SY != null) {
+            this.pArtCards2SY!.value = routeH / 62;
+        }
+        let card4Picked = this.routeId == 4;
+        let card5Picked = this.routeId == 5;
+        if (this.pArtCard4 != null) {
+            this.pArtCard4!.value = card4Picked ? 1
+                : (this.routeFinished(3) ? 0.78 : 0.3);
+        }
+        if (this.pArtCard5 != null) {
+            this.pArtCard5!.value = card5Picked ? 1
+                : (this.routeFinished(4) ? 0.78 : 0.3);
+        }
+        if (this.pArtCard4X != null) {
+            this.pArtCard4X!.value = -((w2 + routeGap) * 0.5) / cards2SX;
+        }
+        if (this.pArtCard5X != null) {
+            this.pArtCard5X!.value = ((w2 + routeGap) * 0.5) / cards2SX;
+        }
+        let pickedLift = this.screen == 1
+            ? -3.6 * (1 - Math.exp(-this.pickedAge * 12.0) * Math.cos(this.pickedAge * 24.0))
+            : 0;
+        if (this.pArtCard1Y != null) {
+            this.pArtCard1Y!.value = this.routeId == 1 ? pickedLift : 0;
+        }
+        if (this.pArtCard2Y != null) {
+            this.pArtCard2Y!.value = this.routeId == 2 ? pickedLift : 0;
+        }
+        if (this.pArtCard3Y != null) {
+            this.pArtCard3Y!.value = this.routeId == 3 ? pickedLift : 0;
+        }
+        if (this.pArtCard4Y != null) {
+            this.pArtCard4Y!.value = card4Picked ? pickedLift : 0;
+        }
+        if (this.pArtCard5Y != null) {
+            this.pArtCard5Y!.value = card5Picked ? pickedLift : 0;
+        }
         let resultsT = this.finished ? this.runClock - this.finishedAt : 0;
         if (this.pArtMedals != null) {
             this.pArtMedals!.value = this.screen == 6 ? 1 : 0;
@@ -2634,6 +2783,84 @@ export class GameCore extends Layout {
         if (this.pArtMedal3 != null) {
             this.pArtMedal3!.value = resultsT > 0.75
                 ? ((this.medals & 4) != 0 ? 1 : 0.22) : 0;
+        }
+        let m1s = this.medalSettle(resultsT - 0.15);
+        let m2s = this.medalSettle(resultsT - 0.45);
+        let m3s = this.medalSettle(resultsT - 0.75);
+        if (this.pArtMedal1SX != null) {
+            this.pArtMedal1SX!.value = m1s;
+        }
+        if (this.pArtMedal1SY != null) {
+            this.pArtMedal1SY!.value = m1s;
+        }
+        if (this.pArtMedal2SX != null) {
+            this.pArtMedal2SX!.value = m2s;
+        }
+        if (this.pArtMedal2SY != null) {
+            this.pArtMedal2SY!.value = m2s;
+        }
+        if (this.pArtMedal3SX != null) {
+            this.pArtMedal3SX!.value = m3s;
+        }
+        if (this.pArtMedal3SY != null) {
+            this.pArtMedal3SY!.value = m3s;
+        }
+        // Dawn Sigil: the artboard vector rune replaces the script geometry;
+        // layers bound to READY / ACTIVE / relapse springs and eight charge
+        // petals driven by sprintCharge. Same top-right shelf as the touch
+        // target in handlePointer.
+        let sigilOpacity = this.screen == 4 ? artFade : (this.screen == 5 ? artFade * 0.4 : 0);
+        if (this.pArtSigil != null) {
+            this.pArtSigil!.value = sigilOpacity;
+        }
+        let sigilTop = ah * 0.072;
+        let sigilCompact = ah < 560;
+        if (this.pArtSigilX != null) {
+            this.pArtSigilX!.value = sigilCompact ? aw - 140 : aw - 45;
+        }
+        if (this.pArtSigilY != null) {
+            this.pArtSigilY!.value = sigilCompact ? sigilTop + 6 : 31;
+        }
+        let sigilCharge = Math.min(1, Math.max(0, this.sprintCharge));
+        let sigilReadyAmt = Math.min(1, Math.max(0, this.sigilReadyAnim));
+        let sigilActiveAmt = Math.min(1, Math.max(0, this.sigilActiveAnim));
+        let sigilRelapseAmt = this.screen == 4 || this.screen == 5
+            ? Math.min(1, Math.max(0, this.sigilRelapseAnim)) : 0;
+        let sigilPulse = this.screen == 4 ? Math.sin(this.runClock * 8.0) : 0;
+        let sigilScale = 0.72 * (1 + 0.045 * sigilCharge + 0.075 * sigilReadyAmt
+            + 0.12 * sigilActiveAmt - 0.045 * sigilRelapseAmt
+            + 0.018 * sigilReadyAmt * sigilPulse
+            + 0.02 * sigilActiveAmt * Math.sin(this.runClock * 11.0));
+        if (this.pArtSigilSX != null) {
+            this.pArtSigilSX!.value = sigilScale;
+        }
+        if (this.pArtSigilSY != null) {
+            this.pArtSigilSY!.value = sigilScale;
+        }
+        let sigilDamp = 1 - 0.75 * sigilRelapseAmt;
+        let sigilCoreAmt = Math.min(1,
+            Math.max(sigilCharge, Math.max(sigilReadyAmt, sigilActiveAmt))) * sigilDamp;
+        if (this.pArtSigilCore != null) {
+            this.pArtSigilCore!.value = sigilCoreAmt;
+        }
+        if (this.pArtSigilReady != null) {
+            this.pArtSigilReady!.value = this.screen == 4 ? sigilReadyAmt * sigilDamp : 0;
+        }
+        if (this.pArtSigilActive != null) {
+            this.pArtSigilActive!.value = this.screen == 4 ? sigilActiveAmt * sigilDamp : 0;
+        }
+        if (this.pArtSigilRelapse != null) {
+            this.pArtSigilRelapse!.value = sigilRelapseAmt;
+        }
+        for (let i = 0; i < 8; i++) {
+            if (this.pArtSigilRay[i] != null) {
+                let ramp = Math.min(1, Math.max(0, sigilCharge * 8.0 - <f64>i));
+                let lit = Math.max(ramp, Math.max(sigilReadyAmt, sigilActiveAmt)) * sigilDamp;
+                if (this.screen != 4 && this.screen != 5) {
+                    lit = 0;
+                }
+                this.pArtSigilRay[i]!.value = lit;
+            }
         }
         if (this.pDailyOn != null) {
             this.pDailyOn!.value = this.dailyMode ? 1 : 0;
@@ -2769,6 +2996,34 @@ export class GameCore extends Layout {
 
     override advance(seconds: f64): bool {
         this.syncSettings();
+        // Dev C art motion: spring the sigil READY/ACTIVE layers and track the
+        // route pick settle. Pause holds these springs with the chart.
+        if (this.screen != 5) {
+            let dt = Math.min(0.05, seconds);
+            let riding = this.screen == 4;
+            let readyTarget = riding && this.sprintLeft <= 0 && this.sprintCharge >= 1.0 ? 1.0 : 0.0;
+            let activeTarget = riding && this.sprintLeft > 0 ? 1.0 : 0.0;
+            this.sigilReadyVel += ((readyTarget - this.sigilReadyAnim) * 190.0
+                - this.sigilReadyVel * 15.0) * dt;
+            this.sigilReadyAnim += this.sigilReadyVel * dt;
+            this.sigilActiveVel += ((activeTarget - this.sigilActiveAnim) * 210.0
+                - this.sigilActiveVel * 16.0) * dt;
+            this.sigilActiveAnim += this.sigilActiveVel * dt;
+            let relapseTarget = riding ? Math.min(1, this.duskRelapse * 4.0) : 0.0;
+            this.sigilRelapseAnim += (relapseTarget - this.sigilRelapseAnim)
+                * Math.min(1, dt * 9.0);
+            if (this.screen == 1) {
+                if (this.routeId != this.pickedRouteSeen) {
+                    this.pickedRouteSeen = this.routeId;
+                    this.pickedAge = 0;
+                } else {
+                    this.pickedAge += dt;
+                }
+            } else {
+                this.pickedRouteSeen = -1;
+                this.pickedAge = 99;
+            }
+        }
         if (this.fadeT < 1) {
             this.fadeT = Math.min(1, this.fadeT + seconds / FADE_SECONDS);
             if (this.fadeT >= 1) {
