@@ -1,7 +1,7 @@
 // Cloudway selective-emission post process.
 // The scene renders once into an offscreen color texture. A half-resolution
 // horizontal bright pass and vertical blur feed a final cinematic composite:
-// bloom, speed-reactive lensing, split-tone grading, vignette and grain.
+// bloom, split-tone grading, vignette and a fixed paper grain.
 
 struct PostEnv {
     // x time, y travel, z effort, w dawn
@@ -69,7 +69,7 @@ fn bright_h(o: Out) -> @location(0) vec4f {
         total += emissiveScene(c) * w;
         weightSum += w;
     }
-    let gain = 0.90 + clamp(postEnv.a.z, 0.0, 1.0) * 0.10 + clamp(postEnv.a.w, 0.0, 1.0) * 0.12;
+    let gain = 0.90 + abs(postEnv.a.z) * 0.10 + clamp(postEnv.a.w, 0.0, 1.0) * 0.12;
     return vec4f((total / max(weightSum, 0.001)) * gain, 1.0);
 }
 
@@ -92,29 +92,18 @@ fn blur_v(o: Out) -> @location(0) vec4f {
 
 @fragment
 fn composite(o: Out) -> @location(0) vec4f {
-    let time = postEnv.a.x;
-    let travel = postEnv.a.y;
-    let effort = clamp(postEnv.a.z, 0.0, 1.0);
+    let effort = abs(postEnv.a.z);
     let dawn = clamp(postEnv.a.w, 0.0, 1.0);
-    // postEnv.b.w now carries focalScale, not fatigue; fatigue is gone.
-    let fatigue = 0.0;
     let aspect = max(postEnv.b.z, 0.5);
     let uv0 = texUv(o.uv);
 
-    // A restrained rider-locked speed lens. The distortion center sits near
-    // the rider rather than the screen center; edges widen with effort while
-    // the focal figure stays stable. This is the post-pass analogue of the
-    // scroll/dolly-zoom research: a few percent only, never a novelty warp.
-    let center = vec2f(0.50, 0.57);
-    let delta = uv0 - center;
-    let arDelta = delta * vec2f(aspect, 1.0);
-    let r2 = dot(arDelta, arDelta);
-    let lens = effort * effort * 0.022 + dawn * 0.006;
-    let sceneUv = center + delta * (1.0 + lens * r2);
+    // Lens distortion is off on Tideglass: the scenery carries depth on its
+    // own and any warp crawls against the 2D board overlay.
+    let sceneUv = uv0;
 
     let scene = textureSample(inputTex, inputSampler, sceneUv).rgb;
     let bloom = textureSample(bloomTex, inputSampler, sceneUv).rgb;
-    var col = scene + bloom * (0.26 + effort * 0.12 + dawn * 0.14);
+    var col = scene + bloom * (0.19 + effort * 0.10 + dawn * 0.12);
 
     // Hue-preserving soft shoulder above a 0.82 knee: bloom-added highlights
     // roll off instead of clipping to a white void on the rgba8unorm target.
@@ -124,20 +113,20 @@ fn composite(o: Out) -> @location(0) vec4f {
         col *= (knee + (1.0 - knee) * (1.0 - exp(-(peak - knee) / (1.0 - knee)))) / peak;
     }
 
-    // Compact filmic curve: compress highlights without crushing the pastel
-    // cloud separation, then split-tone cool night shadows toward warm dawn.
-    col = col / (vec3f(1.0) + col * 0.115);
+    // One gentle contrast curve replaces the old flattening filmic grade —
+    // the lagoon needs its full value range, not a second shoulder.
+    col = mix(col, col * col * (vec3f(3.0) - 2.0 * col), 0.13);
     let lum = dot(col, vec3f(0.2126, 0.7152, 0.0722));
     let shadow = 1.0 - smoothstep(0.12, 0.62, lum);
     col *= mix(vec3f(0.91, 0.97, 1.08), vec3f(1.06, 0.995, 0.90), dawn * 0.62);
     col += vec3f(0.018, 0.035, 0.075) * shadow * (1.0 - dawn) * 0.16;
 
-    // Directional fatigue vignette and a very small animated grain. Grain is
-    // luminance-only so it breaks banding without introducing color noise.
+    // Vignette and a fixed paper grain — luminance-only, no time or travel
+    // in the seed, so the texture never crawls.
     let edge = uv0 - vec2f(0.5, 0.53);
     let rr = dot(edge * vec2f(aspect * 0.82, 1.05), edge * vec2f(aspect * 0.82, 1.05));
-    col *= 1.0 - smoothstep(0.34, 1.08, rr) * (0.19 + fatigue * 0.12);
-    let grain = hash12(o.uv * postEnv.b.xy + vec2f(time * 31.0 + travel, -time * 17.0)) - 0.5;
-    col += vec3f(grain * 0.010);
+    col *= 1.0 - smoothstep(0.34, 1.08, rr) * 0.19;
+    let grain = hash12(o.uv * postEnv.b.xy) - 0.5;
+    col += vec3f(grain * 0.009);
     return vec4f(max(col, vec3f(0.0)), 1.0);
 }

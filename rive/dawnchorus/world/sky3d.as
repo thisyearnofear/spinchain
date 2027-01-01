@@ -9,6 +9,7 @@ import { Mat2D } from "rive/mat2d";
 import { BlendMode } from "rive/paint";
 import { ImageSampler, ImageWrap, ImageFilter } from "rive/image";
 import { clock } from "rive/os";
+import { titleButtonY, titleButtonWidth } from "../ui/buttons";
 import {
     GPUCanvas, GPUPipeline, GPUPipelineDesc, GPUColorTargetDesc, GPUPassDesc,
     GPUColorAttachment, GPUBindGroup, GPUBindGroupUBO, GPUBindGroupTexture,
@@ -21,7 +22,8 @@ import {
     TextureType, VertexFormat, VertexStepMode, WrapMode,
 } from "rive/gpu_enums";
 import { Buffer } from "rive/buffer";
-import { PropertyNumber, PropertyBoolean } from "rive/data";
+import { PropertyNumber, PropertyBoolean, PropertyEnum } from "rive/data";
+import { board } from "../core/notes";
 
 // Shared camera pitch, mirrored as `PITCH` in cloudway.wgsl and mesh.wgsl:
 // a -0.20 offset puts the horizon line at screen height 0.40 everywhere.
@@ -198,6 +200,8 @@ class MeshModel {
     gx: f32 = 0;
     gw: f32 = 0;
     useGx: bool = false;
+    // a.w slot: rider-family yaw (radians) for the title's three-quarter hero.
+    yaw: f32 = 0;
 
     load(context: Context, blobName: string): bool {
         this.name = blobName;
@@ -282,11 +286,22 @@ class MeshModel {
         u[0] = <f32>width;
         u[1] = <f32>height;
         u[2] = <f32>time;
-        u[3] = 0;
-        u[4] = 0;
-        u[5] = 0;
-        u[6] = 0;
-        u[7] = 1;
+        u[3] = this.yaw;
+        if (mode == 7) {
+            // The staff notes come from the board so a chord judged in one
+            // frame keeps both of its strikes.
+            let thread = board().scoreThread;
+            for (let j = 0; j < 4; j++) {
+                u[4 + j] = thread[j];
+            }
+        } else {
+            // b.x flags the painted Sunweaver bicycle so its fragment can
+            // read vertex paint instead of the old crank masks.
+            u[4] = this.name == "bike" ? 1 : 0;
+            u[5] = 0;
+            u[6] = 0;
+            u[7] = 1;
+        }
         u[8] = 1;
         u[9] = 1;
         u[10] = 0;
@@ -311,7 +326,7 @@ class MeshModel {
         u[10] = this.frameMix;
         let ubo = this.ubo;
         if (ubo != null) {
-            ubo.update(0, this.uniformBytes, 112, 0);
+            ubo.update(0, this.uniformBytes, 0, 112);
         }
     }
 }
@@ -349,7 +364,7 @@ export class Sky extends Layout {
     bloomAPassDesc: GPUPassDesc = new GPUPassDesc();
     bloomBPassDesc: GPUPassDesc = new GPUPassDesc();
     finalPassDesc: GPUPassDesc = new GPUPassDesc();
-    scratch: ArrayBuffer = new ArrayBuffer(64);
+    scratch: ArrayBuffer = new ArrayBuffer(96);
     sf: Float32Array = new Float32Array(0);
     sampler: ImageSampler = ImageSampler(ImageWrap.clamp, ImageWrap.clamp, ImageFilter.bilinear);
     cloudTower: MeshModel = new MeshModel();
@@ -404,10 +419,22 @@ export class Sky extends Layout {
     beatsPerBarProp: PropertyNumber? = null;
     awakeProps: Array<PropertyNumber?> = [];
     coverProp: PropertyNumber? = null;
+    finaleProp: PropertyNumber? = null;
+    whaleWakeProp: PropertyNumber? = null;
+    screenProp: PropertyEnum? = null;
+    finale: f64 = 0;
+    whaleWake: f64 = 0;
     // Pedalling, lean and the shoulder drop. The crank turns half a
     // revolution per beat, phase-locked to the song clock; on menus it
     // idles. Lean eases out over 120 ms, the drop over 200 ms.
     pedalTicks: f64 = 0;
+    // Sunweaver hero camera: 1 = title's three-quarter close shot, 0 = the
+    // ride's rear chase view. Eased toward the goal each advance.
+    portraitMix: f64 = 1;
+    riderYaw: f64 = 0;
+    riderSpan: f64 = 0.1;
+    riderFoot: f64 = 0.96;
+    riderX: f64 = 0;
     songTicks: f64 = 0;
     lastHitSeq: i32 = 0;
     lean: f64 = 0;
@@ -490,6 +517,9 @@ export class Sky extends Layout {
             this.forceFallbackProp = vm.getNumber("forceFallback");
             this.beatsPerBarProp = vm.getNumber("beatsPerBar");
             this.coverProp = vm.getNumber("coverShot");
+            this.finaleProp = vm.getNumber("finale");
+            this.whaleWakeProp = vm.getNumber("whaleWake");
+            this.screenProp = vm.getEnum("screen");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < 6; i++) {
                 this.awakeProps.push(vm.getNumber(awakeNames[i]));
@@ -635,7 +665,7 @@ export class Sky extends Layout {
         desc.colorTargets = [color];
         desc.depthStencil = depth;
         this.envPipeline = new GPUPipeline(desc);
-        this.envUbo = new GPUBuffer(BufferUsage.uniform, 64);
+        this.envUbo = new GPUBuffer(BufferUsage.uniform, 96);
         this.envBindGroup = new GPUBindGroup(this.envPipeline!.getBindGroupLayout(0), [new GPUBindGroupUBO(0, this.envUbo!)]);
     }
 
@@ -682,7 +712,7 @@ export class Sky extends Layout {
         // Leading lanes: cloud copies. Appended lanes: 36 motes, then 7
         // citadels (six parallax landmarks plus the destination), then the
         // rider, bike, crank and cloak as single instances.
-        let byteCount = <u32>((this.clouds.length + 43 + 4 + 48) * 32);
+        let byteCount = <u32>((this.clouds.length + 43 + 4) * 32);
         this.cloudInstanceBytes = Buffer.create(byteCount);
         this.cloudInstanceFloats = Float32Array.wrap(this.cloudInstanceBytes!);
         this.cloudInstanceBuffer = new GPUBuffer(BufferUsage.vertex, byteCount);
@@ -888,6 +918,11 @@ export class Sky extends Layout {
         if (sp != null) {
             this.riding = sp.value;
         }
+        // Pre-play practice and the pause screen hold the world still: no
+        // travel, no idle crank turn. Menus keep their slow drift.
+        let prePlay = board().practice > 0;
+        let pausedScreen = this.screenProp != null && this.screenProp!.value == "pause";
+        let holdStill = prePlay || pausedScreen;
         let tp = this.ticksProp;
         if (tp != null) {
             this.songTicks = tp!.value;
@@ -896,7 +931,7 @@ export class Sky extends Layout {
             // The crank turns half a revolution per beat, phase-locked to the
             // song clock; it freezes with the clock in a pause.
             this.pedalTicks = this.songTicks;
-        } else {
+        } else if (!holdStill) {
             // A slow idle turn on the menus.
             this.pedalTicks += seconds * 6.0;
         }
@@ -911,10 +946,21 @@ export class Sky extends Layout {
         if (this.nextLaneProp != null) {
             this.nextLane = this.nextLaneProp!.value;
         }
+        if (this.finaleProp != null) {
+            this.finale = clamp01(this.finaleProp!.value);
+        }
+        if (this.whaleWakeProp != null) {
+            this.whaleWake = clamp01(this.whaleWakeProp!.value);
+        }
         let hs = this.hitSeqProp;
         if (hs != null) {
             let seq = <i32>hs!.value;
-            if (seq != this.lastHitSeq) {
+            if (seq == 0) {
+                // A restarted run resets the counter so the next first hit
+                // still registers instead of matching the old value.
+                this.lastHitSeq = 0;
+            }
+            if (seq != 0 && seq != this.lastHitSeq) {
                 this.lastHitSeq = seq;
                 let grade = this.hitGradeProp != null ? <i32>this.hitGradeProp!.value : 3;
                 if (grade == 3) {
@@ -929,9 +975,10 @@ export class Sky extends Layout {
                 }
             }
         }
-        // Carving: the rider steers toward the next gate's side of the road
-        // — you see the bike answer before the stroke even lands.
-        let carveTarget = this.riding ? this.nextLane * 0.62 : 0.0;
+        // Carving: the rider leans only where a stroke just landed — the
+        // bike never steers itself toward the next gate.
+        let carveTarget = this.riding && this.leanAge < 0.55
+            ? this.lean * 8.0 * (1.0 - this.leanAge / 0.55) : 0.0;
         this.carveX += (carveTarget - this.carveX) * Math.min(1, seconds * 3.2);
         this.leanAge += seconds;
         this.dropAge += seconds;
@@ -950,9 +997,12 @@ export class Sky extends Layout {
                 this.awakeLevels[ai] = Math.max(target, cur - fadeRate);
             }
         }
-        // The ringers light the destination citadel's windows on the beat.
+        // The ringers light the destination citadel's windows on the beat;
+        // in the finale the windows come up with the dawn even if the
+        // ringers never joined.
         let beatPulse = Math.exp(-this.beatPhase * 5.0);
-        this.citadel.gx = <f32>(this.awakeLevels[3] * beatPulse);
+        this.citadel.gx = <f32>Math.max(this.awakeLevels[3] * beatPulse,
+            this.finale * this.dawn * (0.78 + 0.22 * beatPulse));
         // Momentum drives the world's streaming: the floor keeps the ride
         // gliding, perfect play pushes toward full cruise, a sprint beyond.
         let momentum = 0.0;
@@ -964,10 +1014,39 @@ export class Sky extends Layout {
             : IDLE_SPEED;
         // About a second to swing between the drift and the ride.
         this.speed += (speedTarget - this.speed) * Math.min(1, seconds * 4.0);
-        this.travel += this.speed * seconds;
+        if (!holdStill) {
+            this.travel += this.speed * seconds;
+        }
         if (this.quality.tick(seconds, this.scriptSeconds)) {
             this.applyQuality();
         }
+        // Hero camera: a big three-quarter rider on the title/cover that
+        // sweeps back to the compact rear chase view once play starts.
+        let cover = this.coverProp != null && this.coverProp!.value > 0.5;
+        let title = cover || (this.screenProp != null && this.screenProp!.value == "title");
+        let goal = title ? 1.0 : 0.0;
+        this.portraitMix += (goal - this.portraitMix) * Math.min(1, seconds * 7.5);
+        let q = this.portraitMix;
+        let t = q * q * (3 - 2 * q);
+        let aspect = this.width / Math.max(this.height, 1);
+        let wide = aspect > 1.15;
+        // On wide titles the hero must stand clear of the CTA column: the
+        // span is capped so half a rider never crosses the button edge.
+        let sideSpan = Math.max(0.10, Math.min(0.235,
+            (this.width * 0.5 - titleButtonWidth(this.width) * 0.5 - 12) / (2.42 * this.height)));
+        let heroSize = cover ? 0.271 : (wide ? sideSpan : Math.min(0.193, aspect * 0.407));
+        let playSize = this.ridingLevel == 2
+            ? Math.min(0.092, aspect * 0.179)
+            : Math.min(0.111, aspect * 0.25);
+        this.riderSpan = playSize + (heroSize - playSize) * t;
+        let heroFoot = cover ? 0.921
+            : (wide ? 0.902 : Math.min(0.768, (titleButtonY(this.height) - 13) / Math.max(this.height, 1)));
+        this.riderFoot = 0.965 + (heroFoot - 0.965) * t;
+        this.riderYaw = (this.ridingLevel == 2 ? 0.20 : 0.34) * (1.0 - t)
+            + (1.05 + 0.11 * Math.sin(this.time * 0.65)) * t;
+        // On wide titles the hero stands left of the CTA column.
+        this.riderX = this.carveX * 1.28 * this.focalScale / 10.4
+            + (wide && !cover ? (-0.5 * aspect + 1.37 * sideSpan + 0.015) * t : 0);
         this.scriptSeconds = clock() - t0;
         return true;
     }
@@ -1022,7 +1101,19 @@ export class Sky extends Layout {
         let sf = this.sf;
         sf[0] = <f32>this.time;
         sf[1] = <f32>this.travel;
-        sf[2] = 0;
+        // a.z is hit intensity 0..1 (decays over 0.6 s): the causeway draws
+        // a warm ripple under the lane of the most recent successful hit.
+        var age = 1.0;
+        var index = 0;
+        let hitLanes = this.ridingLevel == 2 ? 4 : 2;
+        for (let j = 0; j < hitLanes; j++) {
+            if (board().hitAge[j] < age) {
+                age = board().hitAge[j];
+                index = j;
+            }
+        }
+        sf[2] = <f32>(this.riding && this.screenProp != null && this.screenProp!.value == "ride" && this.songTicks > 0
+            ? Math.max(0.0, 1.0 - age / 0.60) : 0.0);
         sf[3] = <f32>this.dawn;
         sf[4] = <f32>this.width;
         sf[5] = <f32>this.height;
@@ -1030,14 +1121,36 @@ export class Sky extends Layout {
         sf[7] = <f32>this.focalScale;
         sf[8] = <f32>this.beatPhase;
         sf[9] = <f32>this.route;
-        sf[10] = 0;
-        sf[11] = 0;
+        sf[10] = <f32>this.finale;
+        sf[11] = <f32>this.whaleWake;
         for (let ai = 0; ai < 4; ai++) {
             sf[12 + ai] = <f32>this.awakeLevels[ai];
         }
+        let cover = this.coverProp != null && this.coverProp!.value > 0.5;
+        if (cover) {
+            // The cover composes a finished run: finale staged, the whale
+            // leapt, flock and whale awake. Uniforms only — nothing in the
+            // live game state is touched.
+            sf[10] = 0.75;
+            sf[11] = 1;
+            sf[12] = 1;
+            sf[13] = 1;
+        }
+        // e: road near half width, carve screen shift, quality, and the
+        // hit lane projected to a signed road-fraction offset for the ripple.
+        sf[16] = <f32>(this.ridingLevel == 2 ? 0.448 : 0.36);
+        sf[17] = <f32>this.riderX;
+        sf[18] = <f32>this.quality.level;
+        sf[19] = <f32>((2.0 * (<f64>index + 0.5) / <f64>hitLanes - 1.0) * <f64>sf[16]);
+        // f: hero camera in screen units (rider span/foot/yaw); f.w carries
+        // the portrait mix or 2 on the dedicated cover composition.
+        sf[20] = <f32>this.riderSpan;
+        sf[21] = <f32>this.riderFoot;
+        sf[22] = <f32>this.riderYaw;
+        sf[23] = <f32>(cover ? 2.0 : this.portraitMix);
         let envUbo = this.envUbo;
         if (envUbo != null) {
-            envUbo.update(0, this.scratch, 64, 0);
+            envUbo.update(0, this.scratch, 0, 96);
         }
     }
 
@@ -1139,30 +1252,38 @@ export class Sky extends Layout {
         }
         let span = 210.0;
         let dropFarSea = this.quality.level >= 1;
+        // Tideglass: the mesh clouds are no longer a parallax field rushing
+        // under the road — the shader paints the banks. These instances are
+        // large gouache masses parked along the UPPER frame edges, drifting
+        // slowly, fading in/out as they wrap so none creep down from the
+        // horizon or cover the sun, whale or rider.
+        let lens = 1.28 * this.focalScale;
+        let aspect = this.width / Math.max(1, this.height);
         for (let i = 0; i < this.clouds.length; i++) {
             let c = this.clouds[i];
             let u = positiveFract(c.zBase - (this.travel * c.rate) / span);
-            let z = 8.0 + u * span;
-            // Camera-relative lateral space is world space here: no yaw orbit
-            // and no road bend.
-            let x = c.lateral;
-            let breathe = 1.0 + Math.sin((this.time / c.period) * Math.PI * 2 + c.phase) * 0.018;
+            let z = 55.0 + u * span;
+            let side = c.lateral < 0 ? -1.0 : 1.0;
+            let x = side * (1.39 + 0.10 * Math.sin(c.phase) + this.finale * 0.32 + 0.26 * this.portraitMix) * z * aspect / lens;
             let bob = Math.sin((this.time / (c.period * 1.7)) * Math.PI * 2 + c.phase) * 0.08;
-            let y = c.y + bob;
+            let y = (0.10 + 0.21 * seeded01(100 + <f64>i)) * z / lens + bob;
+            // The hero title needs a clean upper frame: the masses fade out
+            // entirely as the portrait camera comes in.
+            let fade = clamp01(Math.min(u, 1.0 - u) * 8.0) * (1.0 - this.portraitMix);
             // Quality step 1: drop the sea's far layer before anything else.
             let hidden = dropFarSea && c.kind == 1 && z > 140.0;
-            x = this.corridorClamp(x, y, z, c.sx * 0.8);
+            let breathe = 1.0 + Math.sin((this.time / c.period) * Math.PI * 2 + c.phase) * 0.018;
             let o = i * 8;
             data[o] = <f32>x;
             data[o + 1] = <f32>y;
             data[o + 2] = <f32>z;
-            data[o + 3] = <f32>(hidden ? 0.0001 : c.sx);
-            data[o + 4] = <f32>(hidden ? 0.0001 : c.sy * breathe);
-            data[o + 5] = <f32>c.sz;
+            data[o + 3] = <f32>(hidden ? 0.0001 : c.sx * fade * 1.35);
+            data[o + 4] = <f32>(hidden ? 0.0001 : c.sy * breathe * fade * 1.35);
+            data[o + 5] = <f32>(c.sz * fade);
             data[o + 6] = 0;
             data[o + 7] = 0;
         }
-        buffer.update(0, bytes, <u32>(this.clouds.length * 32), 0);
+        buffer.update(0, bytes, 0, <u32>(this.clouds.length * 32));
     }
 
     writeObjectInstances(): void {
@@ -1209,83 +1330,26 @@ export class Sky extends Layout {
             this.moteInstanceCount += 1;
         }
 
-        // Six parallax citadels loop far to the sides; they are landmarks,
-        // not obstacles, and stay out of the road corridor.
+        // One destination bell citadel only — the satellite replicas read as
+        // glitches. It grounds on the pool (the vertex shader flattens below
+        // its seawall) and approaches slowly with the ride.
         this.citadelInstanceCount = 0;
         let citadelBase = base + 36;
-        let citadelSpan = 220.0;
-        for (let ci = 0; ci < 6; ci++) {
-            let seed = seeded01(1700 + <f64>ci * 23);
-            let seed2 = seeded01(1810 + <f64>ci * 29);
-            let wrapped = positiveFract((<f64>ci * 43.0 - this.travel * 0.34) / citadelSpan);
-            let z = 46.0 + wrapped * citadelSpan;
-            let side = ci % 2 == 0 ? -1.0 : 1.0;
-            let slotIndex = citadelBase + <i32>this.citadelInstanceCount;
-            let o = slotIndex * 8;
-            let scale = 2.55 + seed * 1.75;
-            let y = -1.35 + seed * 1.1;
-            let x = this.corridorClamp(side * (11.5 + seed2 * 9.0), y, z, scale * 1.1);
-            data[o] = <f32>x;
-            data[o + 1] = <f32>y;
-            data[o + 2] = <f32>z;
-            data[o + 3] = <f32>(scale * (0.88 + seed2 * 0.24));
-            data[o + 4] = <f32>scale;
-            data[o + 5] = <f32>scale;
-            data[o + 6] = 0;
-            data[o + 7] = 0;
-            this.citadelInstanceCount += 1;
-        }
-
-        // The destination citadel: dead ahead on the horizon at the far end
-        // of the road. It approaches from z 150 toward z 32 as the ride's
-        // progress rises.
-        let destZ = 150.0 - this.progress * (150.0 - 32.0);
+        let destZ = 75.0 - this.progress * 17.0;
         if (destZ > 30.0) {
-            let slotIndex = citadelBase + <i32>this.citadelInstanceCount;
-            let o = slotIndex * 8;
-            let approach = clamp01(1.0 - destZ / 150.0);
-            let scale = 1.55 + approach * 1.05;
+            let o = citadelBase * 8;
+            let scale = (2.95 + this.progress * 0.20) / this.focalScale;
             data[o] = 0;
-            data[o + 1] = <f32>(-1.62 + approach * 0.16);
+            data[o + 1] = <f32>(scale * 0.02);
             data[o + 2] = <f32>destZ;
-            data[o + 3] = <f32>scale;
+            data[o + 3] = <f32>(scale * 1.15);
             data[o + 4] = <f32>scale;
             data[o + 5] = <f32>scale;
             data[o + 6] = 0;
             data[o + 7] = 0;
             this.citadelInstanceCount += 1;
         }
-        buffer.update(<u32>(base * 32), bytes, 43 * 32, <u32>(base * 32));
-
-        // The cloud meadows: tufts of cloudstuff crowd the roadside and
-        // stream past with the ride's momentum — the ground rushing by that
-        // makes speed felt. They sit on the road's own plane (y = -4.31,
-        // the plane the wheels touch) and are clamped out of the corridor.
-        let tuftBase = base + 47;
-        let tuftSpan = 52.0;
-        for (let ti = 0; ti < 48; ti++) {
-            let seed = seeded01(3100 + <f64>ti * 13);
-            let seed2 = seeded01(3300 + <f64>ti * 17);
-            let seed3 = seeded01(3500 + <f64>ti * 19);
-            let side = ti % 2 == 0 ? -1.0 : 1.0;
-            let rate = 0.85 + seed3 * 0.3;
-            let wrapped = positiveFract((<f64>ti * 7.3 - this.travel * rate) / tuftSpan);
-            let z = 2.6 + wrapped * tuftSpan;
-            let nearFade = clamp01((z - 2.6) / 2.2);
-            let scale = (0.42 + seed * 0.62) * (0.35 + 0.65 * nearFade);
-            let y = -4.5 + seed2 * 0.55;
-            let x = this.corridorClamp(side * (0.55 + seed2 * 1.9), y, z, scale);
-            let o = (tuftBase + ti) * 8;
-            data[o] = <f32>x;
-            data[o + 1] = <f32>y;
-            data[o + 2] = <f32>z;
-            data[o + 3] = <f32>(scale * 1.5);
-            data[o + 4] = <f32>(scale * 0.62);
-            data[o + 5] = <f32>scale;
-            data[o + 6] = 0;
-            data[o + 7] = 0;
-        }
-        buffer.update(<u32>((base + 47) * 32), bytes, 48 * 32, <u32>((base + 47) * 32));
+        buffer.update(<u32>(base * 32), bytes, <u32>(base * 32), 43 * 32);
     }
 
     drawCloudKind(pass: GPURenderPass, mesh: MeshModel, instanceOffset: u32, instanceCount: u32): void {
@@ -1332,24 +1396,21 @@ export class Sky extends Layout {
         let base = <u32>(this.clouds.length * 32);
         this.drawObjectKind(pass, this.wisp, base, this.moteInstanceCount);
         this.drawObjectKind(pass, this.citadel, base + 36 * 32, this.citadelInstanceCount);
-        this.drawObjectKind(pass, this.cloudSea, base + 47 * 32, 48);
     }
 
-    // The rider family: bike, crank, rider and cloak as single instances,
-    // placed from the board's projection so the wheels touch the road at
-    // 0.93h and the helmet stays below the lantern ring at every aspect.
-    // Vertical angles scale with the lens, so the offsets and scale are
-    // computed in focal-neutral units and divided by focalScale; z is fixed.
+    // The rider family: bike, crank, rider and cloak as single instances.
+    // The hero camera (riderSpan/riderFoot/riderX) places the wheels under
+    // the hero on the title and at the road's chase line once riding.
+    // Vertical angles scale with the lens, so offsets are focal-neutral.
     riderPlacement(): void {
-        let fs = this.focalScale > 0 ? this.focalScale : 1;
         let z = 5.2;
-        // Wheel contact at screen 0.93h: clipY -0.86 = (y/z)*focal + 0.20
-        // with focal 1.28 in neutral units.
-        let yw0 = -1.06 * z / 1.28;
-        let s0 = 0.76;
-        let s = s0 / fs;
-        let bikeTy = (yw0 + 0.45 * s0) / fs;
-        let riderTy = bikeTy + 0.24 * s;
+        // Weak perspective for the rider family: the span and foot come from
+        // the hero camera, so the same math serves the title close-up and
+        // the ride's chase view. Rider/cloak keep their body offset inside
+        // the shader (0.424 up, 0.20 back); all four share bikeTy.
+        let s = 2.0 * this.riderSpan * z / (1.28 * this.focalScale);
+        let bikeTy = 2.0 * (0.40 - this.riderFoot) * z / (1.28 * this.focalScale) + 0.423 * s;
+        let riderTy = bikeTy;
         // A miss drops the shoulders for 200 ms; finishing lifts the rider
         // upright over the results card.
         var drop = 0.0;
@@ -1375,7 +1436,7 @@ export class Sky extends Layout {
             if (i == 3) {
                 ty = riderTy - drop * 0.6 + lift;
             }
-            data![o] = <f32>this.carveX;
+            data![o] = <f32>(2.0 * this.riderX * z / (1.28 * this.focalScale));
             data![o + 1] = <f32>ty;
             data![o + 2] = <f32>z;
             data![o + 3] = <f32>s;
@@ -1404,11 +1465,12 @@ export class Sky extends Layout {
             return;
         }
         let available = mesh.frameBuffers.length;
-        let pos = framePos * <f64>mesh.fps;
+        let pos = positiveFract(framePos / <f64>available) * <f64>available;
         let f0 = <i32>Math.floor(pos) % available;
         let f1 = (f0 + 1) % available;
         mesh.frameMix = <f32>(pos - Math.floor(pos));
-        mesh.gw = lean;
+        mesh.yaw = <f32>this.riderYaw;
+        mesh.gw = -lean;
         mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[f0]);
@@ -1431,15 +1493,15 @@ export class Sky extends Layout {
             return;
         }
         let base = <u32>((this.clouds.length + 43) * 32);
-        buffer!.update(base, bytes!, 4 * 32, base);
+        buffer!.update(base, bytes!, base, 4 * 32);
         // Eased lean: 3 degrees toward the struck side, gone in 120 ms.
         var lean = 0.0;
         if (this.leanAge < 0.12) {
             lean = this.lean * Math.cos(this.leanAge / 0.12 * Math.PI * 0.5);
         }
-        // One full pedal cycle per crank revolution: half a revolution per
-        // beat, 24 ticks per revolution, 32 baked frames per cycle.
-        let framePos = this.pedalTicks / 24.0 * 32.0 / 8.067;
+        // The 32 baked frames are FOUR pedal revolutions: half a crank turn
+        // per beat, 24 ticks per revolution, 8 frames per revolution.
+        let framePos = this.pedalTicks / 24.0 * 8.0;
         // The cloak's wave phase: one long wave per bar.
         let bpb = this.beatsPerBarProp != null ? this.beatsPerBarProp!.value : 4;
         let waveTurns = this.pedalTicks / (12.0 * Math.max(bpb, 1));

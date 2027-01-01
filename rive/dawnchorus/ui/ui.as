@@ -5,7 +5,7 @@
 
 import { Layout, Context } from "rive/host";
 import { Renderer } from "rive/renderer";
-import { Paint, PaintStyle, StrokeCap } from "rive/paint";
+import { Paint, PaintStyle, StrokeCap, Gradient, GradientStop } from "rive/paint";
 import { Color } from "rive/color";
 import { Mat2D } from "rive/mat2d";
 import { Vector } from "rive/vector";
@@ -13,12 +13,15 @@ import { Path } from "rive/path";
 import { PropertyNumber, PropertyBoolean, PropertyString, PropertyEnum } from "rive/data";
 import { Font, Text, TextRunStyle } from "rive/text";
 
+import { board } from "../core/notes";
 import {
     buttons,
+    titleButtonY, titleButtonWidth, routeCardsY,
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
     BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_ROUTE4, BTN_ROUTE5, BTN_DAILY, BTN_ENCORE,
+    BTN_WAKE,
 } from "./buttons";
 
 const CORNER: f64 = 0.5523;
@@ -77,6 +80,7 @@ export class Hud extends Layout {
     pCountIn: PropertyNumber? = null;
     pClockState: PropertyNumber? = null;
     pBeat: PropertyNumber? = null;
+    pBar: PropertyNumber? = null;
     pLevel: PropertyNumber? = null;
     pGroove: PropertyNumber? = null;
     pTiming: PropertyString? = null;
@@ -124,22 +128,33 @@ export class Hud extends Layout {
     cool: Paint = new Paint();
     warm: Paint = new Paint();
     medalPaint: Paint = new Paint();
-    // Virtuoso touch targets: a stroke paint recoloured per lane (lane
-    // colours match the board's note hoops) and the label paint.
-    touchEdge: Paint = new Paint();
+    // Glass thumb harps: a stroke paint recoloured per lane (lane colours
+    // match the board's note faces), the label paint, a shared brass face
+    // gradient and one glass gradient per lane slot, plus face/ink.
     touchLabelPaint: Paint = new Paint();
+    padFace: Paint = new Paint();
+    padRim: Paint = new Paint();
+    inkPaint: Paint = new Paint();
+    brass: Paint = new Paint();
+    glass: Array<Paint> = [new Paint(), new Paint(), new Paint(), new Paint()];
+    glassReady: bool = false;
+    harpPath: Path = new Path();
+    harpRed: Array<i32> = [120, 140, 255, 255];
+    harpGreen: Array<i32> = [196, 232, 198, 148];
+    harpBlue: Array<i32> = [240, 205, 120, 128];
 
     title: Text = new Text();
     eyebrow: Text = new Text();
     sub: Text = new Text();
-    level: Text = new Text();
     getReady: Text = new Text();
+    countHint: Text = new Text();
+    lastCountHint: string = "";
     score: Text = new Text();
     streak: Text = new Text();
     acc: Text = new Text();
     mult: Text = new Text();
-    grooveCap: Text = new Text();
     timing: Text = new Text();
+    hintLine: Text = new Text();
     chorusCap: Text = new Text();
     done: Text = new Text();
     doneScore: Text = new Text();
@@ -157,24 +172,34 @@ export class Hud extends Layout {
     calibHint: Text = new Text();
     pausedLabel: Text = new Text();
     pausedSub: Text = new Text();
-    pausedSubFallback: Text = new Text();
+    lastPaused: string = "";
+    lastPausedSub: string = "";
     medalLabels: Array<Text> = [new Text(), new Text(), new Text()];
     caps: Array<Text> = [new Text(), new Text(), new Text()];
-    // Virtuoso touch targets: one numbered label per lane, shaped once.
+    // Pad labels: one per lane, reshaped when the modality changes.
     touchLabels: Array<Text> = [new Text(), new Text(), new Text(), new Text()];
+    lastPadLabels: StaticArray<string> = new StaticArray<string>(4);
+    practiceHead: Text = new Text();
+    practiceSub: Text = new Text();
+    lastPracticeHead: string = "";
+    lastPracticeSub: string = "";
+    padShape: Path = new Path();
+    padRing: Path = new Path();
     routeCaps: Array<Text> = [];
     routeDetails: Array<Text> = [];
     lastSongName: string = "";
     lastSongInfo: string = "";
     resultsSub: Text = new Text();
 
-    // One shaped label per button id.
+    // One shaped label per button id, re-shaped through set() whenever the
+    // label text actually changes (ids are shared between screens).
     btnLabels: StaticArray<Text> = new StaticArray<Text>(64);
+    lastButtonLabels: StaticArray<string> = new StaticArray<string>(64);
+    lastDetails: Array<string> = [];
 
     titleStyle: TextRunStyle? = null;
     eyebrowStyle: TextRunStyle? = null;
     subStyle: TextRunStyle? = null;
-    levelStyle: TextRunStyle? = null;
     readyStyle: TextRunStyle? = null;
     scoreStyle: TextRunStyle? = null;
     smallStyle: TextRunStyle? = null;
@@ -184,6 +209,8 @@ export class Hud extends Layout {
     doneStyle: TextRunStyle? = null;
     doneScoreStyle: TextRunStyle? = null;
     doneAccStyle: TextRunStyle? = null;
+    practiceStyle: TextRunStyle? = null;
+    practiceSubStyle: TextRunStyle? = null;
     lineStyle: TextRunStyle? = null;
     btnStyle: TextRunStyle? = null;
     capStyle: TextRunStyle? = null;
@@ -208,6 +235,8 @@ export class Hud extends Layout {
     lastResult: string = "";
     lastHowto: string = "";
     lastCalib: string = "";
+    lastHint: string = "";
+    lastDone: string = "";
 
     rect: Path = new Path();
     dotShape: Path = new Path();
@@ -232,6 +261,7 @@ export class Hud extends Layout {
             this.pCountIn = vm.getNumber("countInSeconds");
             this.pClockState = vm.getNumber("clockState");
             this.pBeat = vm.getNumber("beatPhase");
+            this.pBar = vm.getNumber("bar");
             this.pLevel = vm.getNumber("level");
             this.pGroove = vm.getNumber("groove");
             this.pTiming = vm.getString("timing");
@@ -284,9 +314,14 @@ export class Hud extends Layout {
         this.cool.style = PaintStyle.fill;
         this.warm.style = PaintStyle.fill;
         this.medalPaint.style = PaintStyle.fill;
-        this.touchEdge.style = PaintStyle.stroke;
-        this.touchEdge.thickness = 2;
         this.touchLabelPaint.style = PaintStyle.fill;
+        this.padFace.style = PaintStyle.fill;
+        this.padRim.style = PaintStyle.stroke;
+        this.padRim.cap = StrokeCap.butt;
+        this.inkPaint.style = PaintStyle.fill;
+        for (let i = 0; i < 4; i++) {
+            this.lastPadLabels[i] = "";
+        }
 
         let font = context.font("Inter");
         if (font == null) {
@@ -298,7 +333,6 @@ export class Hud extends Layout {
         this.titleStyle = this.style(40, this.pale, 5);
         this.eyebrowStyle = this.style(12, this.dim, 4.2);
         this.subStyle = this.style(15, this.dim, 0.4);
-        this.levelStyle = this.style(12, this.faint, 1.6);
         this.readyStyle = this.style(17, this.accent, 3);
         this.scoreStyle = this.style(30, this.pale, 0.5);
         this.smallStyle = this.style(12, this.dim, 0.6);
@@ -314,13 +348,17 @@ export class Hud extends Layout {
         this.bigValueStyle = this.style(30, this.accent, 0.5);
         this.cardStyle = this.style(11, this.pale, 0.8);
         this.touchStyle = this.style(17, this.touchLabelPaint, 1);
+        this.practiceStyle = this.style(23, this.pale, 1.2);
+        this.practiceSubStyle = this.style(14, this.dim, 0.6);
 
         for (let i = 0; i < 64; i++) {
             this.btnLabels[i] = new Text();
+            this.lastButtonLabels[i] = "";
         }
         for (let i = 0; i < 5; i++) {
             this.routeCaps.push(new Text());
             this.routeDetails.push(new Text());
+            this.lastDetails.push("");
         }
 
         context.log("dawnchorus ui ready");
@@ -366,7 +404,7 @@ export class Hud extends Layout {
         }
         let bounds = label.bounds();
         let w = bounds.v1.x - bounds.v0.x;
-        let ox = (centered ? x - w * 0.5 : x) - bounds.v0.x;
+        let ox = (centered ? x - w * 0.5 * scale : x) - bounds.v0.x;
         renderer.save();
         renderer.transform(Mat2D.withTranslation(<f32>(ox), <f32>(y - bounds.v0.y)));
         if (scale != 1) {
@@ -451,7 +489,9 @@ export class Hud extends Layout {
         let fade = this.pFadeT != null ? this.pFadeT!.value : 1;
         // Buttons belong to the arriving screen only.
         buttons().clear();
-        if (prev != "none" && fade < 1) {
+        // The title -> ride handoff never crossfades: practice prompts
+        // must not be half-covered by stale title buttons.
+        if (prev != "none" && fade < 1 && !(prev == "title" && screen == "ride")) {
             this.drawScreen(renderer, this.screenIndex(prev), 1 - fade * 0.5, false);
         }
         let ease = 1 - (1 - fade) * (1 - fade); // ease-out
@@ -460,7 +500,7 @@ export class Hud extends Layout {
 
     drawScreen(renderer: Renderer, screen: i32, alpha: f64, live: bool): void {
         if (screen == 0) {
-            this.drawTitle(renderer, alpha);
+            this.drawTitle(renderer, alpha, live);
         } else if (screen == 1) {
             this.drawLevels(renderer, alpha, live);
         } else if (screen == 2) {
@@ -485,9 +525,15 @@ export class Hud extends Layout {
         }
         this.rect.reset();
         roundRect(this.rect, x, y, w, h, Math.min(12, h * 0.3));
-        this.btnFill.color = enabled
-            ? Color.rgba(30, 22, 52, <i32>(200 * alpha))
-            : Color.rgba(18, 15, 32, <i32>(160 * alpha));
+        // The title's primary CTA fills apricot instead of glass so the one
+        // press that starts a ride reads as the main action.
+        if (id == BTN_WAKE) {
+            this.btnFill.color = Color.rgba(255, 205, 134, <i32>(250 * alpha));
+        } else {
+            this.btnFill.color = enabled
+                ? Color.rgba(30, 22, 52, <i32>(200 * alpha))
+                : Color.rgba(18, 15, 32, <i32>(160 * alpha));
+        }
         renderer.drawPath(this.rect, this.btnFill);
         this.btnEdge.color = Color.rgba(255, 217, 160, <i32>((enabled ? 90 : 30) * alpha));
         renderer.drawPath(this.rect, this.btnEdge);
@@ -505,19 +551,21 @@ export class Hud extends Layout {
         }
 
         if (id >= 0 && id < 64) {
-            if (this.btnLabels[id].isEmpty) {
-                this.btnLabels[id].append(label, this.btnStyle!);
-            }
-            this.pale.color = Color.rgba(255, 232, 198, <i32>((enabled ? 235 : 90) * alpha));
+            this.lastButtonLabels[id] = this.set(this.btnLabels[id], label, this.lastButtonLabels[id], this.btnStyle!);
+            this.pale.color = id == BTN_WAKE
+                ? Color.rgba(64, 24, 56, <i32>((enabled ? 245 : 120) * alpha))
+                : Color.rgba(255, 232, 198, <i32>((enabled ? 235 : 90) * alpha));
             this.drawAt(renderer, this.btnLabels[id], x + w * 0.5, y + h * labelFrac - 9, true);
         }
     }
 
-    drawTitle(renderer: Renderer, alpha: f64): void {
+    drawTitle(renderer: Renderer, alpha: f64, live: bool): void {
         let w = this.width;
         let h = this.height;
         let cx = w * 0.5;
-        let top = h * 0.235;
+        // Landscape pulls the whole title block up so it clears the buttons
+        // (mirrors the artTitleY publish in core).
+        let top = h < 560 ? h * 0.14 : h * 0.125;
         // The wordmark is hand-drawn art now: the Lettering Node in scene.rml
         // (bound to artTitle), so the script no longer sets the title text.
         let cover = this.pCover != null && this.pCover!.value > 0.5;
@@ -526,22 +574,28 @@ export class Hud extends Layout {
             // SpinChain experiment, and the Realm title reads
             // "SpinChain - Dawn Chorus".
             if (this.eyebrow.isEmpty) {
-                this.eyebrow.append("SPINCHAIN", this.eyebrowStyle!);
+                this.eyebrow.append("SPINCHAIN    /    SOUND ON", this.eyebrowStyle!);
             }
-            this.dim.color = Color.rgba(255, 232, 198, <i32>(175 * alpha));
-            this.drawAt(renderer, this.eyebrow, cx, top - 66, true);
+            this.dim.color = Color.rgba(255, 232, 198, <i32>(190 * alpha));
+            this.drawAt(renderer, this.eyebrow, cx, h < 560 ? Math.max(3, top - 46) : Math.max(6, top - 60), true);
             if (this.sub.isEmpty) {
-                this.sub.append("press anywhere to begin", this.subStyle!);
+                this.sub.append("Tap the beat to play the melody", this.subStyle!);
             }
-            let breathe = 0.68 + 0.32 * (0.5 + 0.5 * Math.sin(this.clock * 2.4));
-            this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * breathe * alpha));
-            this.drawAt(renderer, this.sub, cx, top + 58, true);
+            let breathe = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(this.clock * 2.4));
+            this.dim.color = Color.rgba(255, 238, 210, <i32>(248 * breathe * alpha));
+            // Very short wide frames skip the subtitle — it would sit on
+            // the whale behind the wordmark.
+            if (h >= 360) {
+                this.drawAtScale(renderer, this.sub, cx, top + (h < 560 ? 38 : 54), true, Math.min(1, w / 330));
+            }
 
-            if (this.level.isEmpty) {
-                this.level.append("SOUND ON", this.levelStyle!);
-            }
-            this.faint.color = Color.rgba(255, 232, 198, <i32>(84 * alpha));
-            this.drawAt(renderer, this.level, cx, top + 86, true);
+            // The invitation: one press rides First Light at once, the other
+            // keeps the old route picker a step away. Geometry is shared
+            // with Core's buttonsFor (ui/buttons.as).
+            let bw = titleButtonWidth(w);
+            let by = titleButtonY(h);
+            this.drawButton(renderer, BTN_WAKE, cx - bw * 0.5, by, bw, 48, "Wake the sky", true, alpha, live);
+            this.drawButton(renderer, BTN_LEVELS, cx - bw * 0.5, by + 56, bw, 42, "Choose route", true, alpha, live);
         }
     }
 
@@ -564,7 +618,8 @@ export class Hud extends Layout {
         let w = this.width;
         let h = this.height;
         let cx = w * 0.5;
-        let top = h * 0.14;
+        let compactTitle = h < 560;
+        let top = compactTitle ? h * 0.055 : h * 0.14;
 
         let route = this.pRouteId != null ? <i32>this.pRouteId!.value : 1;
         let title = this.routeInfo(route - 1, 0);
@@ -574,22 +629,28 @@ export class Hud extends Layout {
         let upper = title.toUpperCase();
         this.lastSongName = this.set(this.songName, upper, this.lastSongName, this.titleStyle!);
         this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
-        this.drawAt(renderer, this.songName, cx, top, true);
-        let infoText = "route " + (<i64>route).toString() + " · " + this.routeInfo(route - 1, 2)
-            + " · " + this.routeInfo(route - 1, 1) + " bpm";
-        this.lastSongInfo = this.set(this.songInfo, infoText, this.lastSongInfo, this.subStyle!);
-        this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
-        this.drawAt(renderer, this.songInfo, cx, top + 52, true);
+        this.drawAtScale(renderer, this.songName, cx, top, true, compactTitle ? 0.70 : 1);
+        // Very short viewports get the title alone: the subtitle would sit on
+        // the first card row.
+        if (!compactTitle || h >= 350) {
+            let infoText = "route " + (<i64>route).toString() + " · " + this.routeInfo(route - 1, 2)
+                + " · " + this.routeInfo(route - 1, 1) + " bpm";
+            this.lastSongInfo = this.set(this.songInfo, infoText, this.lastSongInfo, this.subStyle!);
+            this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
+            this.drawAt(renderer, this.songInfo, cx, top + (compactTitle ? 38 : 52), true);
+        }
 
         let unlock2 = this.pUnlocked2 != null && this.pUnlocked2!.value > 0.5;
         let unlock3 = this.pUnlocked3 != null && this.pUnlocked3!.value > 0.5;
         let unlock4 = this.pUnlocked4 != null && this.pUnlocked4!.value > 0.5;
         let unlock5 = this.pUnlocked5 != null && this.pUnlocked5!.value > 0.5;
+        // Compact spacing in landscape; mirrors Core's buttonsFor.
+        let compact = h < 560;
         let cardW = Math.min(w * 0.82, 480);
         let left = cx - cardW * 0.5;
-        let cardsY = Math.max(h * 0.24, h * 0.14 + 64);
-        let routeH = Math.max(40, Math.min(62, h * 0.075));
-        let routeGap = Math.min(10, cardW * 0.03);
+        let cardsY = routeCardsY(h);
+        let routeH = compact ? 36 : Math.max(40, Math.min(62, h * 0.075));
+        let routeGap = compact ? 8 : Math.min(10, cardW * 0.03);
         let routeW = (cardW - routeGap * 2) / 3;
 
         // The route row: three hand-drawn card frames (the Card1..3 Nodes in
@@ -608,16 +669,14 @@ export class Hud extends Layout {
             if (this.routeCaps[i].isEmpty && cardTitle.length > 0) {
                 this.routeCaps[i].append(cardTitle.toUpperCase(), this.cardStyle!);
             }
-            let textAlpha = open ? (picked ? 235 : 150) : 60;
+            let textAlpha = open ? (picked ? 235 : 150) : 138;
             this.pale.color = Color.rgba(255, 232, 198, <i32>(textAlpha * alpha));
             this.drawAt(renderer, this.routeCaps[i], x + routeW * 0.5, cardsY + routeH * 0.30, true);
             let detail = open
                 ? this.routeInfo(i, 1) + " · " + this.routeInfo(i, 2)
                 : "finish route " + (<i64>i).toString();
-            if (this.routeDetails[i].isEmpty && detail.length > 0) {
-                this.routeDetails[i].append(detail, this.capStyle!);
-            }
-            this.faint.color = Color.rgba(255, 232, 198, <i32>((open ? 150 : 90) * alpha));
+            this.lastDetails[i] = this.set(this.routeDetails[i], detail, this.lastDetails[i], this.capStyle!);
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(150 * alpha));
             this.drawAt(renderer, this.routeDetails[i], x + routeW * 0.5, cardsY + routeH * 0.56, true);
         }
 
@@ -652,22 +711,20 @@ export class Hud extends Layout {
             if (this.routeCaps[idx].isEmpty && cardTitle.length > 0) {
                 this.routeCaps[idx].append(cardTitle.toUpperCase(), this.cardStyle!);
             }
-            let textAlpha = open ? (picked ? 235 : 150) : 60;
+            let textAlpha = open ? (picked ? 235 : 150) : 138;
             this.pale.color = Color.rgba(255, 232, 198, <i32>(textAlpha * alpha));
             this.drawAt(renderer, this.routeCaps[idx], x + w2 * 0.5, row2Y + routeH * 0.30, true);
             let detail = open
                 ? this.routeInfo(idx, 1) + " · " + this.routeInfo(idx, 2)
                 : "finish route " + (<i64>idx).toString();
-            if (this.routeDetails[idx].isEmpty && detail.length > 0) {
-                this.routeDetails[idx].append(detail, this.capStyle!);
-            }
-            this.faint.color = Color.rgba(255, 232, 198, <i32>((open ? 150 : 90) * alpha));
+            this.lastDetails[idx] = this.set(this.routeDetails[idx], detail, this.lastDetails[idx], this.capStyle!);
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(150 * alpha));
             this.drawAt(renderer, this.routeDetails[idx], x + w2 * 0.5, row2Y + routeH * 0.56, true);
         }
 
-        let y = cardsY + routeH * 2 + routeGap + Math.min(14, h * 0.02) * 1.5;
-        let rowH = Math.max(42, Math.min(64, h * 0.088));
-        let gap = Math.min(14, h * 0.02);
+        let y = cardsY + routeH * 2 + routeGap + (compact ? 6 : Math.min(14, h * 0.02) * 1.5);
+        let rowH = compact ? 36 : Math.max(42, Math.min(64, h * 0.088));
+        let gap = compact ? 6 : Math.min(14, h * 0.02);
 
         let names = ["CRUISE", "RHYTHM", "VIRTUOSO"];
         let asks = ["keep the pulse · left / right", "play the rhythm · left / right", "play the melody · four tap lanes"];
@@ -681,7 +738,7 @@ export class Hud extends Layout {
             if (this.caps[i].isEmpty) {
                 this.caps[i].append(asks[i], this.capStyle!);
             }
-            this.faint.color = Color.rgba(255, 232, 198, <i32>(110 * alpha));
+            this.faint.color = Color.rgba(255, 232, 198, <i32>(165 * alpha));
             this.drawAt(renderer, this.caps[i], left + 18, y + rowH * 0.62, false);
             // best medals this visit on the right of the button
             let prop = bestProps[i];
@@ -690,13 +747,14 @@ export class Hud extends Layout {
             y += rowH + gap;
         }
 
-        let sy = Math.min(y + 8, h - 54);
+        let sy = Math.min(y + (compact ? 4 : 8), h - (compact ? 48 : 54));
         let third = cardW / 3;
+        let rowH2 = compact ? 34 : 40;
         let dailyOn = this.pDailyOn != null && this.pDailyOn!.value > 0.5;
-        this.drawButton(renderer, BTN_HOWTO, left, sy, third, 40, "how to play", true, alpha, live);
-        this.drawButton(renderer, BTN_DAILY, left + third, sy, third, 40,
+        this.drawButton(renderer, BTN_HOWTO, left, sy, third, rowH2, "how to play", true, alpha, live);
+        this.drawButton(renderer, BTN_DAILY, left + third, sy, third, rowH2,
             dailyOn ? "daily · on" : "daily", true, alpha, live);
-        this.drawButton(renderer, BTN_SYNC, left + third * 2, sy, cardW - third * 2, 40,
+        this.drawButton(renderer, BTN_SYNC, left + third * 2, sy, cardW - third * 2, rowH2,
             "sync", true, alpha, live);
     }
 
@@ -732,6 +790,7 @@ export class Hud extends Layout {
         let text = left > 0 ? (<i64>left).toString() + " to go" : "well played";
         this.lastHowto = this.set(this.howtoLeft, text, this.lastHowto, this.capStyle!);
         this.drawAt(renderer, this.howtoLeft, cx, h * 0.86, true);
+        this.drawPads(renderer, w, h, alpha, 2);
 
         this.drawButton(renderer, BTN_SKIP, w - 92, h * 0.055, 68, 34, "skip", true, alpha, live);
     }
@@ -760,7 +819,9 @@ export class Hud extends Layout {
         this.drawAt(renderer, this.calibHint, cx, h * 0.24 + 42, true);
 
         let bw = 84;
-        let by = h * 0.87;
+        // Landscape: "done" rides 52 px below this row — clamp the row so it
+        // stays on screen (mirrors buttonsFor).
+        let by = Math.min(h * 0.87, h - 100);
         this.drawButton(renderer, BTN_MINUS, cx - bw - 70, by, bw, 40, "− earlier", true, alpha, live);
         this.drawButton(renderer, BTN_PLUS, cx + 70, by, bw, 40, "+ later", true, alpha, live);
         this.drawButton(renderer, BTN_DONE, cx - 40, by + 52, 80, 40, "done", true, alpha, live);
@@ -770,98 +831,336 @@ export class Hud extends Layout {
         let w = this.width;
         let h = this.height;
         let seconds = this.pSeconds != null ? this.pSeconds!.value : 0;
-        if (seconds < 0) {
+        let practice = board().practice;
+        if (practice > 0) {
+            this.drawPractice(renderer, w, h, practice, alpha);
+        } else if (seconds < 0) {
             this.drawCountIn(renderer, w, h, seconds, alpha);
         } else {
             this.drawStats(renderer, w, h, alpha);
         }
-        // Virtuoso pointer play gets its thumb targets, drawn before the
-        // timing word so a near-miss label stays readable over them. The
-        // groove meter sits in the same bottom-left thumb corner, so it
-        // yields to the targets in this mode only (the strike-ring arc in
-        // the world still shows the groove).
-        let touch = this.virtuosoTouchActive();
-        if (touch) {
-            this.drawVirtuosoTouch(renderer, w, h, alpha);
-        } else {
-            this.drawGroove(renderer, h, alpha);
-        }
+        // The pads are the instrument on every ride: two drum medallions for
+        // the lane pairs, four for Virtuoso. Drawn before the timing word so
+        // a near-miss label stays readable over them.
+        this.drawPads(renderer, w, h, alpha, board().lanes >= 4 ? 4 : 2);
         this.drawTiming(renderer, w, h, alpha);
+        // The teaching line yields while the count-in owns the sky and while
+        // practice copy already says what to do.
+        if (practice == 0 && seconds >= 0) {
+            this.drawRideHint(renderer, w, h, alpha);
+        }
         // Small pause button, top centre, outside the lane corridor.
         this.drawPauseButton(renderer, w, alpha, live);
     }
 
-    // Touch/pointer Virtuoso: level 2 with hintMode 0 (pointer seen, no
-    // keyboard or gamepad yet — the same mode that hides the board's key
-    // caps in world3d drawHints). Keyboard and gamepad rides keep their
-    // board hints and get no targets.
-    virtuosoTouchActive(): bool {
-        let level = this.pLevel != null ? this.pLevel!.value : 1;
+    // First-ride teaching line: only on Cruise, through the count-in and the
+    // first four bars, then it clears by bar five and never returns. It sits
+    // above the horizon so it never crosses the lane corridor or the HUD.
+    drawRideHint(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
+        // Only on the live ride, and never while the timing word is saying
+        // something more specific.
+        if (this.pScreen == null || this.pScreen!.value != "ride") {
+            return;
+        }
+        if (this.pTiming != null && this.pTiming!.value != "") {
+            return;
+        }
+        let level = this.pLevel != null ? <i32>this.pLevel!.value : 1;
+        if (level != 0) {
+            return;
+        }
+        let bar = this.pBar != null ? <i32>this.pBar!.value : 0;
+        if (bar >= 5) {
+            return;
+        }
         let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
-        return level >= 2 && mode == 0;
+        let text = mode == 2 ? "LT / RT at the ring"
+            : mode == 0 ? "tap left or right at the ring"
+            : "A / K at the ring";
+        this.lastHint = this.set(this.hintLine, text, this.lastHint, this.subStyle!);
+        // Anchored clear of the sun halo; navy plate keeps it readable.
+        let hintY = h < 560 ? h * 0.17 : h * 0.166;
+        this.scrimShape.reset();
+        roundRect(this.scrimShape, w * 0.5 - 118, hintY - 8, 236, 32, 15);
+        this.panel.color = Color.rgba(4, 12, 35, <i32>(195 * alpha));
+        renderer.drawPath(this.scrimShape, this.panel);
+        this.dim.color = Color.rgba(255, 232, 198, <i32>(250 * alpha));
+        this.drawAt(renderer, this.hintLine, w * 0.5, hintY, true);
     }
 
-    // Four thumb targets for a level-2 pointer ride.
+    // The instrument: paired miniature thumb harps ("glass pads") flanking
+    // the rider near the bottom edge — two for the lane pairs, four for
+    // Virtuoso. Every mode and the how-to use the same harps. A real press
+    // sinks the harp a few px, a judged hit plucks its tines and lights it
+    // for ~0.4 s, and the glass brightens as its note reaches the timing
+    // window (and stays lit while held). During practice the target harp
+    // breathes a lane-coloured radiance and the other pad dims.
     //
-    // Placement vs Contract 5 (no HUD element may cross the lane corridor):
-    // the row sits entirely below the strike line (0.80h). Notes travel
-    // only from the horizon (0.40h) to the strike line, so nothing here
-    // crosses the corridor the notes ride in — the same below-the-ring
-    // strip where the world already draws its key-cap hints and the HUD
-    // already draws the timing word. Each pill is centred on its lane
-    // centre as the board projects it at the pill row's height, using the
-    // board's own projection (world3d.as laneXAt/halfWidthExt: nearHalf
-    // 0.448w for four lanes, widening by 1.18x from the strike line to the
-    // bottom edge, lane units -0.75/-0.25/+0.25/+0.75). At this height the
-    // projected centres land within a few px of the quarter-zone centres
-    // Core actually judges (lane = floor(x / width * 4)), and every pill
-    // lies inside its own quarter, so a finger aimed at a pill is judged
-    // as that lane. Pill colours are the board's per-lane note colours.
-    //
-    // The pills are deliberately NOT pushed into the buttons list: Core
-    // hit-tests buttons before lane zones, so registering them would
-    // swallow the very presses they advertise (the pause button is the
-    // only registered ride control, top centre).
-    drawVirtuosoTouch(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
+    // Placement vs Contract 5: the row sits entirely below the strike line
+    // (0.80h), clear of the note corridor, and every harp lies inside the
+    // lane zone Core judges (lane = floor(x / width * lanes)). Harps are NOT
+    // pushed into the buttons list: Core hit-tests buttons before lane
+    // zones, so registering them would swallow the strokes they advertise.
+
+    // Brass and glass gradients are fixed per slot — built once, never
+    // rebuilt per frame.
+    ensureGlass(): void {
+        if (this.glassReady) {
+            return;
+        }
+        this.glassReady = true;
+        this.brass.style = PaintStyle.fill;
+        this.brass.gradient = Gradient.linear(point(-39, -47), point(26, 42), [
+            GradientStop(0, Color.rgb(255, 241, 178)),
+            GradientStop(0.24, Color.rgb(163, 93, 35)),
+            GradientStop(0.47, Color.rgb(255, 224, 152)),
+            GradientStop(0.69, Color.rgb(124, 60, 29)),
+            GradientStop(1, Color.rgb(249, 191, 96)),
+        ]);
+        for (let slot = 0; slot < 4; slot++) {
+            let cr = this.harpRed[slot];
+            let cg = this.harpGreen[slot];
+            let cb = this.harpBlue[slot];
+            let p = this.glass[slot];
+            p.style = PaintStyle.fill;
+            p.gradient = Gradient.linear(point(-12, -41), point(10, 42), [
+                GradientStop(0, Color.rgb(cr, cg, cb)),
+                GradientStop(0.26, Color.rgb(<i32>(cr * 0.60), <i32>(cg * 0.60), <i32>(cb * 0.60))),
+                GradientStop(0.56, Color.rgb(<i32>(cr * 0.24 + 8), <i32>(cg * 0.24 + 13), <i32>(cb * 0.24 + 36))),
+                GradientStop(0.76, Color.rgb(9, 15, 37)),
+                GradientStop(1, Color.rgb(<i32>(cr * 0.34 + 6), <i32>(cg * 0.34 + 10), <i32>(cb * 0.34 + 28))),
+            ]);
+        }
+    }
+
+    // Closed instrument profile in a 50-unit local frame: a tapered
+    // soundboard with an asymmetric sloped crown, mirrored across x for the
+    // high side (never mirror the label). Negative inset expands the outline
+    // for radiance strokes.
+    harpBody(path: Path, left: bool, inset: f64): void {
+        let d = left ? 1.0 : -1.0;
+        let s = (50.0 - inset) / 50.0;
+        let x = s * d;
+        path.reset();
+        // Rive fills clockwise contours only; walk the mirrored crown in
+        // reverse on the right-hand harp.
+        if (!left) {
+            path.moveTo(point(-46 * x, -31 * s));
+            path.lineTo(point(-39 * x, 27 * s));
+            path.cubicTo(point(-37 * x, 42 * s), point(-21 * x, 45 * s), point(0, 45 * s));
+            path.cubicTo(point(21 * x, 45 * s), point(37 * x, 42 * s), point(39 * x, 27 * s));
+            path.lineTo(point(46 * x, -19 * s));
+            path.cubicTo(point(48 * x, -29 * s), point(45 * x, -35 * s), point(36 * x, -34 * s));
+            path.cubicTo(point(14 * x, -31 * s), point(-1 * x, -36 * s), point(-28 * x, -46 * s));
+            path.cubicTo(point(-38 * x, -49 * s), point(-46 * x, -46 * s), point(-46 * x, -31 * s));
+            path.close();
+            return;
+        }
+        path.moveTo(point(-46 * x, -31 * s));
+        path.cubicTo(point(-46 * x, -46 * s), point(-38 * x, -49 * s), point(-28 * x, -46 * s));
+        path.cubicTo(point(-1 * x, -36 * s), point(14 * x, -31 * s), point(36 * x, -34 * s));
+        path.cubicTo(point(45 * x, -35 * s), point(48 * x, -29 * s), point(46 * x, -19 * s));
+        path.lineTo(point(39 * x, 27 * s));
+        path.cubicTo(point(37 * x, 42 * s), point(21 * x, 45 * s), point(0, 45 * s));
+        path.cubicTo(point(-21 * x, 45 * s), point(-37 * x, 42 * s), point(-39 * x, 27 * s));
+        path.close();
+    }
+
+    // One harp in local coordinates (50 = pad radius). The caller applies
+    // the scale+translation transform; the label is drawn afterwards in
+    // screen space so it is never mirrored.
+    drawHarp(renderer: Renderer, slot: i32, left: bool, target: bool, glow: bool, held: bool, age: f64): void {
+        let cr = this.harpRed[slot];
+        let cg = this.harpGreen[slot];
+        let cb = this.harpBlue[slot];
+        let energy = clamp01(1.0 - age / 0.42);
+        let d = left ? 1.0 : -1.0;
+
+        // Contact shadow, shifted down.
+        renderer.save();
+        renderer.transform(Mat2D.withTranslation(0, 3));
+        this.harpBody(this.harpPath, left, 0);
+        this.inkPaint.color = Color.rgba(7, 9, 24, 150);
+        renderer.drawPath(this.harpPath, this.inkPaint);
+        renderer.restore();
+
+        // Radiance: the practice target breathes slowly while waiting, a
+        // scored hit rings out once. Soft wide stroke under a pin-sharp line.
+        let ring = target ? 0.55 + 0.30 * Math.sin(this.clock * 5.2) : energy;
+        if (ring > 0.02) {
+            this.harpBody(this.harpPath, left, -(3.0 + 3.0 * ring));
+            this.padRim.color = Color.rgba(cr, cg, cb, <i32>(120 * ring));
+            this.padRim.thickness = 5.5;
+            renderer.drawPath(this.harpPath, this.padRim);
+            this.padRim.color = Color.rgba(
+                <i32>Math.min(255, <f64>(cr + 90)), <i32>Math.min(255, <f64>(cg + 70)),
+                <i32>Math.min(255, <f64>(cb + 50)), <i32>(210 * ring));
+            this.padRim.thickness = 1.3;
+            renderer.drawPath(this.harpPath, this.padRim);
+        }
+
+        // Gilded brass face with a dark ink bevel just outside it.
+        this.harpBody(this.harpPath, left, 0);
+        renderer.drawPath(this.harpPath, this.brass);
+        this.harpBody(this.harpPath, left, -0.7);
+        this.padRim.color = Color.rgba(12, 9, 26, 235);
+        this.padRim.thickness = 0.9;
+        renderer.drawPath(this.harpPath, this.padRim);
+
+        // Cobalt / amber glass inset with a light line along the crown.
+        this.harpBody(this.harpPath, left, 3.4);
+        renderer.drawPath(this.harpPath, this.glass[slot]);
+        this.harpBody(this.harpPath, left, 4.4);
+        this.padRim.color = Color.rgba(255, 240, 214, glow ? 110 : 66);
+        this.padRim.thickness = 0.8;
+        renderer.drawPath(this.harpPath, this.padRim);
+
+        // Lane light across the glass when due, held or just struck; the
+        // bottom third stays dark so the modality label reads.
+        let litAmt = Math.max(energy, glow ? (held ? 0.85 : 0.45) : 0.0);
+        if (litAmt > 0.02) {
+            this.harpBody(this.harpPath, left, 5.5);
+            this.padFace.color = Color.rgba(cr, cg, cb, <i32>(65 * litAmt));
+            renderer.drawPath(this.harpPath, this.padFace);
+        }
+        // Fine glint high on the glass.
+        this.padShape.reset();
+        ellipse(this.padShape, -26 * d, -33, 6.5, 2.2);
+        this.padFace.color = Color.rgba(255, 246, 224, <i32>((glow ? 90 : 55)));
+        renderer.drawPath(this.padShape, this.padFace);
+
+        // Five graduated tines, plucked on a hit: they sway on the energy
+        // envelope and settle within ~0.4 s.
+        this.padRing.reset();
+        this.padShape.reset();
+        for (let j = 0; j < 5; j++) {
+            let k = <f64>j;
+            let x = (k - 2.0) * 12.0 * d;
+            let top = -33.0 + 5.8 * k - 0.53 * k * k;
+            let sway = 4.3 * energy * energy * Math.sin(age * (46.0 + k * 6.0) + 0.43 * k);
+            this.padRing.moveTo(point(x, top));
+            this.padRing.cubicTo(point(x + sway, top * 0.6), point(x + sway, 3), point(x, 9));
+            ellipse(this.padShape, x, top, 2.8, 2.8);
+        }
+        this.padRim.color = Color.rgba(9, 12, 30, 235);
+        this.padRim.thickness = 4.0;
+        renderer.drawPath(this.padRing, this.padRim);
+        this.padRim.color = Color.rgba(
+            <i32>(cr * 0.45 + 140), <i32>(cg * 0.45 + 132), <i32>(cb * 0.45 + 120), 245);
+        this.padRim.thickness = 1.9;
+        renderer.drawPath(this.padRing, this.padRim);
+        this.inkPaint.color = Color.rgba(255, 236, 190, 250);
+        renderer.drawPath(this.padShape, this.inkPaint);
+
+        // Brass bridge anchoring the tines, with a narrow lane-coloured
+        // underline.
+        this.padShape.reset();
+        roundRect(this.padShape, -31, 7, 62, 3, 1.5);
+        renderer.drawPath(this.padShape, this.brass);
+        this.padShape.reset();
+        roundRect(this.padShape, -30, 11.6, 60, 1.7, 0.85);
+        this.padFace.color = Color.rgba(cr, cg, cb, 170);
+        renderer.drawPath(this.padShape, this.padFace);
+    }
+
+    drawPads(renderer: Renderer, w: f64, h: f64, alpha: f64, lanes: i32): void {
+        this.ensureGlass();
+        let n = lanes >= 4 ? 4 : 2;
+        let r = n == 4
+            ? Math.min(40, Math.min(0.094 * w, 0.079 * h))
+            : Math.min(53, Math.min(0.144 * w, 0.080 * h));
+        let cy = h * 0.905;
+        let buf = board();
+        // Per-lane board state: a note inside the timing window brightens the
+        // pad, a held note keeps it lit.
+        let lit: StaticArray<bool> = new StaticArray<bool>(4);
+        let held: StaticArray<bool> = new StaticArray<bool>(4);
+        for (let i = 0; i < buf.count; i++) {
+            let lane = buf.lane[i];
+            if (lane < 0 || lane >= 4) {
+                continue;
+            }
+            if (buf.state[i] == 1) {
+                held[lane] = true;
+            } else if (buf.ticksUntil[i] <= 2.5) {
+                lit[lane] = true;
+            }
+        }
+        let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
+        let words4 = mode == 2 ? ["LB", "LT", "RT", "RB"]
+            : mode == 0 ? ["1", "2", "3", "4"]
+            : ["D", "F", "J", "K"];
+        let words2 = mode == 2 ? ["LT", "RT"]
+            : mode == 0 ? ["LEFT", "RIGHT"]
+            : ["A", "K"];
+        for (let lane = 0; lane < n; lane++) {
+            // Four lanes cluster toward the edges so the cyclist keeps the
+            // centre of the causeway clear.
+            let cx = n == 4
+                ? (lane == 0 ? 0.12 : lane == 1 ? 0.335 : lane == 2 ? 0.665 : 0.88) * w
+                : (lane == 0 ? 0.18 * w : 0.82 * w);
+            let press = buf.pressAge[lane] < 0.25 ? 1 - buf.pressAge[lane] / 0.25 : 0;
+            let py = cy + press * Math.min(3.5, r * 0.06);
+            let target = buf.practice == lane + 1;
+            let glow = lit[lane] || held[lane] || target;
+            let slot = n == 4 ? lane : lane * 2;
+            // During practice the waiting harp stays bright, the rest dim.
+            let fade = buf.practice > 0 && !target ? 0.60 : 1.0;
+
+            renderer.save();
+            renderer.modulateOpacity(alpha * fade);
+            renderer.transform(Mat2D.withScaleAndTranslation(
+                <f32>(r / 50.0), <f32>(r / 50.0), <f32>cx, <f32>py));
+            this.drawHarp(renderer, slot, lane * 2 < n, target, glow,
+                held[lane], buf.hitAge[lane]);
+            renderer.restore();
+
+            // Modality label on the dark glass below the bridge.
+            let word = n == 4 ? words4[lane] : words2[lane];
+            if (word != this.lastPadLabels[lane]) {
+                this.lastPadLabels[lane] = this.set(this.touchLabels[lane], word, this.lastPadLabels[lane], this.touchStyle!);
+            }
+            this.touchLabelPaint.color = Color.rgba(255, 240, 214, <i32>(240 * alpha * fade));
+            this.drawAtScale(renderer, this.touchLabels[lane], cx, py + r * 0.27, true, Math.min(1, r / 50.0));
+        }
+    }
+
+    // Practice copy over the sky while the road waits for the two strokes:
+    // heading names the pad, subtitle explains, two marks show progress.
+    drawPractice(renderer: Renderer, w: f64, h: f64, step: i32, alpha: f64): void {
         let cx = w * 0.5;
-        let strikeY = h * 0.8;
-        let nearHalf = w * 0.448;
-        let rowH = Math.max(30, Math.min(58, h * 0.11));
-        let cy = strikeY + (h - strikeY) * 0.6;
-        let top = cy - rowH * 0.5;
-        let k = clamp01((cy - strikeY) / Math.max(1, h - strikeY));
-        let half = nearHalf * (1 + 0.18 * k);
-        let spacing = half * 0.5;
-        let pillW = Math.min(spacing - 10, 190);
-        if (pillW < 44) {
-            pillW = Math.min(44, w);
-        }
-        let reds = [120, 140, 255, 255];
-        let greens = [196, 232, 198, 148];
-        let blues = [240, 205, 120, 128];
-        let words = ["1", "2", "3", "4"];
-        for (let lane = 0; lane < 4; lane++) {
-            let unit = (<f64>lane - 1.5) * 0.5;
-            let laneX = cx + unit * half;
-            let x = laneX - pillW * 0.5;
-            if (x < 4) {
-                x = 4;
-            }
-            if (x + pillW > w - 4) {
-                x = w - 4 - pillW;
-            }
-            this.rect.reset();
-            roundRect(this.rect, x, top, pillW, rowH, Math.min(14, rowH * 0.4));
-            this.btnFill.color = Color.rgba(24, 18, 40, <i32>(185 * alpha));
-            renderer.drawPath(this.rect, this.btnFill);
-            this.touchEdge.color = Color.rgba(reds[lane], greens[lane], blues[lane], <i32>(210 * alpha));
-            renderer.drawPath(this.rect, this.touchEdge);
-            if (this.touchLabels[lane].isEmpty) {
-                this.touchLabels[lane].append(words[lane], this.touchStyle!);
-            }
-            this.touchLabelPaint.color = Color.rgba(reds[lane], greens[lane], blues[lane], <i32>(235 * alpha));
-            this.drawAt(renderer, this.touchLabels[lane], laneX, cy - 8, true);
-        }
+        let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
+        let tight = w < 330;
+        let head = step == 1
+            ? (mode == 2 ? "Press LT" : mode == 0 ? (tight ? "Tap LEFT" : "Tap the blue pad") : "Press A")
+            : (mode == 2 ? "Now press RT" : mode == 0 ? (tight ? "Now tap RIGHT" : "Now tap the gold pad") : "Now press K");
+        let sub = step == 1
+            ? "Play two notes to start your ride"
+            : "Then follow the notes to the rings";
+        this.lastPracticeHead = this.set(this.practiceHead, head, this.lastPracticeHead, this.practiceStyle!);
+        this.lastPracticeSub = this.set(this.practiceSub, sub, this.lastPracticeSub, this.practiceSubStyle!);
+        let top = h < 560 ? h * 0.175 : Math.max(68, h * 0.112);
+        let textScale = Math.min(1, w / 330);
+        // Dark indigo plate behind the copy so it reads over the sky.
+        let plateW = Math.min(w * 0.90, 360);
+        this.scrimShape.reset();
+        roundRect(this.scrimShape, cx - plateW * 0.5, top - 18, plateW, 106, 14);
+        this.panel.color = Color.rgba(14, 10, 30, <i32>(128 * alpha));
+        renderer.drawPath(this.scrimShape, this.panel);
+        this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
+        this.dim.color = Color.rgba(255, 232, 198, <i32>(190 * alpha));
+        this.drawAtScale(renderer, this.practiceHead, cx, top, true, textScale);
+        this.drawAtScale(renderer, this.practiceSub, cx, top + 34, true, textScale);
+        // Two progress marks: the first fills once step one lands.
+        this.padShape.reset();
+        ellipse(this.padShape, cx - 12, top + 66, 4.5, 4.5);
+        ellipse(this.padShape, cx + 12, top + 66, 4.5, 4.5);
+        this.padFace.color = Color.rgba(255, 232, 198, <i32>(60 * alpha));
+        renderer.drawPath(this.padShape, this.padFace);
+        this.padShape.reset();
+        ellipse(this.padShape, cx - 12, top + 66, 4.5, 4.5);
+        this.padFace.color = Color.rgba(255, 200, 130, <i32>((step >= 2 ? 235 : 60) * alpha));
+        renderer.drawPath(this.padShape, this.padFace);
     }
 
     drawPauseButton(renderer: Renderer, w: f64, alpha: f64, live: bool): void {
@@ -875,10 +1174,17 @@ export class Hud extends Layout {
         this.btnFill.color = Color.rgba(30, 22, 52, <i32>(120 * alpha));
         renderer.drawPath(this.pauseShape, this.btnFill);
         this.pauseShape.reset();
-        this.pauseShape.moveTo(point(x + 12, y + 9));
-        this.pauseShape.lineTo(point(x + 12, y + 21));
-        this.pauseShape.moveTo(point(x + 22, y + 9));
-        this.pauseShape.lineTo(point(x + 22, y + 21));
+        if (board().practice > 0) {
+            // Practice "pause" means back to routes: a chevron, not bars.
+            this.pauseShape.moveTo(point(x + 20, y + 7));
+            this.pauseShape.lineTo(point(x + 12, y + 15));
+            this.pauseShape.lineTo(point(x + 20, y + 23));
+        } else {
+            this.pauseShape.moveTo(point(x + 12, y + 9));
+            this.pauseShape.lineTo(point(x + 12, y + 21));
+            this.pauseShape.moveTo(point(x + 22, y + 9));
+            this.pauseShape.lineTo(point(x + 22, y + 21));
+        }
         this.dim.color = Color.rgba(255, 232, 198, <i32>(150 * alpha));
         this.dim.style = PaintStyle.stroke;
         this.dim.thickness = 2.4;
@@ -889,12 +1195,35 @@ export class Hud extends Layout {
 
     drawCountIn(renderer: Renderer, w: f64, h: f64, seconds: f64, alpha: f64): void {
         let cx = w * 0.5;
-        let y = h * 0.415;
-        if (this.getReady.isEmpty) {
-            this.getReady.append("GET READY", this.readyStyle!);
+        let compact = h < 560;
+        let y = compact ? 55 : Math.max(60, h * 0.111);
+        // The action is the instruction, on the same dark plate as practice.
+        let plateW = Math.min(360, w * 0.94);
+        this.scrimShape.reset();
+        roundRect(this.scrimShape, cx - plateW * 0.5, y - 10, plateW, compact ? 96 : 106, 14);
+        this.panel.color = Color.rgba(14, 10, 30, <i32>(175 * alpha));
+        renderer.drawPath(this.scrimShape, this.panel);
+
+        this.pale.color = Color.rgba(255, 238, 210, <i32>(255 * alpha));
+        this.lastPracticeHead = this.set(this.practiceHead, "Play each note at its ring", this.lastPracticeHead, this.practiceStyle!);
+        this.drawAtScale(renderer, this.practiceHead, cx, y + 2, true, Math.min(1, w / 370));
+
+        // Which side fires first, in words a new rider can act on.
+        let buf = board();
+        let firstLane = -1;
+        let best = 1e9;
+        for (let i = 0; i < buf.count; i++) {
+            if (buf.state[i] == 0 && buf.ticksUntil[i] > 0 && buf.ticksUntil[i] < best) {
+                best = buf.ticksUntil[i];
+                firstLane = buf.lane[i];
+            }
         }
-        this.accent.color = Color.rgba(255, 190, 120, <i32>(255 * alpha));
-        this.drawAt(renderer, this.getReady, cx, y, true);
+        let cueSide = firstLane < 0 ? "Match the colors"
+            : buf.lanes >= 4 ? "Lane " + (<i64>(firstLane + 1)).toString() + " first"
+            : firstLane == 0 ? "Blue first" : "Gold first";
+        this.lastCountHint = this.set(this.countHint, cueSide, this.lastCountHint, this.practiceSubStyle!);
+        this.dim.color = Color.rgba(255, 232, 198, <i32>(235 * alpha));
+        this.drawAt(renderer, this.countHint, cx, y + 32, true);
 
         let countIn = this.pCountIn != null ? this.pCountIn!.value : 4;
         let progress = clamp01(1 - (-seconds) / Math.max(countIn, 0.001));
@@ -906,10 +1235,10 @@ export class Hud extends Layout {
         for (let i = 0; i < 8; i++) {
             let path = i < lit ? this.tickLit : this.tickDim;
             let x = left + <f64>i * gap;
-            path.moveTo(point(x - 2.4, y + 30));
-            path.lineTo(point(x + 2.4, y + 30));
-            path.lineTo(point(x + 2.4, y + 42));
-            path.lineTo(point(x - 2.4, y + 42));
+            path.moveTo(point(x - 2.4, y + 58));
+            path.lineTo(point(x + 2.4, y + 58));
+            path.lineTo(point(x + 2.4, y + 70));
+            path.lineTo(point(x - 2.4, y + 70));
             path.close();
         }
         this.faint.color = Color.rgba(255, 232, 198, <i32>(80 * alpha));
@@ -1053,7 +1382,7 @@ export class Hud extends Layout {
         }
         let phase = this.pBeat != null ? clamp01(this.pBeat!.value) : 0;
         let pulse = 1 - phase;
-        let cy = h * 0.225;
+        let cy = h < 560 ? 68 : Math.max(78, h * 0.105);
         let gap = 34;
         let left = w * 0.5 - (total - 1) * gap * 0.5;
         for (let i = 0; i < total && i < 6; i++) {
@@ -1125,46 +1454,14 @@ export class Hud extends Layout {
         }
     }
 
-    // The groove meter: a line that fills with the share of the pulse the
-    // rider is keeping. The ring in the world reads the same value.
-    drawGroove(renderer: Renderer, h: f64, alpha: f64): void {
-        let groove = this.pGroove != null ? clamp01(this.pGroove!.value) : 0.3;
-        if (this.grooveCap.isEmpty) {
-            this.grooveCap.append("GROOVE", this.capStyle!);
-        }
-        let x = 22;
-        let y = h - 26;
-        let bw = 88;
-        this.faint.color = Color.rgba(255, 232, 198, <i32>(100 * alpha));
-        this.drawAt(renderer, this.grooveCap, x, y - 18, false);
-
-        this.progressShape.reset();
-        this.progressShape.moveTo(point(x, y));
-        this.progressShape.lineTo(point(x + bw, y));
-        this.faint.color = Color.rgba(255, 232, 198, <i32>(60 * alpha));
-        this.faint.style = PaintStyle.stroke;
-        this.faint.thickness = 3.2;
-        this.faint.cap = StrokeCap.round;
-        renderer.drawPath(this.progressShape, this.faint);
-        if (groove > 0.01) {
-            this.progressShape.reset();
-            this.progressShape.moveTo(point(x, y));
-            this.progressShape.lineTo(point(x + bw * groove, y));
-            this.accent.color = Color.rgba(255, 196, 130, <i32>((70 + 185 * groove) * alpha));
-            this.accent.style = PaintStyle.stroke;
-            this.accent.thickness = 3.2;
-            this.accent.cap = StrokeCap.round;
-            renderer.drawPath(this.progressShape, this.accent);
-        }
-        this.faint.style = PaintStyle.fill;
-        this.accent.style = PaintStyle.fill;
-    }
-
-    // Near-misses say which way they went, just under the ring.
+    // Near-misses say which way they went, on a navy lozenge clear of the
+    // pads and below the count-in plate.
     drawTiming(renderer: Renderer, w: f64, h: f64, alpha: f64): void {
-        let text = this.pTiming != null ? this.pTiming!.value : "";
+        let seconds = this.pSeconds != null ? this.pSeconds!.value : 0;
+        let text = seconds >= 0 && this.pTiming != null ? this.pTiming!.value : "";
         if (text == "") {
             this.lastTiming = "";
+            this.lastTimingText = "";
             return;
         }
         if (text != this.lastTimingText) {
@@ -1173,9 +1470,15 @@ export class Hud extends Layout {
         }
         let spring = this.timingAge < 0.14 ? 1 + 0.28 * (1 - this.timingAge / 0.14) : 1;
         let fade = this.timingAge < 0.5 ? 1 : Math.max(0.35, 1 - (this.timingAge - 0.5) * 1.6);
+        let cx = w * 0.5;
+        let ty = h * (h < 560 ? 0.33 : 0.235);
+        this.scrimShape.reset();
+        roundRect(this.scrimShape, cx - 96, ty - 14, 192, 28, 14);
+        this.panel.color = Color.rgba(14, 10, 30, <i32>(190 * alpha * fade));
+        renderer.drawPath(this.scrimShape, this.panel);
         this.accent.color = Color.rgba(255, 208, 150, <i32>(225 * alpha * fade));
         this.lastTiming = this.set(this.timing, text, this.lastTiming, this.timingStyle!);
-        this.drawAtScale(renderer, this.timing, w * 0.5, h * 0.8 + 42, true, spring);
+        this.drawAtScale(renderer, this.timing, cx, ty, true, spring);
     }
 
     drawPause(renderer: Renderer, alpha: f64, live: bool): void {
@@ -1193,15 +1496,17 @@ export class Hud extends Layout {
         let cx = w * 0.5;
         let top = h * 0.3;
         this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
-        if (this.pausedLabel.isEmpty) {
-            this.pausedLabel.append("PAUSED", this.doneStyle!);
-            this.pausedSub.append("resume counts you back in", this.capStyle!);
-            this.pausedSubFallback.append("resume gives you a second", this.capStyle!);
-        }
+        let idle = board().idlePause;
+        this.lastPaused = this.set(this.pausedLabel, idle ? "Ride paused" : "PAUSED", this.lastPaused, this.doneStyle!);
         this.drawAt(renderer, this.pausedLabel, cx, top, true);
         this.faint.color = Color.rgba(255, 232, 198, <i32>(110 * alpha));
         let fallback = this.pClockState != null && this.pClockState!.value == 2;
-        this.drawAt(renderer, fallback ? this.pausedSubFallback : this.pausedSub, cx, top + 40, true);
+        let subText = idle ? "No taps detected. Resume to play."
+            : fallback ? "resume gives you a second"
+            : "resume counts you back in";
+        this.lastPausedSub = this.set(this.pausedSub, subText, this.lastPausedSub, this.capStyle!);
+        this.faint.color = Color.rgba(255, 232, 198, <i32>(230 * alpha));
+        this.drawAt(renderer, this.pausedSub, cx, top + 40, true);
 
         let bw = Math.min(w * 0.62, 260);
         let by = h * 0.44;
@@ -1224,14 +1529,22 @@ export class Hud extends Layout {
         renderer.drawPath(this.scrimShape, this.panel);
 
         let cx = w * 0.5;
-        let top = h * 0.22;
+        // Compact spacing in landscape so the medals clear the buttons.
+        let compact = h < 560;
+        let top = compact ? h * 0.08 : h * 0.22;
         this.pale.color = Color.rgba(255, 232, 198, <i32>(255 * alpha));
         this.accent.color = Color.rgba(255, 190, 120, <i32>(255 * alpha));
         this.dim.color = Color.rgba(255, 232, 198, <i32>(158 * alpha));
-        if (this.done.isEmpty) {
-            this.done.append("RIDE COMPLETE", this.doneStyle!);
-        }
-        this.drawAt(renderer, this.done, cx, top, true);
+        // A full-chorus finish names what the player did; anything else is a
+        // finished ride.
+        let medalsNow = this.pMedals != null ? <i32>this.pMedals!.value : 0;
+        let doneText = medalsNow == 0 ? "TRY THE PADS"
+            : (medalsNow & 4) != 0 ? "YOU WOKE THE MORNING" : "RIDE COMPLETE";
+        this.lastDone = this.set(this.done, doneText, this.lastDone, this.doneStyle!);
+        let doneBounds = this.done.bounds();
+        let doneWidth = doneBounds.v1.x - doneBounds.v0.x;
+        let doneScale = doneWidth > 0 ? Math.min(1, (w * 0.92) / doneWidth) : 1;
+        this.drawAtScale(renderer, this.done, cx, top, true, doneScale);
 
         // Score and accuracy count up over the first 0.6 s of the results.
         let rt = this.pResultsT != null ? this.pResultsT!.value : 0;
@@ -1240,19 +1553,19 @@ export class Hud extends Layout {
         let scoreFull = this.pScore != null ? <i64>this.pScore!.value : 0;
         let score = <i64>Math.round(<f64>scoreFull * easeUp);
         this.lastDoneScore = this.set(this.doneScore, score.toString(), this.lastDoneScore, this.doneScoreStyle!);
-        this.drawAt(renderer, this.doneScore, cx, top + 48, true);
+        this.drawAt(renderer, this.doneScore, cx, top + (compact ? 36 : 48), true);
 
         let accFull = this.pAcc != null ? this.pAcc!.value : 0;
         let acc = accFull * easeUp;
         let pct = Math.round(acc * 1000) / 10;
         this.lastDoneAcc = this.set(this.doneAcc, pct.toString() + "% accuracy", this.lastDoneAcc, this.doneAccStyle!);
-        this.drawAt(renderer, this.doneAcc, cx, top + 116, true);
+        this.drawAt(renderer, this.doneAcc, cx, top + (compact ? 88 : 116), true);
 
         let line = this.pResult != null ? this.pResult!.value : "";
         this.faint.color = Color.rgba(255, 232, 198, <i32>(110 * alpha));
         if (line != "") {
             this.lastResult = this.set(this.doneLine, line, this.lastResult, this.lineStyle!);
-            this.drawAt(renderer, this.doneLine, cx, top + 146, true);
+            this.drawAt(renderer, this.doneLine, cx, top + (compact ? 110 : 146), true);
         }
 
         // The chorus row: who was awake at the end, in musician order.
@@ -1260,7 +1573,7 @@ export class Hud extends Layout {
         if (total > 0) {
             let gap = 30;
             let left = cx - (total - 1) * gap * 0.5;
-            let ry = top + 172;
+            let ry = top + (compact ? 134 : 172);
             for (let i = 0; i < total && i < 6; i++) {
                 let awake = this.pAwake[i] != null && this.pAwake[i]!.value > 0;
                 let dx = left + <f64>i * gap;
@@ -1288,7 +1601,7 @@ export class Hud extends Layout {
             let strike = t > 0.15 + <f64>i * 0.3;
             let earned = (medals & (1 << i)) != 0;
             let mx = cx + (<f64>i - 1) * 110;
-            let my = top + 230;
+            let my = top + (compact ? 186 : 230);
             if (strike) {
                 this.medalLabels[i].clear();
                 this.medalLabels[i].append(names[i], this.capStyle!);
@@ -1299,7 +1612,7 @@ export class Hud extends Layout {
         let bw = Math.min(w * 0.29, 140);
         let gap = 8;
         let x0 = cx - (bw * 3 + gap * 2) * 0.5;
-        let by = h * 0.78;
+        let by = Math.min(h * 0.78, h - 58);
         this.drawButton(renderer, BTN_AGAIN, x0, by, bw, 46, "again", true, alpha, live);
         this.drawButton(renderer, BTN_ENCORE, x0 + bw + gap, by, bw, 46, "encore", true, alpha, live);
         this.drawButton(renderer, BTN_LEVELS, x0 + (bw + gap) * 2, by, bw, 46, "levels", true, alpha, live);

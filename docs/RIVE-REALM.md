@@ -5,6 +5,41 @@ Single living doc. Consolidated 2026-12-13 from the former `RIVE-REALM-PLAN.md`,
 `RIVE-REALM-T5-FUN-REDIRECT.md`; those files are gone, this one replaces them.
 Point-in-time handoffs stay in `docs/handoffs/`.
 
+> **2027-01-01 strategic update (owner decision — ~25 h to deadline):** The
+> owner judged the live Sunweaver build below the target bar and is **holding
+> back the Contra submission** pending a focused showcase push built on the
+> **latest Rive capabilities** (production GPU Canvas, true GPU instancing via
+> `VertexStepMode.instance`, compact Blender `.glb` + multithreaded `rive/jobs`
+> skinning, SIMD `Mat4`, authored State Machine motion, and live 2D Rive
+> artboards as 3D textures). The showcase is **multi-environment** — matching
+> SpinChain's existing worlds in [`WORLD-SYSTEM.md`](WORLD-SYSTEM.md) (**Cloud
+> Kingdom**, **Tron / Neon City**, **Greenwood**), with **Garden** as a
+> candidate fourth biome rather than the sole target. See the active plan and
+> go/no-go gate in
+> [`RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md#rive-showcase-plan-current--2027-01-01-25-h-remaining).
+>
+> **Open pre-submission items spotted 2027-01-01:** `rive/dawnchorus/build/` is
+> not present on this machine (so `build/sunweaver/rc/*` logs/videos are not
+> locally available); `music/GENERATIONS.md` is missing entries for `r2` and
+> `r3` (8 shipped stems); 29 Sunweaver files are modified/uncommitted on
+> `rive-realm-dawn-chorus`; 3 unrelated ZK circuit files are deleted under
+> `public/circuits/effort_threshold/target/` (exclude from commits);
+> `docs/handoffs/lead-to-owner-submission-review.md` still has a stale
+> "2026-12-25 update" reference and pre-Sunweaver copy.
+
+**[Sunweaver is live](https://rive.app/realm/posts/dawn-chorus-yjpg99)**
+(2026-12-26 02:40 UTC). Signed build 21,451,613 bytes, file + description +
+cover. This replaces Ember and includes the player-led start, backing-only
+mixes, glass harps, Tideglass world, new bicycle, score scarf and whale
+finale. Logs: `rive/dawnchorus/build/sunweaver/rc/realm-{preflight,publish,status}.log`.
+Rive lists it as live. iOS and Android performance and audio still need
+real-device testing. No Contra or social post.
+[Showcase plan and go/no-go gate](RIVE-REALM-TOP-TIER-PLAN.md#rive-showcase-plan-current--2027-01-01-25-h-remaining).
+
+---
+
+**Archive — Dec 25 session notes (dated history, not current status):**
+
 **Status update 2026-12-25 (submitted):** **SpinChain - Dawn Chorus is live on
 Rive Realm** — https://rive.app/realm/posts/dawn-chorus-yjpg99 (title id
 `dawn-chorus-yjpg99`, recorded as `realm.titleId` in `rive.yaml`;
@@ -37,11 +72,39 @@ above the hand-drawn wordmark; the Realm title is `SpinChain - Dawn Chorus`
   tools/*.test.mjs` 21/21; `autopilot=4` on route 1: virtuoso 153/153
   `chords 4/4`, rhythm 122/122, cruise 100/100; `--publish=realm --check`
   passes. Evidence in `rive/dawnchorus/build/`.
-- **Left to the owner:** review the submission pack
-  (`docs/handoffs/lead-to-owner-submission-review.md`: handwork note, 97 s
-  walkthrough video, Contra post draft, social post draft), do the real-device
-  pass on the live title (`docs/handoffs/lead-to-owner-device-pass.md`), then
-  post.
+- **Left to the owner:** review the refreshed submission pack
+  (`docs/handoffs/lead-to-owner-submission-review.md`: handwork note, 90 s
+  walkthrough film `build/morning/v2/film/dawn-chorus-review.mp4`, Contra post
+  draft, social post draft), do the real-device pass on the live title
+  (`docs/handoffs/lead-to-owner-device-pass.md`), then post.
+
+**Live — 2026-12-25 19:50 UTC.** [SpinChain - Dawn Chorus](https://rive.app/realm/posts/dawn-chorus-yjpg99) now serves the five-route Ember update. Rive signed three scripts and accepted the file (21,482,237 bytes), description and cover on the existing title. The Free-plan splash remains. CLI status: live. See `rive/dawnchorus/build/ember/realm-release-{preflight,publish,status}.log`. Next: real-device sound and controls, fresh video, Contra and social review.
+
+**Ember pass detail (pre-release):** whale reshape,
+collar cape + rider/helmet shading, stream-end signalling (headless stalls
+30 → 0), approved cover promoted to `art/cover/cover.png` (1,328,050 bytes),
+new realm description. Checks at release: `rive . --verify` 0 errors, tests
+21/21, five-route autopilot regression 153/187/205/212/221 all 0 stalls
+(r4–r5 on the fallback clock), `--publish=realm --check` 21,472,888 bytes.
+The 90 s film remains the older v2 capture — a hardware recording is still
+owed. Highlights of the earlier Dec 25 "wake the sky" pass: title CTA (`Wake the sky` →
+route 1 ride, `Choose route` → routes; Enter/Space/gamepad-south work);
+earned payoff — `finale` prop ramps the sunrise over the last eight bars,
+`whaleWake` breaches the whale over one bar on `awake1`, scripted whale/flock/
+sun/citadels all animate from play; count-in clicks restored via
+`EngineKnobs.introFrames` (first count-in click about 33 ms after the title
+tap in the headless probe); results
+reads "YOU WOKE THE MORNING" on a full-chorus finish; label-cache, landscape
+layout and cover overlaps fixed; cover re-rendered to `art/cover/cover.png`
+(1024², 1,327,295 bytes). Along the way a systematic `GPUBuffer.update`
+argument-order bug in `sky3d.as` was found and fixed — it was why headless
+renders showed only the gradient; the whole 3D world now draws in captures.
+90 s review film captured single-pass (`rive . --seed=1 --commands
+--render-audio`, autopilot=4, real audio clock); recipe + `--check` asserts in
+`tools/walkthrough.mjs`. Gates: `rive . --verify` 0 errors; `node --test
+tools/*.test.mjs` 21/21; autopilot: cruise 100/100 chords 4/4, virtuoso
+153/153 chords 4/4. Owner editor-sprint-2 is now narrowed to **one
+hand-keyed whale** to replace the scripted silhouette.
 
 **Earlier today (login/email):** device login approved in the browser and the
 account email verified (resend from `rive.app/account/profile`, link opened →
@@ -67,9 +130,11 @@ address" — the morning's "Not logged in" was the same wall.
   timing spring, sprint burst, results count-up); size trim **25.1 → ~21.4 MB**
   (lead stems dropped, audio 96 kbps, r4/r5 mixes); owner art (wordmark, three
   route cards, three medals); CI gate covering `rive rive/dawnchorus --verify`.
-  Pending: the walkthrough video is stale (captured before routes 4–5 and the
-  routes-screen layout change) and needs a re-capture; owner sprint #2
-  (musicians), Cadet, device pass, voiceover.
+  Pending: the walkthrough is **re-captured** (90 s review film,
+  `build/morning/v2/film/dawn-chorus-review.mp4`, recipe in
+  `tools/walkthrough.mjs`) — it is a review film of the Wake-the-sky pass,
+  not a release asset; owner sprint #2 (**one hand-keyed whale** to replace
+  the scripted silhouette), Cadet, device pass, voiceover.
 - **Workspace pin:** `rive.yaml` now pins `workspace: 1755191`
   (dawn-chorus-playtest, the workspace the Dec 13 handoff chose) after removing
   a stale `pages:` block that pinned the project to `papa` (1415095, allowance
@@ -116,11 +181,11 @@ at the citadel where the whole chorus awake brings the sun up.
 
 - **Rhythm is the primitive.** The same song is played at three nested levels;
   every easier note is a note of the harder level at the same tick and side.
-- **The floor is a ride, not silence.** Zero input still gives a complete,
-  alive ride: backing stems, ambient world, a ghost lead that carries you after
-  four misses. Hits *add* — melody, speed, light, musicians. Nothing is
-  removed as punishment. This inversion (Dec 11, after "why does this look like
-  Guitar Hero?") is the core design commitment.
+- The backing keeps time, the player owns the melody. The first two-lane
+  ride waits for blue then gold, then counts in. Wrong practice taps wait.
+  Misses stay silent on the lead; four consecutive misses plus inactivity
+  pause the ride. A zero-hit run earns no medals, unlock or sunrise. The
+  best-run ghost is a pace display only.
 - **Speed is the visible score.** Hits build momentum, misses bleed it, the
   world streams faster with it. Perfects charge a sprint that unleashes itself:
   four seconds standing on the pedals, doubled points, the whole road lit.
@@ -137,13 +202,15 @@ at the citadel where the whole chorus awake brings the sun up.
 |---|---|---|---|
 | Cruise | phone, desktop, gamepad | 2 | The pulse: mostly on-beat alternating strokes, tempo changes at gates |
 | Rhythm | phone, desktop, gamepad | 2 | Specific rhythms: off-beats, doubles, rests, holds, two-lane chords |
-| Virtuoso | desktop, gamepad, phone (4-zone touch) | 4 (D F J K / LT LB RB RT) | The lead as written: rhythm plus the specific key, keys following pitch |
+| Virtuoso | desktop, gamepad, phone (4-zone touch) | 4 (D F J K / LB LT RT RB) | The lead as written: rhythm plus the specific key, keys following pitch |
 
 Two-lane: left = `A` `←` `D` `F`, left screen half, `LT`/`LB`; right = `→` `J`
 `K`, right half, `RB`/`RT`. Timing windows are identical on every level and are
 a player setting; levels differ in density and key travel. A sight-and-sound
-calibration runs before the first ride (scripts cannot read output latency; the
-measured lead was ~0.45 s, so calibration is required).
+calibration is reachable from the routes screen (bottom row: how to play |
+daily | sync) — it is not forced before Wake the sky (scripts cannot read
+output latency; the measured lead was ~0.45 s, so calibration is still worth a
+pass).
 
 ### Songs, charts, structure
 
@@ -173,14 +240,14 @@ measured lead was ~0.45 s, so calibration is required).
 
 ### Rendering split
 
-3D by code (`world3d.as`, WGSL): sky, road, clouds, landmarks, weather,
-lighting, post. 2D by code too (`ui/ui.as` draws every HUD element and all text
-with Inter; `world/world3d.as` draws the board). The artboard in `scene.rml`
-holds one gradient fill and five `ScriptedLayout` nodes — **there is no vector
-art in the file**, so the Rive Editor shows nothing to draw on. Hand-made art
-has to be authored in a scratch Rive file and merged in (lettering, route
-cards, medals — see §6 and `docs/handoffs/lead-to-owner-editor-sprint.md`); the
-rider, bike and musicians are 3D mesh packs (`world/*.cwm`), not 2D rigs.
+`world/sky3d.as` + `world/*.wgsl` render the lagoon, causeway, citadel, rider,
+whale and flock. `world/world3d.as` draws unfiltered timing cues after post
+and retains a vector fallback. `ui/ui.as` draws instruments, prompts and text.
+`scene.rml` includes the owner's `ArtTitle`, `ArtCards` and `ArtMedals`. The
+scripted whale isn't Editor animation. Hand-made art is authored in a scratch
+Rive file and merged in (see §6 and
+`docs/handoffs/lead-to-owner-editor-sprint.md`); the rider, bike and musicians
+are 3D mesh packs (`world/*.cwm`), not 2D rigs.
 
 ### Relationship to SpinChain
 
@@ -307,6 +374,10 @@ for a duck; the current contract says a woken musician never sleeps — see §5)
 ---
 
 ## 4. Plan to January 1
+
+**Historical — the Dec 25 plan below is superseded by the [art production
+sprint](RIVE-REALM-TOP-TIER-PLAN.md#art-production-sprint-current); kept for
+the record.**
 
 **Current plan (Dec 25): the top-tier push —**
 [`docs/RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md). Written after
@@ -582,6 +653,8 @@ checked with `--publish=realm --check` at each gate; cover 240–4096 px a side,
 
 ## 6. Human touch — the submission list
 
+*(Submission target list — not a statement of what is live.)*
+
 **Landed 2026-12-25 (owner session):** the Dawn Chorus wordmark (rising sun +
 gold flourish), three route cards (First Light / Tailwind / Stormbreak) and
 three medal icons (pennant, diamond sparkle, musical notes) — 82 vector shapes
@@ -625,16 +698,10 @@ well and say so plainly — a short honest list beats a long thin one.
 
 ## 7. Playtest build and feedback status
 
-**Live on Rive Realm (Dec 25):** https://rive.app/realm/posts/dawn-chorus-yjpg99
-— title id `dawn-chorus-yjpg99`, signed build 25,129,772 bytes, `live` in
-`rive --list-published=realm`. The live build is the Dec 25 rename publish:
-three routes × three levels, holds, route 1 chords, Virtuoso four-zone touch,
-and the owner's hand-drawn wordmark, route cards and medals. **The later Dec 25
-streams (chords r2/r3, daily, encore, ghost, motion pass, routes 4–5, size
-trim — 21,443,932 bytes at `--check`) are in the source, not yet published.** **This is the only live URL**: the Dec 13
-static playtest page is retired (the `site/web` harness is kept in the repo as
-the reference for a first-party host, not deployed), and the SpinChain app
-links to the Realm title from its nav (`Dawn Chorus`).
+**Live:** [SpinChain - Dawn Chorus](https://rive.app/realm/posts/dawn-chorus-yjpg99)
+(title id `dawn-chorus-yjpg99`) — Sunweaver, published 2026-12-26 02:40 UTC,
+signed build 21,451,613 bytes (see the live note at the top of this doc).
+Everything below in this section is dated test history.
 
 Verified 2026-12-13 in Chrome, 390×844 @2x, real GPU: full flow on both runtime
 paths — service-worker/threaded runtime with the audio clock, and
@@ -703,6 +770,10 @@ Realm title is the single live link.
 
 ## 8. Submission checklist
 
+**Scope: the signed publish and proof below cover the Ember release only.** A
+new build requires fresh publish approval, a device pass, a new cover and
+recording, and Realm validation.
+
 - [x] **Owner: `rive login` + confirm the Rive account email** — done
   2026-12-25 (device login approved in the browser; verification email resent
   from the account profile and the link opened → "EMAIL VERIFIED").
@@ -745,7 +816,9 @@ Realm title is the single live link.
   Nothing about touch Virtuoso, chords, or sound is "done" until a person has
   played it on a phone.
 - [x] Handwork note written from `PROVENANCE.md`; 30 s+ walkthrough captured
-  (`rive/dawnchorus/build/walk/dawn-chorus-walkthrough.mp4`, 97 s, 4.1 MB);
+  — superseded by the 90 s review film
+  (`rive/dawnchorus/build/morning/v2/film/dawn-chorus-review.mp4`, recipe +
+  `--check` in `tools/walkthrough.mjs`);
   Contra submission and social posts drafted — **review pack:**
   `docs/handoffs/lead-to-owner-submission-review.md`.
 - [ ] Post the Contra submission and the social post tagging @rive_app (after

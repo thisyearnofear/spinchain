@@ -23,7 +23,6 @@ const LOOK_TICKS: f64 = 60;
 const TICKS_PER_BEAT: f64 = 12;
 const FLASH_TIME: f64 = 0.35;
 const MISS_TIME: f64 = 0.15;
-const HINT_BARS: f64 = 8;
 
 function clamp01(v: f64): f64 {
     return Math.max(0, Math.min(1, v));
@@ -34,27 +33,6 @@ function point(x: f64, y: f64): Vector {
 }
 
 const CORNER: f64 = 0.5523;
-
-// quadTo wedges on the 1.14.1 renderer while cubic corners (see ellipse)
-// are solid, so the corners are drawn as cubics with the kappa control.
-function roundRect(path: Path, x: f64, y: f64, w: f64, h: f64, r: f64): void {
-    let radius = Math.min(r, Math.min(w, h) * 0.5);
-    let k = radius * CORNER;
-    let x1 = x + radius;
-    let x2 = x + w - radius;
-    let y1 = y + radius;
-    let y2 = y + h - radius;
-    path.moveTo(point(x1, y));
-    path.lineTo(point(x2, y));
-    path.cubicTo(point(x2 + k, y), point(x + w, y1 - k), point(x + w, y1));
-    path.lineTo(point(x + w, y2));
-    path.cubicTo(point(x + w, y2 + k), point(x2 + k, y + h), point(x2, y + h));
-    path.lineTo(point(x1, y + h));
-    path.cubicTo(point(x1 - k, y + h), point(x, y2 + k), point(x, y2));
-    path.lineTo(point(x, y1));
-    path.cubicTo(point(x, y1 - k), point(x1 - k, y), point(x1, y));
-    path.close();
-}
 
 function ellipse(path: Path, cx: f64, cy: f64, rx: f64, ry: f64): void {
     let kx = rx * 0.5523;
@@ -82,7 +60,6 @@ export class World extends Layout {
     pBar: PropertyNumber? = null;
     pBeatsPerBar: PropertyNumber? = null;
     pLevel: PropertyNumber? = null;
-    pHintMode: PropertyNumber? = null;
     pRoute: PropertyNumber? = null;
     route: f64 = 1;
     pSkyOk: PropertyNumber? = null;
@@ -110,13 +87,7 @@ export class World extends Layout {
     gradeText: Text = new Text();
     gradeWord: string = "";
     gradeStyle: TextRunStyle? = null;
-    hintStyle: TextRunStyle? = null;
-    hintKeys: Array<Text> = [];
-    hintPads: Array<Text> = [];
-    hintKeyWords: Array<string> = ["D", "F", "J", "K"];
-    hintPadWords: Array<string> = ["LB", "LT", "RT", "RB"];
     gradePaint: Paint = new Paint();
-    hintPaint: Paint = new Paint();
 
     roadShape: Path = new Path();
     laneShape: Path = new Path();
@@ -132,6 +103,8 @@ export class World extends Layout {
     markerShape: Path = new Path();
     tuftShape: Path = new Path();
     linkShape: Path = new Path();
+    inkShape: Path = new Path();
+    targetShape: Path = new Path();
     // Notes and ribbons batch per colour slot: 0-1 cool, 2-3 warm.
     noteShapes: Array<Path> = [];
     tailShapes: Array<Path> = [];
@@ -156,6 +129,8 @@ export class World extends Layout {
     markerPaint: Paint = new Paint();
     tuftPaint: Paint = new Paint();
     linkPaint: Paint = new Paint();
+    inkPaint: Paint = new Paint();
+    targetFill: Paint = new Paint();
     notePaints: Array<Paint> = [];
     hoopRims: Array<Paint> = [];
     tailPaints: Array<Paint> = [];
@@ -174,7 +149,6 @@ export class World extends Layout {
             this.pBar = vm.getNumber("bar");
             this.pBeatsPerBar = vm.getNumber("beatsPerBar");
             this.pLevel = vm.getNumber("level");
-            this.pHintMode = vm.getNumber("hintMode");
             this.pRoute = vm.getNumber("routeId");
             this.pSkyOk = vm.getNumber("skyOk");
             this.pCover = vm.getNumber("coverShot");
@@ -228,13 +202,14 @@ export class World extends Layout {
         //   slot 1: mint        rgb(140, 232, 205)
         //   slot 2: amber       rgb(255, 198, 120)
         //   slot 3: coral       rgb(255, 148, 128)
-        // Gates, not gems: hoops of light standing on the road, glassy fill
-        // with a bright rim — you ride through them, you don't squash them.
+        // Chimes: solid lane-coloured faces with a sharp rim and a dark
+        // eighth-note glyph, centred on the note point so the crossing is
+        // unambiguous — no hoops standing early on the road.
         let fills = [
-            Color.rgba(120, 196, 240, 34),
-            Color.rgba(140, 232, 205, 34),
-            Color.rgba(255, 198, 120, 34),
-            Color.rgba(255, 148, 128, 34),
+            Color.rgba(120, 196, 240, 235),
+            Color.rgba(140, 232, 205, 235),
+            Color.rgba(255, 198, 120, 235),
+            Color.rgba(255, 148, 128, 235),
         ];
         let rims = [
             Color.rgba(120, 196, 240, 232),
@@ -254,22 +229,22 @@ export class World extends Layout {
             let np = new Paint();
             np.style = PaintStyle.fill;
             np.color = fills[i];
-            np.feather = 1.2;
             this.notePaints.push(np);
             let hp = new Paint();
             hp.style = PaintStyle.stroke;
             hp.color = rims[i];
-            hp.thickness = 2.6;
-            hp.feather = 0.8;
+            hp.thickness = 2.0;
             this.hoopRims.push(hp);
             let tp = new Paint();
             tp.style = PaintStyle.fill;
             tp.color = tails[i];
             this.tailPaints.push(tp);
         }
+        // Ink keyline stroked around every chime face: keeps the note
+        // readable when it drifts over the sun disc or the lit horizon.
         this.noteRim.style = PaintStyle.stroke;
-        this.noteRim.color = Color.rgba(255, 244, 224, 200);
-        this.noteRim.thickness = 1.4;
+        this.noteRim.color = Color.rgba(20, 14, 36, 232);
+        this.noteRim.thickness = 4.6;
 
         this.beadPaint.style = PaintStyle.fill;
         this.beadPaint.color = Color.rgba(255, 226, 178, 220);
@@ -292,9 +267,11 @@ export class World extends Layout {
         this.tuftPaint.feather = 5;
         this.linkPaint.style = PaintStyle.fill;
         this.linkPaint.color = Color.rgba(255, 240, 214, 120);
+        this.inkPaint.style = PaintStyle.fill;
+        this.inkPaint.color = Color.rgba(24, 16, 40, 235);
+        this.targetFill.style = PaintStyle.fill;
 
         this.gradePaint.style = PaintStyle.fill;
-        this.hintPaint.style = PaintStyle.fill;
 
         let font = context.font("Inter");
         if (font != null) {
@@ -303,18 +280,6 @@ export class World extends Layout {
             this.gradeStyle!.size = 13;
             this.gradeStyle!.paint = this.gradePaint;
             this.gradeStyle!.letterSpacing = 2.2;
-            this.hintStyle = new TextRunStyle(font);
-            this.hintStyle!.size = 12;
-            this.hintStyle!.paint = this.hintPaint;
-            this.hintStyle!.letterSpacing = 1;
-            for (let i = 0; i < 4; i++) {
-                let key = new Text();
-                key.append(this.hintKeyWords[i], this.hintStyle!);
-                this.hintKeys.push(key);
-                let pad = new Text();
-                pad.append(this.hintPadWords[i], this.hintStyle!);
-                this.hintPads.push(pad);
-            }
         }
 
         context.log("dawnchorus world ready");
@@ -435,7 +400,7 @@ export class World extends Layout {
     // markers and lines can run past the ring to the bottom of the road.
     noteY(ticksUntil: f64, lookTicks: f64, horizonY: f64, strikeY: f64): f64 {
         let u = ticksUntil / lookTicks;
-        return strikeY - (strikeY - horizonY) * (1 - u);
+        return strikeY - (strikeY - horizonY) * u;
     }
 
     halfWidthAt(y: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64): f64 {
@@ -464,7 +429,9 @@ export class World extends Layout {
         let started = this.pStarted != null && this.pStarted!.value;
         let finished = this.pFinished != null && this.pFinished!.value;
         let cover = this.pCover != null && this.pCover!.value > 0.5;
-        if (!this.ready || (!started && !finished && !cover)) {
+        // The cover renders only the painted world and the hero — no board
+        // cues (lanes, ring, notes) floating over the composition.
+        if (!this.ready || cover || (!started && !finished)) {
             return;
         }
         let buffer = board();
@@ -479,24 +446,29 @@ export class World extends Layout {
         let pulse = Math.exp(-this.beat * 4.2);
         let lookTicks = buffer.lookTicks > 1 ? buffer.lookTicks : LOOK_TICKS;
 
-        this.drawHaze(renderer, w, horizonY, pulse);
-        this.drawRoad(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf);
+        // On Tideglass the GPU ground pass paints haze, causeway and fields;
+        // the vector road/haze/tufts only remain as the no-GPU fallback.
+        let vectorWorld = this.pSkyOk == null || this.pSkyOk!.value < 0.5;
+        if (vectorWorld) {
+            this.drawHaze(renderer, w, horizonY, pulse);
+            this.drawRoad(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            this.drawVectorTufts(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
+        }
         this.drawBeatLines(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawEdgeMarkers(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         this.drawLanes(renderer, w, h, cx, horizonY, strikeY, farHalf, nearHalf, lanes);
-        if (this.pSkyOk == null || this.pSkyOk!.value < 0.5) {
-            this.drawVectorTufts(renderer, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
+        if (vectorWorld) {
             this.drawVectorRider(renderer, w, h, cx);
-        }
-        // The sync screen keeps the road and the ring but not the notes:
-        // falling ovals read as clutter over the calibration copy.
-        let screen = this.pScreen != null ? this.pScreen!.value : "none";
-        if (screen != "calibrate") {
-            this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
         }
         let groove = this.pGroove != null ? clamp01(this.pGroove!.value) : 0.3;
         this.drawRing(renderer, cx, strikeY, nearHalf, pulse, groove);
-        this.drawHints(renderer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf);
+        // The sync screen keeps the road and the ring but not the notes or
+        // the catch rings: ovals read as clutter over the calibration copy.
+        let screen = this.pScreen != null ? this.pScreen!.value : "none";
+        if (screen != "calibrate") {
+            this.drawTargets(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            this.drawNotes(renderer, buffer, lanes, h, cx, horizonY, strikeY, farHalf, nearHalf, lookTicks);
+        }
         if (this.flash < FLASH_TIME) {
             this.drawStrike(renderer, cx, strikeY, nearHalf, lanes);
         }
@@ -688,6 +660,27 @@ export class World extends Layout {
         renderer.drawPath(this.edgeShape, this.edgePaint);
     }
 
+    // Permanent catch rings on the strike line, one per lane, so the player
+    // always sees where a note lands. Navy centre so an arriving chime still
+    // pops against it; a slim 2 px outline in the lane colour.
+    drawTargets(renderer: Renderer, buffer: NoteBuffer, lanes: i32, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64): void {
+        this.targetShape.reset();
+        let r = Math.min(lanes == 4 ? 18 : 24, nearHalf / (lanes == 4 ? 6 : 3)) * 1.15;
+        for (let lane = 0; lane < lanes; lane++) {
+            let x = this.laneXAt(this.laneUnit(lane, lanes), strikeY, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            ellipse(this.targetShape, x, strikeY, r, r * 0.82);
+        }
+        this.targetFill.color = Color.rgba(16, 12, 36, 150);
+        renderer.drawPath(this.targetShape, this.targetFill);
+        for (let lane = 0; lane < lanes; lane++) {
+            let x = this.laneXAt(this.laneUnit(lane, lanes), strikeY, h, cx, horizonY, strikeY, farHalf, nearHalf);
+            this.targetShape.reset();
+            ellipse(this.targetShape, x, strikeY, r, r * 0.82);
+            renderer.drawPath(this.targetShape, this.noteRim);
+            renderer.drawPath(this.targetShape, this.hoopRims[this.colorSlot(lane, lanes)]);
+        }
+    }
+
     drawNotes(renderer: Renderer, buffer: NoteBuffer, lanes: i32, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64, lookTicks: f64): void {
         // One path per colour slot: a path drawn then changed in the same frame
         // renders stale geometry, so the whole batch is built before drawing.
@@ -696,13 +689,15 @@ export class World extends Layout {
             this.noteShapes[i].reset();
         }
         this.linkShape.reset();
+        this.inkShape.reset();
         for (let i = buffer.count - 1; i >= 0; i--) {
             let lane = buffer.lane[i];
             let slot = this.colorSlot(lane, lanes);
             let unit = this.laneUnit(lane, lanes);
             let held = buffer.state[i] == 1;
-            let y = this.noteY(buffer.ticksUntil[i], lookTicks, horizonY, strikeY);
-            if (y < horizonY - 2 || y > strikeY + 2) {
+            // Overdue but still hittable notes wait on the ring, not below it.
+            let y = Math.min(strikeY, this.noteY(buffer.ticksUntil[i], lookTicks, horizonY, strikeY));
+            if (y < horizonY - 2) {
                 continue;
             }
 
@@ -720,8 +715,8 @@ export class World extends Layout {
                 let xt = this.laneXAt(unit, tailTop, h, cx, horizonY, strikeY, farHalf, nearHalf);
                 let kb = clamp01((yBottom - horizonY) / (strikeY - horizonY));
                 let kt = clamp01((tailTop - horizonY) / (strikeY - horizonY));
-                let wb = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * kb) * 0.56;
-                let wt = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * kt) * 0.56;
+                let wb = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * kb) * 0.24;
+                let wt = (lanes == 4 ? 52 : 104) * (0.34 + 0.66 * kt) * 0.24;
                 let tail = this.tailShapes[slot];
                 tail.moveTo(point(xb - wb * 0.5, yBottom));
                 tail.lineTo(point(xt - wt * 0.5, tailTop));
@@ -742,23 +737,27 @@ export class World extends Layout {
             }
             let x = this.laneXAt(unit, y, h, cx, horizonY, strikeY, farHalf, nearHalf);
             let k = clamp01((y - horizonY) / (strikeY - horizonY));
-            // A hoop standing on the road: its base rests on the note point,
-            // its ring rises rider-high. Width follows the lane perspective,
-            // height stretches past it so the gate reads upright, not flat.
-            let noteW = (lanes == 4 ? 56 : 108) * (0.34 + 0.66 * k);
-            let hoopH = noteW * 1.55;
-            let ry = hoopH * 0.5;
-            let rx = noteW * 0.5;
-            let cy = y - ry * 0.92;
-            ellipse(this.noteShapes[slot], x, cy, rx, ry);
-            // The base: a bead of light where the hoop meets the road.
-            let br = 1.6 + 2.2 * k;
-            ellipse(this.noteShapes[slot], x, y, br * 1.5, br * 0.7);
+            // A chime: a compact solid disc in the lane colour, centred on the
+            // note point, growing with perspective to the ring. Eighth-note
+            // glyph in dark ink across it.
+            let r = Math.min(lanes == 4 ? 18 : 24, nearHalf / (lanes == 4 ? 6 : 3)) * (0.42 + 0.58 * k);
+            ellipse(this.noteShapes[slot], x, y, r, r * 0.78);
+            let headR = Math.max(2.2, r * 0.30);
+            let hx = x - r * 0.14;
+            ellipse(this.inkShape, hx, y + r * 0.10, headR * 1.15, headR * 0.78);
+            let sx = hx + headR * 0.78;
+            this.inkShape.moveTo(point(sx, y + r * 0.10));
+            this.inkShape.lineTo(point(sx, y - r * 0.52));
+            this.inkShape.lineTo(point(sx + r * 0.44, y - r * 0.38));
+            this.inkShape.lineTo(point(sx + r * 0.44, y - r * 0.24));
+            this.inkShape.lineTo(point(sx + r * 0.105, y - r * 0.36));
+            this.inkShape.lineTo(point(sx + r * 0.105, y + r * 0.10));
+            this.inkShape.close();
         }
         // Chord connectors: a thin bar joins same-tick pairs.
         for (let i = 0; i < buffer.linkCount && i < 8; i++) {
-            let y = this.noteY(buffer.linkUntil[i], lookTicks, horizonY, strikeY);
-            if (y < horizonY - 2 || y > strikeY + 2) {
+            let y = Math.min(strikeY, this.noteY(buffer.linkUntil[i], lookTicks, horizonY, strikeY));
+            if (y < horizonY - 2) {
                 continue;
             }
             let xa = this.laneXAt(this.laneUnit(buffer.linkA[i], lanes), y, h, cx, horizonY, strikeY, farHalf, nearHalf);
@@ -777,8 +776,10 @@ export class World extends Layout {
         renderer.drawPath(this.linkShape, this.linkPaint);
         for (let i = 0; i < 4; i++) {
             renderer.drawPath(this.noteShapes[i], this.notePaints[i]);
+            renderer.drawPath(this.noteShapes[i], this.noteRim);
             renderer.drawPath(this.noteShapes[i], this.hoopRims[i]);
         }
+        renderer.drawPath(this.inkShape, this.inkPaint);
     }
 
     drawRing(renderer: Renderer, cx: f64, strikeY: f64, nearHalf: f64, pulse: f64, groove: f64): void {
@@ -825,41 +826,6 @@ export class World extends Layout {
         this.beadShape.reset();
         ellipse(this.beadShape, bx, by, 4.5 + pulse * 1.5, 4.5 + pulse * 1.5);
         renderer.drawPath(this.beadShape, this.grooveDot);
-    }
-
-    // Key caps under the lanes for the first bars of a four-lane ride, then
-    // they fade. Gamepad labels replace them once a pad is seen; touch shows
-    // nothing.
-    drawHints(renderer: Renderer, lanes: i32, h: f64, cx: f64, horizonY: f64, strikeY: f64, farHalf: f64, nearHalf: f64): void {
-        if (lanes != 4 || this.font == null) {
-            return;
-        }
-        let mode = this.pHintMode != null ? <i32>this.pHintMode!.value : 1;
-        if (mode == 0) {
-            return;
-        }
-        let beatsPerBar = this.pBeatsPerBar != null ? this.pBeatsPerBar!.value : 4;
-        let barTicks = TICKS_PER_BEAT * beatsPerBar;
-        let endTicks = barTicks * HINT_BARS;
-        if (this.ticks >= endTicks) {
-            return;
-        }
-        let alpha = 1 - clamp01((this.ticks - endTicks + barTicks) / barTicks);
-        let a = <i32>(150 * alpha);
-        if (a <= 0) {
-            return;
-        }
-        this.hintPaint.color = Color.rgba(255, 233, 204, a);
-        for (let lane = 0; lane < 4; lane++) {
-            let x = this.laneXAt(this.laneUnit(lane, 4), strikeY, h, cx, horizonY, strikeY, farHalf, nearHalf);
-            let label = mode == 2 ? this.hintPads[lane] : this.hintKeys[lane];
-            let bounds = label.bounds();
-            let w = bounds.v1.x - bounds.v0.x;
-            renderer.save();
-            renderer.transform(Mat2D.withTranslation(<f32>(x - w * 0.5 - bounds.v0.x), <f32>(strikeY + 30 - bounds.v0.y)));
-            label.draw(renderer);
-            renderer.restore();
-        }
     }
 
     // Strike feedback in the lane on the frame of the judgement: perfect is a
@@ -917,18 +883,29 @@ export class World extends Layout {
                 this.gradeText.append(word, this.gradeStyle!);
             }
             let wa = <i32>(220 * fade);
-            if (this.flashGrade == 0) {
-                this.gradePaint.color = Color.rgba(255, 226, 150, wa);
-            } else if (this.flashGrade == 1) {
-                this.gradePaint.color = Color.rgba(180, 235, 200, wa);
+            var gr = 255;
+            var gg = 226;
+            var gb = 150;
+            if (this.flashGrade == 1) {
+                gr = 180; gg = 235; gb = 200;
             } else if (this.flashGrade == 2) {
-                this.gradePaint.color = Color.rgba(170, 205, 238, wa);
-            } else {
-                this.gradePaint.color = Color.rgba(238, 120, 120, wa);
+                gr = 170; gg = 205; gb = 238;
+            } else if (this.flashGrade == 3) {
+                gr = 238; gg = 120; gb = 120;
             }
             let bounds = this.gradeText.bounds();
             let w = bounds.v1.x - bounds.v0.x;
-            let rise = 26 + t * 20;
+            let rise = 44 + t * 20;
+            // Ink drop shadow first so the word reads over the lit causeway.
+            this.gradePaint.color = Color.rgba(12, 8, 26, wa);
+            renderer.save();
+            renderer.transform(Mat2D.withTranslation(
+                <f32>(x - w * 0.5 - bounds.v0.x),
+                <f32>(strikeY - rise - bounds.v0.y + 1.6)
+            ));
+            this.gradeText.draw(renderer);
+            renderer.restore();
+            this.gradePaint.color = Color.rgba(gr, gg, gb, wa);
             renderer.save();
             renderer.transform(Mat2D.withTranslation(
                 <f32>(x - w * 0.5 - bounds.v0.x),

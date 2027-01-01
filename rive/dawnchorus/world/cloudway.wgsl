@@ -1,24 +1,30 @@
-// Dawn Chorus sky: procedural cloud kingdom drawn behind the 2D board.
-// Ported from Flowstate's environment pass. The camera is centred (no yaw
-// orbit, no road bend); the horizon sits at 0.40 of the viewport height.
+// Dawn Chorus "Tideglass": a midnight lagoon kingdom drawn behind the 2D
+// board. Scalloped cloud banks and ridgelines ring a floating bell citadel
+// in a warm halo; a wet music causeway skims the light to the wheel; night-
+// blooming golden reeds and turquoise leaves fill the banks. The camera is
+// centred (no yaw orbit, no road bend); the horizon sits at 0.40 of the
+// viewport height. All scenery is procedural — original scripted materials.
 
 struct Env {
-    // x time, y travel, z effort (unused, kept 0), w dawn
+    // x time, y travel, z hit intensity (decays 0.6 s), w dawn
     a: vec4f,
     // x width px, y height px, z aspect, w focalScale
     b: vec4f,
-    // x beatPhase (0..1 inside the current beat), y route, zw reserved
+    // x beatPhase (0..1 inside the current beat), y route,
+    // z finale (0 until the last eight bars, 1 at the finish), w whaleWake
+    // (0 asleep, one bar of song ticks to 1 at the wake)
     c: vec4f,
     // chorus awake levels, eased over two beats by the script:
     // x flock, y whale, z moths, w ringers
     d: vec4f,
+    // x road near half width (screen fraction), y rider screen x shift,
+    // z quality level, w projected lane offset for the hit ripple
+    e: vec4f,
+    // x riderSpan, y riderFoot, z riderYaw, w portraitMix (2 = cover shot)
+    f: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> env: Env;
-
-// Shared camera pitch, mirrored in mesh.wgsl: a -0.20 offset puts the
-// horizon line at screen height 0.40 in both the rays and the mesh clip.
-const PITCH: f32 = -0.20;
 
 struct Out {
     @builtin(position) pos: vec4f,
@@ -71,96 +77,286 @@ fn fbm3(p0: vec2f) -> f32 {
     return v;
 }
 
-fn smoothstep01(x: f32) -> f32 { return x * x * (3.0 - 2.0 * x); }
-
-// Road corridor in screen space: the 2D board's trapezoid must keep clear
-// sky underneath it. uv here is NDC-like (-1 top .. +1 bottom). Road half
-// widths are the board's own constants (worst case 4-lane) plus margin.
-fn corridorKeep(uv: vec2f) -> f32 {
-    let s = (uv.y + 1.0) * 0.5;
-    if (s <= 0.40) {
-        return 1.0;
-    }
-    var halfFrac = 0.118 + (0.448 - 0.118) * clamp((s - 0.40) / 0.40, 0.0, 1.0);
-    if (s > 0.80) {
-        halfFrac = 0.448 + (0.5286 - 0.448) * clamp((s - 0.80) / 0.20, 0.0, 1.0);
-    }
-    let halfU = halfFrac * 2.0 + 0.04;
-    return smoothstep(halfU - 0.06, halfU + 0.02, abs(uv.x));
+// Soft transitions between pigment loads. One value weight per stroke, not
+// per RGB channel.
+fn pigment(v: f32, steps: f32) -> f32 {
+    let x = clamp(v, 0.0, 1.0) * steps;
+    return (floor(x) + smoothstep(0.29, 0.71, fract(x))) / steps;
 }
 
-fn skyColor(rd: vec3f, sunDir: vec3f, dawn: f32) -> vec3f {
-    let h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
-    // The palette follows the route, carried in env.c.y. First Light is the
-    // plum-to-peach dawn; Tailwind a clear teal-to-gold morning; Stormbreak
-    // slate and indigo that only warms as the dawn value rises.
-    var nightTop = vec3f(0.125, 0.102, 0.239);
-    var nightHor = vec3f(0.357, 0.227, 0.431);
-    var dawnTop = vec3f(0.50, 0.33, 0.52);
-    var dawnHor = vec3f(1.02, 0.66, 0.46);
-    var sunTint = vec3f(1.0, 0.58, 0.24);
+// ---------------------------------------------------------------------
+// Sky: gradient, luminous bell-sun, brush clouds, stars, ridges.
+// p is screen space: x centred and aspect-scaled, y 0 top .. 0.4 horizon.
+// ---------------------------------------------------------------------
+fn paintSky(p: vec2f, light: vec2f, radius: f32, heat: f32, paper: vec3f, time: f32, travel: f32) -> vec3f {
+    // Per-route lagoon palette.
+    var indigo = vec3f(0.028, 0.068, 0.193);
+    var lake = vec3f(0.12, 0.315, 0.55);
     let route = env.c.y;
     if (route > 1.5 && route < 2.5) {
-        nightTop = vec3f(0.07, 0.14, 0.24);
-        nightHor = vec3f(0.16, 0.38, 0.44);
-        dawnTop = vec3f(0.45, 0.55, 0.62);
-        dawnHor = vec3f(1.05, 0.78, 0.42);
-        sunTint = vec3f(1.0, 0.72, 0.34);
-    } else if (route >= 2.5) {
-        nightTop = vec3f(0.09, 0.10, 0.16);
-        nightHor = vec3f(0.24, 0.22, 0.36);
-        dawnTop = vec3f(0.38, 0.32, 0.46);
-        dawnHor = vec3f(0.85, 0.52, 0.36);
-        sunTint = vec3f(0.98, 0.50, 0.22);
+        indigo = vec3f(0.02, 0.115, 0.18);
+        lake = vec3f(0.08, 0.52, 0.54);
+    } else if (route > 2.5 && route < 3.5) {
+        indigo = vec3f(0.06, 0.04, 0.17);
+        lake = vec3f(0.30, 0.28, 0.52);
+    } else if (route > 3.5 && route < 4.5) {
+        indigo = vec3f(0.014, 0.105, 0.22);
+        lake = vec3f(0.05, 0.42, 0.60);
+    } else if (route >= 4.5) {
+        indigo = vec3f(0.12, 0.06, 0.20);
+        lake = vec3f(0.65, 0.32, 0.41);
     }
-    var top = mix(nightTop, dawnTop, dawn);
-    var hor = mix(nightHor, dawnHor, dawn);
-    var c = mix(hor, top, pow(h, 0.72));
-    let sun = max(dot(rd, sunDir), 0.0);
-    c += sunTint * pow(sun, 40.0) * (0.22 + dawn * 0.34);
-    c += vec3f(0.55, 0.72, 1.0) * pow(sun, 3.0) * 0.08;
-    return c;
+
+    let altitude = clamp(p.y / 0.4, 0.0, 1.0);
+    var sky = mix(indigo + heat * vec3f(0.04, 0.12, 0.19),
+                  lake + heat * vec3f(0.07, 0.16, 0.16), pow(altitude, 1.5));
+    let d = p - light;
+    let r = length(d);
+    let horizon = smoothstep(0.22, 0.405, p.y);
+    sky = mix(sky, mix(vec3f(0.89, 0.46, 0.49), paper, heat), horizon * horizon * 0.92);
+    sky = mix(sky, paper, 0.62 * exp(-r * 7.0));
+    // Warm shafts fanning under the sun: noise over the fan angle, no lines.
+    let fan = d.x / (max(0.0, -d.y) + 0.07);
+    let shafts = noise(vec2f(fan * 6.0, time * 0.031));
+    sky += paper * (0.04 + 0.15 * heat) * shafts * exp(-r * 5.0) * smoothstep(0.01, 0.11, -d.y);
+
+    // Starfire: sparse seeded grid, tiny cores + halo + a few diamond
+    // spikes, fading under the cloud banks and into the horizon glow.
+    let q = p * 35.0;
+    let cell = floor(q);
+    let hs = hash(cell + vec2f(3.1, 9.7));
+    if (hs > 0.942) {
+        let f = fract(q) - vec2f(0.28 + 0.44 * hash(cell + 1.7), 0.5);
+        let core = exp(-dot(f, f) * 90.0);
+        let halo = exp(-dot(f, f) * 18.0) * 0.35;
+        let spike = exp(-(abs(f.x) * 60.0 + abs(f.y) * 8.0)) * step(0.994, hs);
+        let keep = (1.0 - smoothstep(0.16, 0.38, p.y)) * smoothstep(radius * 1.8, radius * 5.0, r);
+        sky += vec3f(1.0, 0.94, 0.78) * (core + halo + spike * 0.5) * (hs - 0.942) * 17.0 * keep;
+    }
+
+    // Two depths of directional gouache cloud banks: dark teal planes
+    // overhead, buttery scalloped undersides toward the sun. Bands are
+    // screen-height masked so the top of frame stays dark for the HUD.
+    for (var j = 0; j < 2; j++) {
+        if (env.e.z >= 2.0 && j == 1) { continue; }
+        let k = f32(j);
+        let drift = time * (0.010 + 0.006 * k) + travel * 0.0016 * (1.0 + k);
+        let pos = vec2f(p.x * (4.1 + k * 2.0) + drift + k * 13.7,
+                        p.y * (21.0 - k * 3.5) + k * 9.0);
+        let warp = fbm3(pos * 0.48);
+        let cloud = fbm(pos + vec2f(warp, fbm3(pos * 0.48 + vec2f(7.7, 1.3))) * 1.15);
+        // Pigment load: one value weight per stroke, streak dragged with the
+        // same advected position so the bands move with the bank.
+        let streak = noise(pos * vec2f(4.0, 8.0) + vec2f(0.0, warp * 1.7));
+        let band = smoothstep(0.13, 0.32, p.y + k * 0.026) *
+                   (1.0 - smoothstep(0.29, 0.404, p.y + k * 0.028));
+        let load = cloud + 0.085 * (streak - 0.5);
+        let body = smoothstep(0.493, 0.519, load) * band;
+        let dark = vec3f(0.045, 0.105, 0.20) + heat * vec3f(0.02, 0.04, 0.05);
+        let mid = vec3f(0.30, 0.42, 0.60) + heat * vec3f(0.10, 0.09, 0.02);
+        var cc = mix(dark, mid, pigment(smoothstep(0.45, 0.69, load), 3.0));
+        // Scalloped pale rim on the sun-facing underside of each mass.
+        let under = smoothstep(0.48, 0.51, load) * (1.0 - smoothstep(0.53, 0.574, load));
+        cc += paper * under * (0.28 + 0.40 * heat) * exp(-r * 2.2);
+        cc += paper * (pigment(streak, 3.0) - 0.5) * 0.135 * band;
+        sky = mix(sky, cc, body * 0.82);
+    }
+
+    // The bell-sun: a distinct round ivory disc low on the right with warm
+    // peach rays, fine orbital arcs and two drifting coral wisps.
+    sky += paper * (0.21 * exp(-r * 12.0) + 0.32 * exp(-abs(r - radius) * 60.0));
+    // Two fine orbital arcs, partial on the sun's left flank.
+    let arcA = exp(-abs(r - radius * 1.42) * 240.0) * smoothstep(0.05, 0.55, -d.x + 0.2 * d.y);
+    let arcB = exp(-abs(r - radius * 1.75) * 300.0) * smoothstep(0.15, 0.65, -d.x - 0.35 * d.y);
+    sky += paper * (arcA * 0.20 + arcB * 0.12) * (0.5 + 0.5 * heat);
+    // Coral wisps crossing low over the sun to anchor it in the scene.
+    let wisp1 = noise(vec2f(p.x * 9.0 + time * 0.02, p.y * 60.0));
+    let wispY = (p.y - light.y - 0.055 - 0.02 * sin(p.x * 7.0 + time * 0.05)) * 34.0;
+    sky += vec3f(1.0, 0.55, 0.42) * exp(-wispY * wispY) * wisp1 * 0.10;
+    // Ivory disc core — hot paper, not pink.
+    sky = mix(sky, vec3f(1.0, 0.965, 0.79), 1.0 - smoothstep(radius - 0.001, radius + 0.001, r));
+
+    // Three stepped ridges in front of the sun field: distant pale
+    // peach/blue, shadow blue, near-black teal flanks that stay thin at
+    // centre so the causeway mouth stays open.
+    for (var j = 0; j < 3; j++) {
+        let k = f32(j);
+        let nearSide = smoothstep(0.02, 0.31, abs(p.x));
+        let xx = p.x * (5.0 + k * 3.0) + k * 23.0 + travel * (0.00045 + 0.00042 * k);
+        let m = fbm3(vec2f(xx, k + 2.0)) + 0.07 * noise(vec2f(xx * 13.0, 1.0));
+        let top = 0.4 + 0.009 * k - (0.03 + 0.105 * nearSide) * m * (1.35 - 0.2 * k);
+        let rock = mix(vec3f(0.38, 0.43, 0.60), vec3f(0.025, 0.105, 0.19), k * 0.49);
+        let haze = exp(-abs(p.x - light.x) * 8.0) * (0.43 - 0.14 * k);
+        // Broad brush planes following the crest, with a pale cut rim.
+        let cut = smoothstep(0.34, 0.66, fract(xx * 1.9 + m * 1.45 + (p.y - top) * 18.0));
+        let plane = rock + vec3f(0.08, 0.09, 0.10) * cut * (1.0 - smoothstep(0.0, 0.048, p.y - top));
+        let rim = (1.0 - smoothstep(0.0, 0.004, p.y - top)) * cut;
+        sky = mix(sky, mix(plane, paper, haze + heat * 0.12 + rim * 0.21),
+                  smoothstep(top - 0.0007, top + 0.0009, p.y));
+    }
+    // A thin luminous haze at the waterline seats the citadel silhouette.
+    let hazeY = (p.y - 0.399) * 90.0;
+    sky += paper * exp(-hazeY * hazeY) * exp(-p.x * p.x * 22.0) * (0.10 + 0.14 * heat);
+    return sky;
 }
 
-fn cloudMass(uv: vec2f, cover: f32, soft: f32) -> f32 {
-    let n = fbm(uv);
-    return smoothstep(cover - soft, cover + soft, n);
-}
+// ---------------------------------------------------------------------
+// Ground: a wet music causeway to the horizon flanked by night-blooming
+// fields. Projective surface coords keep it stable in motion.
+// ---------------------------------------------------------------------
+fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel: f32) -> vec3f {
+    let y = max(0.0, st.y - 0.4);
+    let t = y / 0.6;
+    let halfW = mix(0.118, env.e.x, clamp(y / 0.4, 0.0, 1.0)) *
+                (1.0 + 0.18 * clamp((y - 0.4) / 0.2, 0.0, 1.0));
+    let lane = (st.x - 0.5) / halfW;
+    let bank = abs(lane);
+    let px = (st.x - 0.5) * env.b.z;
+    let z = 2.75 / (y + 0.085);
+    let wx = px * z;
+    let station = z + travel * 0.48;
+    let surface = vec2f(wx, station);
+    let scatter = noise(surface * vec2f(3.6, 2.3));
+    let brush = mix(0.5, noise(surface * vec2f(4.0, 14.0)), smoothstep(0.06, 0.38, t));
+    let sideWind = noise(vec2f(wx * 0.9, station * 2.0)) - 0.5;
 
-fn cloudPuff(col0: vec3f, rd: vec3f, center: vec3f, radius: f32, seed: f32, dawn: f32, tall: f32) -> vec3f {
-    if (center.z < 9.0) {
-        return col0;
+    // --- the causeway stone: translucent terraced blue/cyan with a light
+    // spine that follows the sun, broken glints and rare paving seams.
+    let shift = (brush - 0.5) * 0.044 * t + sideWind * 0.043;
+    let spine = light.x * (1.0 - 0.86 * t) + shift;
+    let dist = abs(px - spine);
+    let window = exp(-dist / (0.031 + 0.033 * t));
+    var water = mix(vec3f(0.16, 0.32, 0.46), vec3f(0.018, 0.077, 0.16), smoothstep(0.0, 0.60, t));
+    water += vec3f(0.09, 0.155, 0.17) * (scatter - 0.22) * 0.86;
+    water += vec3f(0.12, 0.22, 0.23) * heat * (1.0 - t * 0.68);
+    water += paper * window * (0.57 + 0.42 * brush) * (1.0 - t * 0.52);
+    water += paper * exp(-dist * 7.0) * 0.12;
+    let fleck = smoothstep(0.54, 0.75, brush + 0.22 * (scatter - 0.5));
+    water += vec3f(1.0, 0.89, 0.57) * fleck * (0.06 + 0.4 * window) * smoothstep(0.07, 0.40, t);
+    // Broken pigment accents anchored to the brush field, and deeper pools
+    // where the load thins — replacing the old machined seam/joint lines.
+    let strike = pigment(brush, 4.0);
+    let dab = smoothstep(0.39, 0.63, scatter * 0.61 + brush * 0.39);
+    let broken = (strike - 0.5) * smoothstep(0.055, 0.43, t);
+    water += mix(vec3f(0.075, 0.149, 0.19), paper * 0.42, window) * broken;
+    water = mix(water, water * vec3f(0.65, 0.78, 0.90), (0.88 - dab * 0.75) * smoothstep(0.055, 0.42, t) * (1.0 - window));
+    water += paper * 0.17 * smoothstep(0.68, 0.72, brush) * smoothstep(0.20, 0.72, scatter) * smoothstep(0.13, 0.36, t);
+    // Gold-lit side caps + a second soft inlay just inside the edge.
+    let cap = smoothstep(0.86, 0.99, bank) * (1.0 - smoothstep(0.99, 1.04, bank));
+    water += paper * cap * (0.30 + 0.25 * heat) * (0.4 + 0.6 * brush);
+    let inlay = (1.0 - smoothstep(0.012, 0.05, abs(bank - 0.72))) * smoothstep(0.08, 0.35, t);
+    water += vec3f(0.55, 0.85, 0.80) * inlay * 0.16;
+    // Rider contact shadow: a soft bed plus two tire spots that follow the
+    // hero camera (span/foot/yaw in env.f, rider x in env.e.y).
+    let span = max(0.005, env.f.x);
+    let track = vec2f(px - env.e.y, st.y - env.f.y) / span;
+    let wheelOff = vec2f(0.58 * sin(env.f.z), -0.58 * cos(env.f.z) * 0.112);
+    let foot = min(
+        length((track - wheelOff) * vec2f(3.0, 26.0)),
+        length((track + wheelOff) * vec2f(3.0, 26.0)));
+    let bed = length(vec2f(track.x * 1.45, (track.y + track.x * 0.14) * 7.0));
+    // The bright spine would eat the grade words mid-run: roll the far
+    // shimmer down so the board's feedback stays readable.
+    water *= 1.0 - smoothstep(0.32, 0.62, t) * 0.31;
+    // Hit ripple: warm ring under the lane of the last successful hit.
+    // env.a.z is intensity 0..1 (0.6 s), env.e.w the lane's projected offset.
+    let hitE = env.a.z;
+    if (hitE > 0.002) {
+        let rp = vec2f((px - env.e.w * env.b.z) * 10.0, (st.y - 0.80) * 14.0);
+        let rr = length(rp);
+        let ring = exp(-abs(rr - (1.0 - hitE) * 4.0) * 2.6);
+        water += vec3f(1.0, 0.80, 0.45) * ring * hitE * 0.30;
     }
-    let slope = rd.xy / max(rd.z, 0.06);
-    let proj = center.xy / center.z;
-    let angularRadius = radius / center.z;
-    var q = (slope - proj) / max(angularRadius, 0.0001);
-    q = q / vec2f(1.78, tall);
-    let rr = dot(q, q);
-    if (rr > 1.45) {
-        return col0;
+
+    // --- the night-blooming field beyond the banks.
+    let fieldMask = smoothstep(0.998, 1.07, bank + sideWind * 0.09);
+    if (fieldMask > 0.001) {
+        var field = mix(vec3f(0.016, 0.067, 0.111), vec3f(0.08, 0.40, 0.365),
+                        smoothstep(0.26, 0.80, scatter * 0.6 + noise(surface * 0.6) * 0.6));
+        // Distance folds into soft layered bands toward the horizon.
+        field = mix(mix(vec3f(0.05, 0.11, 0.17), vec3f(0.12, 0.30, 0.30), heat), field,
+                    smoothstep(0.03, 0.30, t));
+        // Broad organic swaths of gold between the petrol clumps, painted
+        // in soft pigment bands rather than sprinkled confetti.
+        let swath = fbm3(surface * vec2f(0.82, 0.48));
+        let stroke = pigment(swath * 0.72 + scatter * 0.28, 5.0);
+        field = mix(field, mix(vec3f(0.014, 0.074, 0.139), vec3f(0.046, 0.49, 0.425), stroke), 0.60);
+        field += mix(vec3f(0.0, 0.16, 0.11), vec3f(0.96, 0.59, 0.15),
+                     smoothstep(0.54, 0.70, stroke)) * (0.22 + 0.42 * heat) * (0.61 + 0.39 * scatter);
+        // Two or three jittered clump layers of reeds + fireflowers, near
+        // dense and overlapping, stable in motion, thinner far off.
+        // Scored strokes send a golden flower wave up the bank on the struck
+        // side: env.e.w carries the lane offset sign, env.a.z the envelope.
+        let side = select(-1.0, 1.0, env.e.w > 0.0);
+        let trail = abs(t - (0.75 - 0.57 * (1.0 - hitE)) - 0.08 * (bank - 1.0));
+        let resonance = (1.0 - smoothstep(0.015, 0.13, trail)) * hitE * step(0.0, lane * side);
+        var glow = 0.0;
+        for (var layer = 0; layer < 3; layer++) {
+            if (layer == 2 && env.e.z >= 2.0) { continue; }
+            let lf = f32(layer);
+            let lscale = 1.0 - lf * 0.24;
+            let tile = surface * vec2f(3.0 * lscale, 1.85 * lscale) + vec2f(14.3, 4.7) * lf;
+            let cell = floor(tile);
+            let seed = hash(cell + vec2f(lf * 31.7, lf * 11.3));
+            let b = fract(tile) - vec2f(0.36 + 0.28 * hash(cell + vec2f(13.0, 7.0)), 0.45);
+            let hh = 0.22 + 0.37 * seed;
+            // Reeds and flowers dissolve into the dense far patches.
+            let detail = smoothstep(0.12 + 0.04 * lf, 0.41, t);
+            let wiggle = 0.1 * sin(cell.x * 2.0 + cell.y + time * 1.6)
+                         + resonance * 0.38 * sin(time * 6.0 + b.y * 3.0);
+            let bend = wiggle * b.y * 2.0;
+            let reed = abs(b.x + bend + 0.22 * b.y);
+            let blade = (1.0 - smoothstep(0.014, 0.055 + max(0.0, -b.y) * 0.16, reed))
+                        * smoothstep(-0.46, -0.3, b.y)
+                        * (1.0 - smoothstep(hh - 0.30, hh - 0.22, b.y));
+            let flowerQ = (b - vec2f(-(0.22 + 2.0 * wiggle) * (hh - 0.27), hh - 0.27)) * vec2f(1.0, 0.88);
+            // A fatter five-lobed rosette — a brush mark, not a dot.
+            let petal = (1.0 - smoothstep(0.116, 0.17,
+                            length(flowerQ) + 0.031 * sin(atan2(flowerQ.y, flowerQ.x + 0.001) * 5.0)))
+                        * smoothstep(0.37, 0.59, seed) * detail
+                        * (1.0 - smoothstep(0.40, 0.50, abs(b.y)));
+            // A pair of tapered leaves curving up from the clump base to
+            // meet the flower head.
+            let v = clamp((b.y + 0.38) / 0.47, 0.0, 1.0);
+            let leaves = abs(abs(b.x + bend + 0.12 * b.y) - v * (0.10 + 0.20 * seed));
+            let leaf = 1.0 - smoothstep(0.012, 0.072, leaves + 0.07 * abs(v * 2.0 - 1.0));
+            let leafMask = leaf * (4.0 * v * (1.0 - v)) * detail;
+            field = mix(field, mix(vec3f(0.035, 0.17, 0.225), vec3f(0.23, 0.61, 0.46), seed), 0.79 * leafMask);
+            // Celadon blades deepening to petrol, pale tips; saffron→orange
+            // fireflowers at the crown.
+            let bladeCol = mix(vec3f(0.10, 0.34, 0.30), vec3f(0.35, 0.55, 0.42),
+                               seed * 0.8 + heat * 0.2);
+            field = mix(field, bladeCol * (0.5 + 0.5 * lf * 0.35), clamp(blade * (0.75 - lf * 0.15) * detail, 0.0, 1.0));
+            // Petal pigment varies by swath — amber to pale buttery cream;
+            // distant clumps dim into clustered patches, near ones stay warm.
+            let petalCol = mix(vec3f(1.0, 0.60, 0.16), vec3f(1.0, 0.88, 0.62),
+                               smoothstep(0.30, 0.68, swath) * 0.6 + 0.4 * hash(cell + vec2f(5.1, 2.9)));
+            field += petalCol * petal * (0.55 + 0.45 * heat) * (1.0 - lf * 0.18)
+                     * mix(0.25, 1.0, smoothstep(0.27, 0.58, swath));
+            // Dark honey centre and a warm rim pick on each rosette.
+            let centre = 1.0 - smoothstep(0.0, 0.05, length(flowerQ));
+            field = mix(field, vec3f(0.30, 0.14, 0.03), centre * petal * 0.8);
+            field += vec3f(1.0, 0.9, 0.6) * petal * centre * 0.35;
+            glow += petal * 0.4;
+        }
+        // Golden tips catching the light near the causeway edge, and the
+        // scored-stroke wave of gold rolling up the struck bank.
+        field += paper * glow * 0.18;
+        field += paper * resonance * (0.11 + glow * 0.86 + 0.23 * stroke);
+        // Stray drifting starfire motes just above the field.
+        let moteQ = surface * vec2f(1.1, 0.7) + vec2f(time * 0.05, -travel * 0.10);
+        let mcell = floor(moteQ);
+        if (hash(mcell + vec2f(4.4, 8.8)) > 0.985) {
+            let mf = fract(moteQ) - 0.5;
+            field += vec3f(1.0, 0.85, 0.5) * exp(-dot(mf, mf) * 60.0) * 0.5 * smoothstep(0.1, 0.4, t);
+        }
+        water = mix(water, field, fieldMask);
     }
-    let edge = smoothstep(1.18, 0.22, rr);
-    // Analytic cauliflower ripples: enough irregularity to avoid ellipse-
-    // sprite clouds, but dramatically cheaper than value-noise FBM per puff.
-    let ripple =
-        sin(q.x * 5.1 + seed * 3.7) * sin(q.y * 4.3 - seed * 2.1) * 0.28 +
-        sin((q.x + q.y) * 9.4 + seed * 5.9) * 0.13 +
-        sin(length(q) * 17.0 - seed * 4.2) * 0.09;
-    let n = 0.5 + ripple;
-    let cauliflower = smoothstep(0.18, 0.86, edge * (0.62 + n * 0.58));
-    let nearFade = smoothstep(10.0, 30.0, center.z);
-    let farFade = exp(-center.z * 0.0065);
-    let alpha = clamp(cauliflower * nearFade * farFade * 0.58, 0.0, 0.86);
-    let lit = clamp(0.60 - q.y * 0.28 + n * 0.22 + dawn * 0.24, 0.0, 1.0);
-    var shade = mix(vec3f(0.16, 0.20, 0.38), vec3f(0.84, 0.88, 1.0), lit);
-    shade = mix(shade, vec3f(1.08, 0.78, 0.56), dawn * (0.20 + lit * 0.30));
-    var col = mix(col0, shade, alpha);
-    // Warm silver lining: the sun catches the upper/right contour before the
-    // whole kingdom reaches dawn.
-    let rim = smoothstep(0.62, 1.02, rr) * smoothstep(1.20, 0.70, rr) * clamp(q.x * 0.45 - q.y * 0.55 + 0.45, 0.0, 1.0);
-    col += vec3f(1.0, 0.58, 0.28) * rim * alpha * (0.16 + dawn * 0.55);
-    return col;
+    // Horizon haze ties road and field into one band of air.
+    water = mix(water, mix(vec3f(0.23, 0.32, 0.49), paper, 0.34 + 0.34 * heat), 0.66 * exp(-y * 35.0));
+    water = mix(water, vec3f(0.022, 0.024, 0.082),
+                clamp(0.67 * exp(-bed * bed) + 0.8 * exp(-foot * foot), 0.0, 0.94));
+    return water;
 }
 
 fn ellipseMask(p: vec2f, c: vec2f, r: vec2f, rot: f32, soft: f32) -> f32 {
@@ -173,42 +369,105 @@ fn ellipseMask(p: vec2f, c: vec2f, r: vec2f, rot: f32, soft: f32) -> f32 {
 }
 
 fn skyWhale(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: f32) -> vec3f {
-    // A single distant migration silhouette. It is intentionally infrequent
-    // and slow: a creature you notice as a reward, not a repeating sprite.
-    let cycle = fract(time * 0.010 + travel * 0.00042 + 0.37);
-    let wx = mix(-1.32, 1.32, cycle);
-    let wy = -0.34 + sin(time * 0.19 + travel * 0.006) * 0.035;
-    let scale = 0.205 + sin(time * 0.07) * 0.007;
-    var p = (uv - vec2f(wx, wy)) * vec2f(aspect, 1.0) / scale;
-    // Body, tail flukes, dorsal fin and ventral fin are soft layered ellipses.
-    // At this distance the silhouette reads as creature life without needing
-    // a heavy skinned mesh or another draw call.
-    let body = ellipseMask(p, vec2f(0.0, 0.0), vec2f(1.00, 0.31), -0.035, 0.10);
-    let nose = ellipseMask(p, vec2f(0.74, -0.01), vec2f(0.34, 0.25), -0.02, 0.10);
-    let tailA = ellipseMask(p, vec2f(-0.91, 0.13), vec2f(0.36, 0.12), 0.56, 0.12);
-    let tailB = ellipseMask(p, vec2f(-0.91, -0.13), vec2f(0.36, 0.12), -0.56, 0.12);
-    let fin = ellipseMask(p, vec2f(0.10, -0.28), vec2f(0.28, 0.11), -0.52, 0.12);
-    let back = ellipseMask(p, vec2f(-0.12, 0.25), vec2f(0.20, 0.10), 0.20, 0.14);
-    var mask = max(max(body, nose), max(max(tailA, tailB), max(fin, back * 0.55)));
-    let edgeFade = smoothstep(0.0, 0.08, cycle) * (1.0 - smoothstep(0.92, 1.0, cycle));
-    // The whale is the bass musician: absent while it sleeps.
-    mask *= edgeFade * 0.72 * env.d.y;
-    if (mask <= 0.001) {
-        return col0;
+    // The whale now lives in frame instead of migrating through: it swims
+    // above the horizon, breaches once on its waking bar (whaleWake, on the
+    // song clock), and rides into the sunrise at the finale.
+    let wake = smoothstep(0.0, 1.0, env.c.w);
+    let finalRise = smoothstep(0.45, 0.98, env.c.z) * env.d.y;
+    let breach = sin(wake * 3.14159);
+    var wx = mix(-0.47 + 0.055 * sin(time * 0.20) + 0.22 * wake, 0.30, finalRise);
+    var wy = -0.452 - 0.070 * breach - 0.124 * wake - 0.040 * finalRise + 0.012 * sin(time * 1.4);
+    if (env.f.w > 1.5) {
+        // Dedicated cover: the whale hangs just left of centre above the
+        // citadel (uv y is -1 top .. +1 bottom).
+        wx = -0.345;
+        wy = -0.484;
     }
-    let belly = clamp(-p.y * 0.8 + 0.35, 0.0, 1.0);
-    var whaleCol = mix(vec3f(0.035, 0.075, 0.17), vec3f(0.30, 0.40, 0.62), belly * 0.48);
-    whaleCol = mix(whaleCol, vec3f(0.82, 0.52, 0.42), dawn * 0.18);
-    return mix(col0, whaleCol, clamp(mask, 0.0, 0.54));
+    wx = clamp(wx, -0.55, 0.55);
+    var scale = min(0.177, aspect * 0.38) * (0.74 + 0.22 * wake + 0.04 * breach);
+    scale *= 1.0 + 0.20 * breach + 0.24 * finalRise;
+    if (env.f.w > 1.5) {
+        // Cover whale spans about a third of the square frame.
+        scale = 0.272;
+    }
+    var p = (uv - vec2f(wx, wy)) * vec2f(aspect, 1.0) / scale;
+    // The whole body pitches through the breach (anticipation + follow-
+    // through on the one-bar wake) and the rear third swims on its own phase.
+    // Sky y increases downward, so the belly is at positive p.y.
+    let turn = -0.19 * sin(6.283185 * env.c.w) * breach;
+    let rear = 1.0 - smoothstep(-0.93, 0.12, p.x);
+    p.y -= turn * p.x + rear * (0.055 * sin(time * 1.6) - 0.22 * breach - 0.065);
+    // Body tapers to the tail stock; flukes fork from a shared pivot; the
+    // fin hangs ventral and the dorsal bump sits on the back.
+    let flick = sin(time * 1.6) * (0.25 + 0.45 * env.d.y);
+    let kick = 0.5 * breach;
+    let body = ellipseMask(vec2f(p.x, p.y * (1.0 + 1.95 * rear * rear)),
+        vec2f(0.06, 0.0), vec2f(0.98, 0.34), -0.035 - 0.10 * kick, 0.045);
+    let nose = ellipseMask(p, vec2f(0.65, -0.015), vec2f(0.415, 0.30), -0.02 - 0.10 * kick, 0.045);
+    let tailA = ellipseMask(p, vec2f(-1.015, 0.115), vec2f(0.245, 0.078), -0.55 + flick * 0.12 + kick * 0.4, 0.12);
+    let tailB = ellipseMask(p, vec2f(-1.015, -0.115), vec2f(0.245, 0.078), 0.55 - flick * 0.12 - kick * 0.4, 0.12);
+    let fin = ellipseMask(p, vec2f(0.07, 0.263), vec2f(0.28, 0.11), -0.52 - flick * 0.06, 0.12);
+    let back = ellipseMask(p, vec2f(-0.12, -0.263), vec2f(0.20, 0.10), 0.20, 0.14);
+    var mask = max(max(body, nose), max(max(tailA, tailB), max(fin, back * 0.55)));
+    // Sleeping reads as a dark navy silhouette against the luminous sky;
+    // awake is vivid. The sleep mask is stronger on Tideglass so the whale
+    // is never lost in the bright horizon.
+    mask *= 0.77 + 0.21 * max(env.d.y, wake);
+    // Choir in the sky: a faint golden staff streams from the fluke on the
+    // earned wake and the finale — applied before the body mask so the
+    // rails trail out past the whale's silhouette.
+    var sky = col0;
+    if (p.x < -0.92 && wake > 0.01) {
+        let l = -p.x - 0.92;
+        let f = (p.y - 0.14 * sin(l * 4.0 - time * 1.2) * smoothstep(0.0, 0.7, l) + 0.10 * l)
+                / (0.026 + 0.074 * smoothstep(0.0, 1.4, l));
+        let rail = 1.0 - smoothstep(0.04, 0.16, abs(fract(f + 0.5) - 0.5));
+        sky += vec3f(1.0, 0.67, 0.31) * rail * (1.0 - smoothstep(2.0, 2.3, abs(f)))
+               * smoothstep(0.0, 0.24, l) * exp(-0.55 * l) * wake * (0.28 + 0.32 * finalRise);
+    }
+    if (mask <= 0.001) {
+        return sky;
+    }
+    let belly = smoothstep(0.09, 0.155, p.y + p.x * 0.12 + 0.055 * p.x * p.x);
+    var whaleCol = mix(vec3f(0.065, 0.085, 0.225), vec3f(1.0, 0.745, 0.49), belly * 0.81);
+    whaleCol = mix(whaleCol, vec3f(0.16, 0.16, 0.34), fin * 0.9);
+    // Painted skin: throat pleats under the belly, sky freckles on the back,
+    // a dark tapered nose tip and a lit ridge along the upper curve.
+    let pleats = 0.5 + 0.5 * sin(55.0 * (p.y + 0.062 * p.x * p.x + 0.13 * p.x));
+    whaleCol *= 1.0 - 0.19 * belly * pleats;
+    let skin = p * vec2f(15.0, 18.0);
+    let fleck2 = 1.0 - smoothstep(0.052, 0.14, length(fract(skin) - vec2f(0.5)));
+    whaleCol += vec3f(0.44, 0.71, 0.83) * fleck2 * step(0.76, hash(floor(skin))) * (1.0 - belly) * 0.58;
+    whaleCol *= 1.0 - 0.35 * smoothstep(0.55, 0.95, p.x) * (1.0 - belly);
+    let ridge = smoothstep(-0.30, -0.16, p.y) * (1.0 - smoothstep(-0.16, -0.02, p.y)) * (1.0 - belly);
+    whaleCol += vec3f(0.30, 0.42, 0.62) * ridge * 0.35;
+    whaleCol += vec3f(1.0, 0.80, 0.50) * ridge * dawn * 0.25;
+    var col = mix(sky, whaleCol, clamp(mask, 0.0, 0.92));
+    // Warm gold rim along the top contour, strongest at the breach and in
+    // the finale light.
+    let rim = clamp(-p.y * 1.2 + 0.10, 0.0, 1.0) * mask;
+    col += vec3f(1.0, 0.62, 0.30) * rim * (0.06 + 0.30 * wake + 0.22 * finalRise * dawn);
+    // The eye opens through the wake (the mask's height grows with it).
+    let eye = ellipseMask(p, vec2f(0.65, -0.045),
+        vec2f(0.040, 0.008 + 0.04 * smoothstep(0.14, 0.48, env.c.w)), 0.0, 0.35);
+    col = mix(col, vec3f(1.0, 0.88, 0.62),
+        clamp(eye * (0.25 + 0.70 * smoothstep(0.14, 0.48, env.c.w)), 0.0, 0.95));
+    // Warm catch on the eyelid rim.
+    let lid = ellipseMask(p, vec2f(0.65, -0.075), vec2f(0.055, 0.012), -0.15, 0.30);
+    col += vec3f(1.0, 0.72, 0.40) * lid * mask * (0.25 + 0.35 * wake);
+    return col;
 }
 
 fn birdFlock(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: f32) -> vec3f {
     var col = col0;
-    // One loose flock, not uniform rain. Birds share a migration vector but
-    // carry small deterministic offsets and wingbeat phases.
-    let flock = fract(time * 0.018 + travel * 0.0016 + 0.18);
-    let baseX = mix(1.22, -1.22, flock);
-    let baseY = -0.36 + sin(time * 0.24) * 0.025;
+    // One loose flock, not uniform rain. Birds share a bounded arc in the
+    // upper right — in frame whenever the musician is awake — and carry
+    // small deterministic offsets and wingbeat phases.
+    let arc = time * 0.09;
+    // Birds ride the upper right while the percussionist wakes, then gather
+    // left of the whale's sunrise path through the finale (env.c.z).
+    let baseX = 0.65 + 0.08 * sin(arc) - 1.08 * smoothstep(0.1, 0.8, env.c.z);
+    let baseY = -0.56 - 0.04 * cos(arc * 0.7);
     for (var bi = 0; bi < 7; bi++) {
         let fi = f32(bi);
         let h1 = hash(vec2f(fi * 3.7, 12.1));
@@ -225,142 +484,67 @@ fn birdFlock(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: 
         let wingLine = abs(q.y - (abs(q.x) * (0.48 + flap)));
         let wingMask = (1.0 - smoothstep(0.10, 0.32, wingLine)) * (1.0 - smoothstep(0.72, 1.15, abs(q.x)));
         let bodyMask = 1.0 - smoothstep(0.08, 0.20, length(q / vec2f(1.8, 0.45)));
-        let alpha = clamp(wingMask * 0.72 + bodyMask * 0.42, 0.0, 0.82) * smoothstep(0.0, 0.08, flock) * (1.0 - smoothstep(0.92, 1.0, flock)) * env.d.x;
-        let birdCol = mix(vec3f(0.08, 0.13, 0.27), vec3f(0.48, 0.31, 0.28), dawn * 0.32);
-        col = mix(col, birdCol, alpha * 0.68);
+        let alpha = clamp(wingMask * 0.72 + bodyMask * 0.42, 0.0, 0.82) * env.d.x;
+        // Silhouette dark; it warms with the dawn and brightens into the finale.
+        var birdCol = mix(vec3f(0.08, 0.13, 0.27), vec3f(0.48, 0.31, 0.28), dawn * 0.32);
+        birdCol = mix(birdCol, vec3f(1.0, 0.66, 0.40), env.c.z * 0.45);
+        col = mix(col, birdCol, alpha * (0.68 + 0.20 * env.c.z));
     }
     return col;
 }
 
 @fragment
 fn fs_main(o: Out) -> @location(0) vec4f {
-    let res = env.b.xy;
     let aspect = env.b.z;
     let time = env.a.x;
     let travel = env.a.y;
-    let effort = clamp(env.a.z, 0.0, 1.0);
     let dawn = clamp(env.a.w, 0.0, 1.0);
     let beat = clamp(env.c.x, 0.0, 1.0);
 
-    let uv = o.uv * 2.0 - vec2f(1.0, 1.0);
-    // Centred camera: no chase orbit, no effort sway. PITCH puts the horizon
-    // at screen height 0.40; focalScale widens the lens in portrait.
-    let focal = 1.28 * env.b.w;
-    var rd = normalize(vec3f(uv.x * aspect, -uv.y + PITCH, focal));
-    let sunDir = normalize(vec3f(0.36, -0.03 + dawn * 0.45, 0.88));
-    // Straight road, centred camera.
-    let camX = 0.0;
+    // Screen space: st.y 0 at top, horizon at 0.40. p is the same frame
+    // centred and aspect-scaled for the scenery helpers.
+    let st = o.uv;
+    let p = vec2f((st.x - 0.5) * aspect, st.y);
+    let uv = st * 2.0 - vec2f(1.0, 1.0); // NDC for whale/flock/moths
 
-    var col = skyColor(rd, sunDir, dawn);
-    // The sun is a core + limb + corona that rises out of the horizon haze
-    // with dawn; below the horizon only its atmosphere shows. The corona
-    // breathes +-4% on the song's beat phase.
-    let ang = acos(clamp(dot(rd, sunDir), -1.0, 1.0));
-    let horizonMask = smoothstep(-0.01, 0.05, rd.y);
-    let disc = smoothstep(0.050, 0.040, ang);
-    let sunCore = exp(-ang * ang / (2.0 * 0.022 * 0.022));
-    let beatPulse = (1.0 - beat) * (1.0 - beat);
-    let sunGlow = exp(-ang / 0.11) * (1.0 + 0.04 * beatPulse);
-    col += horizonMask * (vec3f(1.0, 0.70, 0.36) * disc * (0.55 + dawn * 0.35)
-                        + vec3f(1.0, 0.90, 0.66) * sunCore * (0.45 + dawn * 0.30)
-                        + vec3f(1.0, 0.56, 0.26) * sunGlow * (0.10 + dawn * 0.30));
-
-    // Soft luminous absence beneath the road plane. Atmospheric spill only.
-    if (rd.y < -0.02) {
-        let glowT = (-1.30) / rd.y;
-        if (glowT > 0.0 && glowT < 150.0) {
-            let glowZ = rd.z * glowT + travel;
-            let glowDx = rd.x * glowT;
-            let spill = exp(-glowDx * glowDx * 0.35) * exp(-glowT * 0.018);
-            col += vec3f(0.12, 0.72, 0.58) * spill * (0.05 + effort * 0.10) * corridorKeep(uv);
-        }
+    let open = smoothstep(0.18, 0.98, env.c.z);
+    let heat = clamp(0.64 * dawn + 0.36 * open, 0.0, 1.0);
+    // The bell-sun hangs off-axis right so the left whale stays readable;
+    // on the cover it slides further out to clear the wordmark.
+    var light = vec2f(min(0.095, 0.235 * aspect), 0.362 - 0.026 * dawn - 0.139 * open);
+    if (env.f.w > 1.5) {
+        light = vec2f(0.295, 0.278);
     }
+    let radius = min(0.066, 0.129 * aspect) * (1.0 + 0.14 * open);
+    let paper = mix(vec3f(1.0, 0.70, 0.47), vec3f(1.0, 0.91, 0.58), heat);
 
-    // High stretched cirrus keeps the upper sky atmospheric instead of empty.
-    // It stays subordinate to the solid cumulus meshes near the road.
-    let cirrusN = fbm3(vec2f(uv.x * 1.35 + travel * 0.006, uv.y * 5.8 + time * 0.006));
-    let highMask = smoothstep(0.02, 0.42, uv.y) * (1.0 - smoothstep(0.74, 1.0, uv.y));
-    let cirrus = smoothstep(0.48, 0.78, cirrusN) * highMask;
-    let cirrusCol = mix(vec3f(0.34, 0.44, 0.68), vec3f(0.95, 0.67, 0.48), dawn * 0.55);
-    col = mix(col, cirrusCol, cirrus * 0.16);
-
-    // Layered analytic cloud kingdom. The solid instanced meshes carry the
-    // near/mid silhouettes; these inexpensive cauliflower puffs fill the deep
-    // parallax field. Stations recycle through a bounded corridor.
-    for (var ci = 0; ci < 10; ci++) {
-        let fi = f32(ci);
-        let span = 270.0;
-        let u = fract((fi * 41.0 - travel * 0.42) / span);
-        let cz = 82.0 + u * span;
-        let h1 = hash(vec2f(fi * 13.1, 7.7));
-        let h2 = hash(vec2f(fi * 5.3, 19.1));
-        let side = select(-1.0, 1.0, h1 > 0.5);
-        let lateral = side * (12.0 + h2 * 18.0) + (h1 - 0.5) * 5.0;
-        let wx = lateral - camX;
-        let wy = -0.8 + h1 * 4.2;
-        let radius = 5.0 + h2 * 7.0;
-        col = cloudPuff(col, rd, vec3f(wx, wy, cz), radius, fi * 1.73 + 2.0, dawn, 0.78 + h1 * 0.42);
+    var col = vec3f(0.0);
+    if (st.y < 0.404) {
+        col = paintSky(p, light, radius, heat, paper, time, travel);
+    }
+    if (st.y >= 0.398) {
+        let floorCol = causeway(st, light, heat, paper, time, travel);
+        col = mix(col, floorCol, smoothstep(0.398, 0.403, st.y));
     }
 
     col = skyWhale(col, uv, aspect, time, travel, dawn);
     col = birdFlock(col, uv, aspect, time, travel, dawn);
 
     // The moths musician: warm motes spiralling near the road edges down at
-    // the lantern ring, additive and restrained. Ring height is uv.y 0.6;
-    // the spiral radius breathes with the beat.
+    // the lantern ring, additive and restrained.
     if (env.d.z > 0.003) {
         for (var mi = 0; mi < 6; mi++) {
             let fm = f32(mi);
             let side = select(-1.0, 1.0, mi % 2 == 0);
             let ang = time * (0.9 + fm * 0.13) + fm * 2.1;
-            let edgeX = side * (0.34 + 0.05 * sin(fm * 3.3)) ;
+            let edgeX = side * (0.34 + 0.05 * sin(fm * 3.3));
             let mx = edgeX + cos(ang) * 0.030;
             let my = 0.62 + sin(ang) * 0.020 + fm * 0.012;
             let q = (uv - vec2f(mx, my)) * vec2f(aspect, 1.0);
-            let glow = exp(-dot(q, q) / (2.0 * 0.006 * 0.006));
-            col += vec3f(1.0, 0.72, 0.34) * glow * 0.16 * env.d.z * (0.7 + 0.3 * sin(env.c.x * 6.28318 + fm));
+            let glow2 = exp(-dot(q, q) / (2.0 * 0.006 * 0.006));
+            col += vec3f(1.0, 0.72, 0.34) * glow2 * 0.16 * env.d.z * (0.7 + 0.3 * sin(env.c.x * 6.28318 + fm));
         }
     }
 
-    // Low luminous mist sits above the horizon line; it is screen soft rather
-    // than perspective-streaked.
-    let mistBand = exp(-abs(uv.y + 0.58) * 3.4);
-    let mistN = fbm3(vec2f(uv.x * 2.4 + time * 0.025, uv.y * 3.0 - travel * 0.012));
-    col = mix(col, vec3f(0.55, 0.66, 0.88), mistBand * (0.10 + mistN * 0.14));
-
-    // Windborne seeds: procedural streaks in near-field camera space. They
-    // stay out of the road corridor so nothing bright sits under the notes.
-    let keep = corridorKeep(uv);
-    let sp = uv * vec2f(aspect, 1.0) + vec2f(0.0, 0.05);
-    for (var k = 0; k < 3; k++) {
-        let fk = f32(k);
-        let q = sp * (10.0 + fk * 5.0) + vec2f(travel * (0.22 + fk * 0.05), time * (0.5 + fk * 0.2));
-        let cell = floor(q);
-        let f = fract(q) - 0.5;
-        let h = hash(cell + vec2f(fk * 17.0, fk * 3.0));
-        if (h > 0.94) {
-            let streak = exp(-dot(f * vec2f(0.82, 18.0), f * vec2f(0.82, 18.0)) * 4.2);
-            let edgeWeight = 0.30 + smoothstep(0.12, 0.78, abs(uv.x)) * 0.70;
-            col += vec3f(1.0, 0.82, 0.48) * streak * (h - 0.94) * (0.30 + effort * 1.45) * edgeWeight * keep;
-        }
-    }
-
-    // Dawn cathedral bloom: a warm vertical core that opens only with dawn.
-    // It is masked out of the road corridor like every other sky feature.
-    let core = exp(-length((uv - vec2f(0.0, 0.18)) * vec2f(2.4, 1.25)) * 2.1);
-    col += vec3f(1.0, 0.43, 0.16) * core * dawn * 0.22 * keep;
-
-    // Gentle vignette and grain. The scene target is rgba8unorm, so a
-    // hue-preserving soft shoulder above a 0.80 knee keeps the sun a warm
-    // disc with a graded halo instead of a clipped white void.
-    let r2 = dot(uv * vec2f(0.82, 1.0), uv * vec2f(0.82, 1.0));
-    col *= 1.0 - r2 * 0.24;
-    let knee = 0.80;
-    let peak = max(col.r, max(col.g, col.b));
-    if (peak > knee) {
-        col *= (knee + (1.0 - knee) * (1.0 - exp(-(peak - knee) / (1.0 - knee)))) / peak;
-    }
-    let grain = hash(o.uv * res + vec2f(time * 37.0, time * 11.0)) - 0.5;
-    col += grain * 0.012;
     return vec4f(max(col, vec3f(0.0)), 1.0);
 }

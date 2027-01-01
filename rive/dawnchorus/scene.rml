@@ -1305,9 +1305,12 @@
         <ViewModelPropertyNumber name="ghostDelta" id="0:291"/>
         <ViewModelPropertyNumber name="unlocked4" id="0:294"/>
         <ViewModelPropertyNumber name="unlocked5" id="0:295"/>
+        <ViewModelPropertyNumber name="finale" id="0:310"/>
+        <ViewModelPropertyNumber name="whaleWake" id="0:311"/>
         <ViewModelPropertyNumber name="artTitleSY" id="0:279"/>
         <ViewModelPropertyNumber name="groove" id="0:240"/>
         <ViewModelPropertyString name="timing" id="0:242"/>
+        <ViewModelPropertyNumber name="practiceStep" id="0:950"/>
     <ViewModelPropertyNumber name="forceFallback" id="0:4101"/>
         <ViewModelPropertyString name="routesInfo" id="0:215"/>
 
@@ -1401,7 +1404,10 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:291" id="0:293"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:294" id="0:296"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:295" id="0:297"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:310" id="0:312"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:311" id="0:313"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:279" id="0:281"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:950" id="0:951"/>
         </ViewModelInstance>
     </ViewModel>
 
@@ -1422,6 +1428,24 @@
     <AudioAsset exportFlags="1" file="music/audio/r3_sky.mp3" name="r3_sky" id="0:824"/>
     <AudioAsset exportFlags="1" file="music/audio/r3_drums.mp3" name="r3_drums" id="0:826"/>
     <AudioAsset exportFlags="1" file="music/audio/r3_bass.mp3" name="r3_bass" id="0:827"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell62.mp3" name="bell62" id="0:960"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell64.mp3" name="bell64" id="0:961"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell65.mp3" name="bell65" id="0:962"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell67.mp3" name="bell67" id="0:963"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell69.mp3" name="bell69" id="0:964"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell70.mp3" name="bell70" id="0:965"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell71.mp3" name="bell71" id="0:966"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell72.mp3" name="bell72" id="0:967"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell74.mp3" name="bell74" id="0:968"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell76.mp3" name="bell76" id="0:969"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell77.mp3" name="bell77" id="0:970"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell79.mp3" name="bell79" id="0:971"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell81.mp3" name="bell81" id="0:972"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell82.mp3" name="bell82" id="0:973"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell83.mp3" name="bell83" id="0:974"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell84.mp3" name="bell84" id="0:975"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell86.mp3" name="bell86" id="0:976"/>
+    <AudioAsset exportFlags="1" file="music/audio/bell88.mp3" name="bell88" id="0:977"/>
     <FontAsset exportFlags="1" file="Inter.ttf" assetId="4100001" name="Inter" id="0:4100"/>
     <BlobAsset exportFlags="1" file="world/cloud-tower.cwm" name="cloud-tower" id="0:3011"/>
     <BlobAsset exportFlags="1" file="world/cloud-sea.cwm" name="cloud-sea" id="0:3012"/>

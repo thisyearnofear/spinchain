@@ -9,7 +9,7 @@ realm:
   titleId: "dawn-chorus-yjpg99"
   title: "SpinChain - Dawn Chorus"
   category: game
-  description: "Ride the cloud road before sunrise. Every stroke you land plays the lead of the song, and each clean phrase wakes another musician in the sky."
+  description: "The sun has forgotten how to rise. Tap the glass harps as notes reach the rings. Play the melody, weave it into your scarf and wake the sky whale across five rides."
   controls: [keyboard, gamepad, touch]
   cover: art/cover/cover.png
 exclude:

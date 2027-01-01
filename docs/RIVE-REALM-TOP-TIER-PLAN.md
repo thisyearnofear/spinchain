@@ -8,9 +8,107 @@ Owner-facing plan for the last week of the Rive Realm Challenge. Written
 `docs/handoffs/lead-to-owner-editor-sprint-2.md` (owner brief #2),
 `docs/RIVE-REALM.md` (the living doc).
 
-**Deadline:** 1 Jan 2027, 11:59pm PT (7 days). **Prizes:** $5k / $3k / $2k.
+**Deadline:** 1 Jan 2027, 11:59pm PT (~25 h left as of 2027-01-01 06:45 UTC). **Prizes:** $5k / $3k / $2k.
 **Judges:** Mike Sunday (Storytelling, Rive), Chane Hollander (TPM, Netflix),
 Ross Plaskow (Creative Technologist, Rive).
+
+---
+
+## Rive Showcase Plan (current — 2027-01-01, ~25 h remaining)
+
+**Decision (2027-01-01):** Do **not** submit the current Sunweaver build as-is
+to Contra — it falls short of the visual bar (compare `art/cover/cover.png` to
+`docs/dawn-chorus/visual-development/directions.jpg`). Use the remaining window
+to rebuild around what **the latest Rive actually excels at**, with a **strict
+go/no-go quality gate** before posting to Contra or social (`@rive_app`).
+
+**Why Rive can hit the bar (verified against late-2026 Rive docs & releases):**
+The visual craft ceiling is **not** blocked by Rive — the gap is Dawn Chorus's
+current architecture (a fullscreen procedural shader in `cloudway.wgsl`, a raw
+2.9 MB Meshy rider mesh, and uninstanced baked foliage blobs in
+`rive/garden-prototype/`). The latest Rive stack gives us:
+
+| Capability | How we use it | What it replaces |
+|---|---|---|
+| **Production GPU Canvas (`rive/gpu`)** | Single WGSL pipeline compiled to Metal / Vulkan / D3D / WebGPU / WebGL2 (+25 KB runtime) | Current flat fullscreen-shader-only look |
+| **True GPU instancing** (`VertexStepMode.instance` + `drawIndexed(count, instanceCount)`) | Small reusable meshes × per-instance transform/color buffers (**tens of KB**) | Naive baked foliage blobs (`garden-leaves` 9.9 MB + `garden-flowers` 6.7 MB = **21.4 MB with zero audio**) |
+| **Compact `.glb` + `rive/jobs` / `rive/shared`** | Blender-sculpted, rigged rider, bike & whale skinned on worker threads straight into `GPUBuffer` (*The Last Light* pattern) | Raw 2.9 MB Meshy rider + capsule shader whale |
+| **SIMD `Mat4` + reverse-Z + compressed textures + threaded decode** | Smooth camera sweeps, deeper z-precision, smaller payloads, `context.decodeFile(..., Isolation.threaded)` | Heavy ad-hoc CPU projection & bloated blobs |
+| **Rive-native hybrid 2D+3D** | **2D Rive artboards as live 3D textures**, native Editor vector wordmark/cards/medals, **authored State Machine transitions** | Empty 60 s `Live` dummy animation & script-only UI boxes |
+| **Optional host networking (post-challenge)** | `RuntimeLoader.setScriptFetch()` (opt-in on `@rive-app/react-webgl2` 4.44.0+ / CLI) + `FileAssetLoader` for self-hosted builds | Realm sandbox limit (no built-in persistence, multiplayer, or voice) |
+
+> **Realm vs. *Eternal Summer* scope boundary:** For a persistent, voice-enabled
+> living village (*Eternal Summer* style), **self-host** the `.riv` inside
+> SpinChain (or pair with a backend) using `setScriptFetch` + `FileAssetLoader`.
+> Rive Realm starts from authored state with `fetch()` off by default — keep
+> the challenge entry self-contained and focused on **rendering craft, motion,
+> and playable depth**.
+
+### Multi-environment direction (not Garden-only)
+
+Per [`docs/WORLD-SYSTEM.md`](WORLD-SYSTEM.md), SpinChain already defines three
+complete worlds — **Cloud Kingdom** (`cloud`, default), **Tron / Neon City**
+(`tron` — `neon`, `alpine`, `mars`, `anime`, `rainbow`, `daybreak`, `sunset`),
+and **Greenwood** (`woodland`). **Garden** (`docs/dawn-chorus/visual-development/`)
+is a **candidate fourth environment**, not a replacement.
+
+**Core Rive showcase hook:** *one* compact instanced 3D renderer + rig swapping
+**biome prop kits, palettes, fog, and lighting** seamlessly as you ride —
+proving real-time multi-world craft inside a single lightweight `.riv`:
+
+| Environment | Source | Instanced prop kit (tiny meshes, KBs) | Signature light / mood |
+|---|---|---|---|
+| **Cloud Kingdom** | `WORLD-SYSTEM.md` (`cloud`) | Cloud arches, bell towers, floating rings, lantern motes | Soft dawn apricot / periwinkle sky, warm halo |
+| **Neon / Tron City** | `WORLD-SYSTEM.md` (`tron` / `neon`) | Lit towers, ribbon gates, reflections, road pylons | High-contrast night indigo + cyan/amber rim |
+| **Greenwood** | `WORLD-SYSTEM.md` (`woodland`) | Canopy arches, trunks, fern cards, sun shafts | Dappled teal-emerald canopy, golden rays |
+| **Garden** *(candidate 4th)* | `docs/dawn-chorus/visual-development/` | Arched bridge piers, reed clusters, poppy/flower cards, hanging wisteria | Warm golden-hour pond reflections, layered foreground parallax |
+
+*Constraint:* pick **1–2 hero environments** (e.g., **Cloud Kingdom → Neon** or
+**Cloud Kingdom → Garden**) to take to showcase quality in the remaining ~25 h,
+rather than shipping four half-finished biomes.
+
+### Time-boxed execution plan (~25 h to Jan 1, 11:59pm PT)
+
+Ordered by **rubric points per hour** (Human Touch 10 · Concept 10 · Depth 10 ·
+Motion 5 · Execution/Polish 5):
+
+| Window (PT) | Track | Deliverable | Gate |
+|---|---|---|---|
+| **Now (0–2 h)** | CLI & Architecture | Confirm latest `rive` CLI (> 1.16.0 if safe; keep `exportFlags="1"` on all script-referenced assets). Commit live Sunweaver state cleanly (excluding the 3 deleted `public/circuits/effort_threshold/` files). Pick the **1–2 showcase biomes** to polish. | `rive . --verify` 0 errors; `node --test tools/*.test.mjs` 21/21; clean git checkpoint |
+| **2–9 h** | **3D Asset + Instancing Slice** | Replace capsule shader whale & clunky rider presentation with sculpted/clean low-poly silhouettes (Blender `.glb` or compact procedural rig skinned via `rive/jobs` if available on CLI version). Convert scenery/foliage/neon props to **GPU instancing** (`VertexStepMode.instance`) — **no multi-MB baked foliage blobs**. Add strong framing depth (foreground parallax + curved vanishing cue + cohesive horizon lighting). | `.riv` size stays well under **15 MB** (ideally ≤ 10–12 MB with audio); 60 fps check; visually side-by-side improved vs `art/cover/cover.png` |
+| **9–14 h** | **Rive Signature Pass (Motion + Editor)** | Replace the empty 60 s `Live` dummy state machine with **authored State Machine transitions** (title reveal, biome shift, hit/wake/sprint states). Add at least one unmistakable **"only Rive can do this"** showcase moment (e.g., a **live 2D Rive artboard mapped as a 3D texture** on a floating sign/arch/score card, or crisp hand-keyed whale/musician states in the Editor). Update `PROVENANCE.md` truthfully as each piece lands. | Real Editor-authored motion visible in the first 10 s; `PROVENANCE.md` exact |
+| **14–18 h** | **Biome Transition + Polish** | Wire live **biome/world switch** across routes (e.g., Cloud → Neon or Cloud → Garden) driven by the same instanced renderer + beat/groove. Tune cover framing (`cover.png`), lighting contrast, and glass-harp legibility. Decide `gamepad` (verify or drop from `rive.yaml`). Confirm ElevenLabs terms & add missing `r2`/`r3` entries to `music/GENERATIONS.md`. | `--publish=realm --check` passes; `autopilot=4` green on shipped routes |
+| **18–21 h** | **Go / No-Go Gate + Real-Device Capture** | Publish **one** updated signed build (Free cap reset at 00:00 UTC Dec 31). Test on **iOS Safari + Android Chrome** with sound on (`docs/handoffs/lead-to-owner-device-pass.md`). **Record a 30–60 s real-device video with audio.** Honest check: *does this show what Rive can do and clear your bar?* If **no**, hold the Contra post. | Real-device video + checklist filled; explicit owner "go" |
+| **21–24 h** | **Submit (if GO)** | Refresh `docs/handoffs/lead-to-owner-submission-review.md` (fix stale Dec 25 refs, match actual Sunweaver/showcase build & strict handwork note). Post **Contra submission** + **social post tagging `@rive_app`** with Realm link + 30–60 s video. | Submitted ≥ 1 h before Jan 1, 11:59pm PT |
+
+**Pre-submission hygiene checklist (must resolve before posting):**
+- [ ] Real-device walkthrough video (30–60 s, with audio) — `build/morning/v2/film/dawn-chorus-review.mp4` is stale and `rive/dawnchorus/build/` is absent locally.
+- [ ] `music/GENERATIONS.md` updated for `r2` and `r3` (8 shipped stems currently missing entries) + ElevenLabs commercial-use terms confirmed.
+- [ ] `gamepad` either hardware-tested or dropped from `rive.yaml` (`--controls=keyboard,touch`).
+- [ ] Unrelated deleted ZK files (`public/circuits/effort_threshold/target/...`) excluded from any commit.
+- [ ] No overclaiming in `PROVENANCE.md` or Contra copy — explicitly distinguish hand-made Editor art/motion from agent/scripted 3D/shaders.
+
+---
+
+## Historical: Art production sprint (Dec 26)
+
+**The road is the score.** The rider plays the lead and brings the morning back. Freeze new modes and charts. The Dec 25 plan below is history, not today's release instructions or a forecast. Live: [Sunweaver](https://rive.app/realm/posts/dawn-chorus-yjpg99) published 2026-12-26 02:40 UTC (21,451,613 signed bytes). Release updated the existing title, description and cover. Next: phone QA, then owner review of the Contra entry and film. Preview with `rive .` from `rive/dawnchorus`. Generated evidence under `build/` is local, not checked in.
+
+Study [Burrow](https://github.com/akella/codevember-2026/tree/main/27-burrow) for depth, cloth and ground contact; [Portal](https://github.com/akella/codevember-2026/tree/main/29-portal) for grouped colour, directional strokes and reflected light. No imported artwork or code. Judge identical moments beside `build/light-study/v2/{title,left,hit,f0930,f2459}.png` and `first-light.mp4`, not the older Ember cover. The 12 s film uses scripted input, not a device performance.
+
+Review evidence: `rive/dawnchorus/build/reedglass/` (local captures: play/ls/vt probes, walkthrough stills, `first-light.mp4`, pairs vs `build/light-study/v2/`); `rive/dawnchorus/build/sunweaver/rc/` (release-candidate captures: play/vt/ls/cover probes, tiny 568×320 and tablet 640×480 titles, zero/resume/nohit probes, five-route autopilot dumps 153/187/205/212/221 hits, walkthrough stills, `dawn-chorus-review.mp4` 90 s and `sunweaver.mp4` cut). All captures are scripted `rive . --commands` runs — Rive software EGL rendering with processor audio, not a human or device performance. Title CTA taps at 390x844: Wake 195,703, routes 195,757; 844x390: Wake 422,216.
+
+| Pass | Evidence needed |
+|---|---|
+| Now: painted materials | Wind follows clouds, broken horizontal reflections follow water, reed strokes move with their bank. No crawling static noise. Keep the whale, cyclist, notes, timing rings and text sharp. Use the existing world pass, no extra full-screen buffers. Reduce scenery first under load. |
+| Now: glass and brass instruments | A waiting instrument invites a tap; press depresses it, only a scored stroke or valid practice stroke excites its strings. Keep touch zones and keyboard/gamepad labels; check holds, wrong side and four simultaneous pad positions. |
+| Done in Sunweaver: rider and bicycle | The scripted hero/chase rider, bicycle, face and pennant shipped 2026-12-26 — the first pass is scripted, not an owner-keyed whale. Future update: integrate one owner-keyed whale in place of the scripted animal, never both. |
+| Next: living banks | Build overlapping foliage with foreground parallax; a hit sends a local wake into it. Check calm, sprint and wrap points for popping. |
+| Done in Sunweaver: camera and finale | Hero/chase camera sweep, flower banks, choir staff and cover whale staging shipped 2026-12-26. Future update: phrase-driven scenery moves, never shaking the playable board. |
+
+Palette: navy ink and cream highlights; First Light blue/apricot, Tailwind teal/gold, Stormbreak slate/ember, Highwater deep cyan, First Sun copper. Blue/mint/gold/coral always identify playable lanes, not rewards in the scenery.
+
+For each review: `rive . --verify`, `rive inspect . --summary`, `node --test tools/*.test.mjs`; seed 1 with `--render-audio` for timed input. Review title, waiting and wrong tap, first hit, idle, four lanes, whale and finale in motion. No-input must not play the lead or award a sunrise. Before release: all five routes on the correct clocks, phone timing/audio and sustained frame pacing on iOS and Android, matching cover and fresh footage, accurate provenance, Realm validation, new explicit publish approval. Publishing, spending and posting are separate decisions.
 
 ---
 
@@ -25,9 +123,21 @@ Ross Plaskow (Creative Technologist, Rive).
 | C3 encore | **done (loop variant)** | results row is again \| encore \| levels; encore restarts the same chart keeping score + streak and shows `ENCORE ×N` on the HUD (tempo stays fixed — the audio clock and fallback mix are BPM-bound, so no ×1.06 speed-up). Headless: after one encore score 124,300, streak 160, `encoreLoop` 1 |
 | C4 ghost of best run | **done (pace ghost)** | best run's score curve sampled at 32 progress steps per route×level (session-only); HUD shows `BEST <score>` and a live `±delta` under the progress line. Headless: second ride after a 121,500 run shows ghostBest 121500, delta -138 → +200 |
 | C5 routes 4–5 | **done (synth mixes)** | `render-mix` key-aware (G minor / C major) + missing-stem fallback; r4/r5 composed, mixes rendered (96k mono, no ElevenLabs spend), `songs.bin` now 5 songs / 15 charts / 90 dailies; `mix4`/`mix5` assets; routes 1–5 with unlock chain, second row of two script cards, haze palettes for 4 (sea-teal) and 5 (gold). Headless: r4 212/212 holds 11, r5 221/221 holds 13. Stems for r4/r5 are not generated (single fallback mix; musicians wake visually). |
-| Owner: sprint #2 (musicians), Cadet, device pass, voiceover | waiting on owner | `docs/handoffs/lead-to-owner-editor-sprint-2.md` |
-| Publish the Dec 25 source (21,443,932 bytes) | pending | live title still serves the 25,129,772 build; Free cap may be spent until Dec 31 16:00 PT → Cadet first |
-| Walkthrough video re-capture | pending | the 97 s capture predates routes 4–5 and the routes-screen layout change |
+| Owner: sprint #2 (one hand-keyed whale to replace the scripted silhouette), Cadet, device pass, voiceover | waiting on owner | `docs/handoffs/lead-to-owner-editor-sprint-2.md` |
+| Publish the source | **live 2026-12-25 19:50 UTC** | one update publish landed — file (21,482,237 bytes), description and cover on the existing title; "Your update is live!"; `--list-published=realm`: live. Logs `build/ember/realm-release-{preflight,publish,status}.log` |
+| Walkthrough video re-capture | **done** | 90 s review film `build/morning/v2/film/dawn-chorus-review.mp4` (390×844 @30fps, single-pass `--commands --render-audio`, autopilot=4, real audio clock); recipe + `--check` asserts in `tools/walkthrough.mjs` |
+
+**Update after §0 was written — the "wake the sky" + Ember passes (landed in
+the Dec 25 19:50 UTC publish):** title CTA + `wakeSky`, earned payoff via new VM props (`finale`
+ramps the staged sunrise over the last eight bars, `whaleWake` breaches the
+scripted whale over one bar on `awake1`), count-in clicks restored
+(`EngineKnobs.introFrames`), "YOU WOKE THE MORNING" results, landscape/label/
+cover fixes, new cover `art/cover/cover.png`, and the `GPUBuffer.update`
+argument-order fix that finally makes the 3D world draw in captures. The
+scripted whale/flock/citadels already animate with play, so sprint #2's whale
+is now a human-touch upgrade to a working payoff rather than drawing the first
+musician from nothing. Details in `RIVE-REALM.md` top status and
+`docs/handoffs/lead-to-owner-submission-review.md`.
 
 Gates after each: `rive . --verify` 0 errors, `node --test tools/*.test.mjs`
 21/21, `autopilot=4` unchanged on r1–r3, `--publish=realm --check` passes at
@@ -101,12 +211,14 @@ unchanged (153/153, 122/122, 100/100, `chords 4/4`), captures in `build/`.
 
 ### A. Human touch — owner (editor), 2 × 90 min — **biggest lever**
 
-Brief: `docs/handoffs/lead-to-owner-editor-sprint-2.md`.
+Brief: `docs/handoffs/lead-to-owner-editor-sprint-2.md` — **narrowed after the
+wake-the-sky pass to one hand-keyed `Whale`** (the scripted shader whale is
+already in the world; the editor whale replaces it). A2/A3 remain stretch.
 
 | Item | What | Effort |
 |---|---|---|
-| A1 `Whale` (bass) | 384×384 transparent, asleep + playing states | 45 min |
-| A2 `Flock` (perc) | 384×384, roosting + wings-up | 45 min |
+| A1 `Whale` (bass) | 384×384 transparent, asleep + playing states — replaces the scripted shader silhouette, driven by `awake1`/`whaleWake`/`finale` | 45 min |
+| A2 `Flock` (perc) | 384×384, roosting + wings-up, driven by `awake0` | 45 min |
 | A3 `Ringers` (melody) + `Moths` (chords) | 384×384, asleep + playing | 60–90 min |
 | A4 *stretch* hand-keyed title reveal | wordmark/sun/flourish draw-on ~2–3 s on the main artboard | 60 min |
 | A5 *stretch* hand-drawn rider | 512×512, ride/sprint/celebrate; replaces the 2.9 MB Meshy mesh | 90 min |
@@ -115,8 +227,11 @@ Lands via the Lead: merge groups into `scene.rml` (Art id range, same binding
 pattern as `ArtTitle`/`ArtCards`/`ArtMedals`), draw into the sky in
 `world/sky3d.as` driven by `awake0..awake5` + `beatPhase`.
 
-Why first: the game *promises* "each clean phrase wakes another musician in the
-sky" and today no musician is drawn anywhere (HUD dots + a warming road edge).
+Why first (as written Dec 25): the game *promised* "each clean phrase wakes
+another musician in the sky" and no musician was drawn anywhere. Post-pass the
+musicians **are** present as scripted shader work — the whale sleeps, breaches
+on `whaleWake` and rides the `finale` sunrise — so the remaining gap is
+hand-drawn, hand-keyed craft, not a missing musician.
 
 ### B. Interactive motion design — agent + owner
 

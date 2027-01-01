@@ -4,10 +4,12 @@
 // music/): renders the lead stem music/audio/<lead file>.mp3 — a soft
 // wood-block click on each count-in beat (the last two a fifth higher) then
 // the lead from the score as a plucked bell — and the fallback mix
-// music/mix/<id>.mp3 = lead + all stems at the engine's awake gains.
+// music/mix/<id>.mp3 = count-in clicks + backing stems, no lead: the player
+// sounds the melody through pitched bell one-shots (music/audio/bell*.mp3)
+// or the processor synth.
 //
-// Songs without stems keep the legacy all-synthesised fallback mix.
-// Pure synthesis for the lead, ffmpeg/LAME for decode and encode.
+// Songs without stems keep the legacy all-synthesised backing mix (also
+// leadless). Pure synthesis for the lead, ffmpeg/LAME for decode and encode.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +23,9 @@ const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
 const SKY_GAIN = 0.9;
 const LEAD_GAIN = 1.0;
 const MUSICIAN_GAIN = 1.0;
-const MIX_PEAK = 0.891; // -1 dBFS headroom so the fallback sum never clips
+// The mix carries no lead (it is played live now): the music bed sits lower
+// so a player-struck bell has headroom over it.
+const MIX_PEAK = 0.7;
 
 const args = process.argv.slice(2);
 const songPath = args[0]
@@ -137,8 +141,9 @@ const VOICES = {
 };
 
 // Renders the lead stem PCM (count-in clicks + lead notes) into a mono float
-// buffer of `totalSeconds`. Returns the buffer.
-function renderLead(totalSeconds) {
+// buffer of `totalSeconds`. includeNotes=false returns just the count-in
+// clicks — the fallback mix ships leadless so the player sounds the melody.
+function renderLead(totalSeconds, includeNotes = true) {
   const addVoice = VOICES[song.id] ?? addBell;
   const frames = Math.ceil(totalSeconds * SAMPLE_RATE);
   const mix = new Float32Array(frames);
@@ -146,15 +151,34 @@ function renderLead(totalSeconds) {
     const fifth = b >= countInBeats - 2;
     addWoodblock(mix, b * beat, b % song.beatsPerBar === 0 ? 0.38 : 0.28, fifth);
   }
-  for (const note of song.lead) {
-    const start = countIn + tickSeconds(note.t);
-    addVoice(mix, start, tickSeconds(note.len), note.pitch, note.accent ? 0.42 : 0.36, note.accent);
+  if (includeNotes) {
+    for (const note of song.lead) {
+      const start = countIn + tickSeconds(note.t);
+      addVoice(mix, start, tickSeconds(note.len), note.pitch, note.accent ? 0.42 : 0.36, note.accent);
+    }
   }
   let peak = 0;
   for (const s of mix) peak = Math.max(peak, Math.abs(s));
   const g = peak > 0 ? 0.8 / peak : 1;
   for (let i = 0; i < frames; i++) mix[i] *= g;
   return mix;
+}
+
+// Pitched bell one-shots (music/audio/bell<pitch>.mp3): the runtime plays
+// these for every stroke on the fallback and click paths, and for the two
+// practice taps, so the melody is always the player's. Union of the score's
+// lead pitches. Not run for the test fixture.
+function renderBells() {
+  if (songPath.includes("fixtures")) return;
+  const dir = path.join(ROOT, "music/audio");
+  fs.mkdirSync(dir, { recursive: true });
+  for (const pitch of new Set(song.lead.map((n) => n.pitch))) {
+    const pcm = new Float32Array(Math.ceil(0.45 * SAMPLE_RATE));
+    addBell(pcm, 0, 0.32, pitch, 0.36, false);
+    const wav = path.join(outDir, `bell${pitch}.wav`);
+    writeWav(wav, 1, pcm);
+    encodeMp3(wav, path.join(dir, `bell${pitch}.mp3`), "96k", 1);
+  }
 }
 
 function writeWav(wavPath, channels, ...buffers) {
@@ -239,15 +263,17 @@ function renderStemmed() {
   fs.mkdirSync(path.dirname(leadMp3), { recursive: true });
   encodeMp3(leadWav, leadMp3, "96k", 1);
 
-  // Fallback mix: lead*1.0 + sky*0.9 + musician stems*1.0, peak-capped at -1 dBFS.
+  // Fallback mix: count-in clicks + sky*0.9 + musician stems*1.0 — no lead,
+  // the player plays it. Peak-capped to leave the bells headroom.
   const frames = Math.ceil(totalSeconds * SAMPLE_RATE);
   const mix = new Float32Array(frames * 2);
   const gains = stems.map((stem, i) =>
     i === 1 ? LEAD_GAIN : i === 0 ? SKY_GAIN : MUSICIAN_GAIN,
   );
+  const leadless = renderLead(totalSeconds, false);
   for (const [i, file] of files.entries()) {
     const pcm = i === 1
-      ? monoToStereo(lead)
+      ? monoToStereo(leadless)
       : decodeStem(file);
     const gain = gains[i];
     const n = Math.min(frames * 2, pcm.length);
@@ -261,14 +287,14 @@ function renderStemmed() {
   const mixWav = path.join(outDir, `${song.id}.wav`);
   writeWavInterleaved(mixWav, mix);
   const mixMp3 = path.join(mixDir, `${song.id}.mp3`);
-  encodeMp3(mixWav, mixMp3, "128k", 2);
+  encodeMp3(mixWav, mixMp3, "96k", 1);
 
   const stats = execFileSync("bash", ["-c",
     `ffmpeg -v info -i "${mixMp3}" -af ebur128=peak=true -f null - 2>&1 | tail -14`,
   ], { encoding: "utf8" });
 
   console.log(`${song.id}: lead ${totalSeconds.toFixed(2)}s mono 96k -> ${path.relative(ROOT, leadMp3)}`);
-  console.log(`${song.id}: mix ${totalSeconds.toFixed(2)}s stereo 128k -> ${path.relative(ROOT, mixMp3)}`);
+  console.log(`${song.id}: mix ${totalSeconds.toFixed(2)}s mono 96k -> ${path.relative(ROOT, mixMp3)}`);
   console.log(`mix peak ${(20 * Math.log10(Math.max(peak * headroom, 1e-9))).toFixed(2)} dBFS (headroom gain ${headroom.toFixed(3)})`);
   console.log(stats.trim());
 }
@@ -451,37 +477,8 @@ function renderLegacy() {
     }
   }
 
-  const lead = new Float32Array(frames);
-  for (const note of song.lead) {
-    const start = countIn + tickSeconds(note.t);
-    addToneInto(lead, start, tickSeconds(note.len), note.pitch, note.accent ? 0.19 : 0.15, note.accent);
-  }
-  function addToneInto(target, start, dur, pitch, gain, accent) {
-    const freq = midiHz(pitch);
-    const attack = 0.007;
-    const release = 0.13;
-    const from = Math.floor(start * SAMPLE_RATE);
-    const to = Math.min(frames, Math.ceil((start + dur + release) * SAMPLE_RATE));
-    for (let i = Math.max(0, from); i < to; i++) {
-      const t = i / SAMPLE_RATE - start;
-      const env = envelope(t, dur, attack, release) * Math.exp(-t / 2.2);
-      if (env <= 0) continue;
-      const vib = t > 0.13 ? 1 + 0.004 * Math.sin(2 * Math.PI * 5.2 * t) : 1;
-      const sample =
-        Math.sin(2 * Math.PI * freq * vib * t) +
-        0.32 * Math.sin(2 * Math.PI * freq * 2 * vib * t) * Math.exp(-t / 0.5) +
-        0.1 * Math.sin(2 * Math.PI * freq * 3 * vib * t) * Math.exp(-t / 0.25);
-      target[i] += sample * env * gain * (accent ? 1.15 : 1);
-    }
-  }
-
-  const delay = Math.floor(0.068 * SAMPLE_RATE);
-  for (let i = 0; i < frames; i++) {
-    const dry = lead[i];
-    mix[i] += dry;
-    if (i + delay < frames) mix[i + delay] += dry * 0.24;
-  }
-
+  // No lead and no echo: the mix is the backing only; bells answer the
+  // player's strokes over it.
   for (let i = 0; i < frames; i++) {
     mix[i] = Math.tanh(mix[i] * 1.15) / Math.tanh(1.15);
   }
@@ -498,7 +495,7 @@ function renderLegacy() {
   const wavPath = path.join(outDir, `${song.id}.wav`);
   writeWav(wavPath, 1, mix);
   const mp3Path = path.join(mixDir, `${song.id}.mp3`);
-  encodeMp3(wavPath, mp3Path, "128k", 1);
+  encodeMp3(wavPath, mp3Path, "96k", 1);
 
   const size = fs.statSync(mp3Path).size;
   console.log(`${song.id}: ${totalSeconds.toFixed(2)}s @ ${SAMPLE_RATE} Hz mono (legacy synth)`);
@@ -506,10 +503,13 @@ function renderLegacy() {
   console.log(mp3Path);
 }
 
-// A song whose listed stems have not been generated yet (routes 4-5) uses
-// the all-synthesised fallback mix until the stem files exist.
+// A song whose non-lead stems have been generated uses the stem mix; routes
+// 4-5 keep the all-synthesised backing. The lead stem is never required —
+// it is no longer mixed in.
 const stemsPresent = (song.stems ?? []).length > 0
-  && song.stems.every((stem) => fs.existsSync(path.join(ROOT, "music", stem.file)));
+  && song.stems.every((stem) => /lead/i.test(stem.name)
+    || fs.existsSync(path.join(ROOT, "music", stem.file)));
+renderBells();
 if (stemsPresent) {
   renderStemmed();
 } else {

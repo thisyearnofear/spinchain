@@ -29,6 +29,14 @@ export class EngineKnobs {
     // clickFrames = beat length in output frames.
     click: f64 = 0;
     clickFrames: f64 = 0;
+    // Count-in: the first `introFrames` of consumed song get synthesised
+    // ticks every `clickFrames`, replacing the clicks the removed lead stem
+    // used to carry. Only processor streams set this; howto/sync leave it 0.
+    introFrames: f64 = 0;
+    // Bit i set when stream i has queued every frame it will ever decode
+    // (AudioStream.ended on the main lane). A queued reader may return a
+    // short read for its last partial block — that is a tail, not a stall.
+    queuedEndMask: f64 = 0;
     // Live lead synth: the road is the score, so the melody is not a stem —
     // every judged hit sounds its pitch here. The game increments the seq,
     // writing pitch (midi), velocity and length (seconds) alongside; two
@@ -137,14 +145,6 @@ export class Engine extends AudioProcessor<EngineArgs> {
     stalls: f64 = 0;
     shorts: f64 = 0;
     endedAll: bool = false;
-    // A reader that cannot fill a block but holds a partial ring stays
-    // !ended forever (the gate never issues a short read). If its queued
-    // bytes have not changed for half a second it is finished — the stems
-    // differ by decoder padding, so post-song one reader can sit there
-    // permanently and stall every block.
-    starve: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
-    lastUsed: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
-    drained: StaticArray<f64> = new StaticArray<f64>(MAX_STEMS);
     barIndex: i64 = -1;
     pausedNow: bool = false;
     // Lead synth voices (round-robin polyphony).
@@ -280,12 +280,20 @@ export class Engine extends AudioProcessor<EngineArgs> {
         return sample;
     }
 
+    // True once the main lane reports stream i fully queued: the reader may
+    // still hold unplayed tail frames, but it will never get more.
+    isQueued(i: i32): bool {
+        return (<i32>this.targets.queuedEndMask & (1 << i)) != 0;
+    }
+
     // Frames every reader can supply right now, floored across stems. Uses the
-    // ring's queued bytes; stems that have ended do not block the count.
+    // ring's queued bytes; stems that have ended — or queued everything —
+    // do not block the count (a queued reader's last block may come back
+    // short, and that is the song's tail, not a stall).
     available(frames: i32): bool {
         for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
             let reader = this.readers[i];
-            if (reader.ended || this.drained[i] > 0) {
+            if (reader.ended || this.isQueued(i)) {
                 continue;
             }
             if (reader.ring.used < frames * this.channels * 4) {
@@ -295,30 +303,10 @@ export class Engine extends AudioProcessor<EngineArgs> {
         return true;
     }
 
-    // Mark readers whose ring has not changed for half a second as drained:
-    // they still get read (their tail plays) but no longer block the gate.
-    starveCheck(frames: i32): void {
-        for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
-            let reader = this.readers[i];
-            if (reader.ended || this.drained[i] > 0) {
-                continue;
-            }
-            let used = <f64>reader.ring.used;
-            if (used < frames * this.channels * 4 && used == this.lastUsed[i]) {
-                this.starve[i] += frames;
-                if (this.starve[i] >= this.sampleRate * 0.5) {
-                    this.drained[i] = 1;
-                }
-            } else {
-                this.starve[i] = 0;
-                this.lastUsed[i] = used;
-            }
-        }
-    }
-
     allEnded(): bool {
         for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
-            if (!this.readers[i].ended && this.drained[i] <= 0) {
+            let reader = this.readers[i];
+            if (!reader.ended && !(this.isQueued(i) && reader.ring.used == 0)) {
                 return false;
             }
         }
@@ -445,7 +433,6 @@ export class Engine extends AudioProcessor<EngineArgs> {
         }
         this.out.counting = 0;
         this.out.clicksLeft = 0;
-        this.starveCheck(frames);
         if (this.endedAll || this.allEnded()) {
             this.endedAll = true;
             for (let i = 0; i < count; i++) {
@@ -462,9 +449,14 @@ export class Engine extends AudioProcessor<EngineArgs> {
         } else {
             let step = this.rampStep();
             for (let i = 0; i < this.readers.length && i < MAX_STEMS; i++) {
-                let got = this.readers[i].readInto(this.scratch[i], frames);
-                if (got < frames && !this.readers[i].ended && this.drained[i] <= 0) {
-                    this.shorts++;
+                let reader = this.readers[i];
+                let got = reader.ended ? 0 : reader.readInto(this.scratch[i], frames);
+                if (got < frames) {
+                    if (!reader.ended && !this.isQueued(i)) {
+                        this.shorts++;
+                    }
+                    // Never replay stale scratch: the tail beyond got is
+                    // silence, so each stem fades out at its own length.
                     for (let s = got * this.channels; s < count; s++) {
                         this.scratch[i][s] = 0;
                     }
@@ -481,6 +473,25 @@ export class Engine extends AudioProcessor<EngineArgs> {
                         sample += this.scratch[i][f * this.channels + c] * this.gains[i];
                     }
                     out[f * this.channels + c] = limit((sample + synth) * MASTER);
+                }
+            }
+            // Count-in ticks ride the consumed position: the frame index is
+            // the song clock itself, so stalls and pauses shift the clicks
+            // with the stems instead of corrupting them.
+            if (this.targets.introFrames > 0 && this.targets.clickFrames > 0
+                && this.songFrames < this.targets.introFrames) {
+                for (let f = 0; f < frames; f++) {
+                    let pos = this.songFrames + f;
+                    if (pos >= this.targets.introFrames) break;
+                    let beat = Math.floor(pos / this.targets.clickFrames);
+                    let t = (pos - beat * this.targets.clickFrames) / this.sampleRate;
+                    if (t < 0.030) {
+                        let hz = beat < 6 ? 880.0 : 1320.0;
+                        let tick = <f32>(0.32 * Math.sin(6.2831853 * hz * t) * Math.exp(-t * 140));
+                        for (let c = 0; c < this.channels; c++) {
+                            out[f * this.channels + c] += tick;
+                        }
+                    }
                 }
             }
             this.songFrames += frames;

@@ -3,9 +3,9 @@
 // instanced mesh copy placed by the script. No rider, road or orbit camera.
 
 struct MeshEnv {
-    // xy resolution, z time, w effort (unused, kept 0)
+    // xy resolution, z time, w rider-family yaw (0 for everything else)
     a: vec4f,
-    // xyz translation, w scaleX
+    // cloak only: the last four scored lane strikes (0 = empty staff slots)
     b: vec4f,
     // x scaleY, y scaleZ, z frameMix, w mode
     c: vec4f,
@@ -32,6 +32,7 @@ struct VOut {
     @location(2) localY: f32,
     @location(3) local: vec3f,
     @location(4) vcolor: vec3f,
+    @location(5) clipSide: f32,
 };
 
 @vertex
@@ -51,32 +52,72 @@ fn vs_mesh(
     var baseNormal = vec3f(n.z, n.y, n.x);
     var waveCrest = 0.0;
     let mode = meshEnv.c.w;
-    if ((mode > 0.5 && mode < 2.5) || mode > 6.5) {
+    let cyclist = (mode > 0.5 && mode < 2.5) || mode > 6.5;
+    let localP = p;
+    if (cyclist) {
         // Rider, bike, crank and cloak are authored with z as the forward
         // axis; the camera sits directly behind, so forward stays world z
         // and there is no axis shuffle. meshEnv.g.w carries the lean roll
         // (radians, pivot at the wheel contact line) shared by all four so
         // the mechanism stays registered.
         if (mode > 6.5) {
-            // The cloak is a cloth sheet: u across the shoulders and v
-            // collar -> hem live in the vertex colour lanes. Two families
-            // of travelling waves run collar -> hem, plus a long slow lift
-            // up and back. g.x is the wave phase in turns (one per bar),
-            // g.y the lift 0..1, both driven by the song clock.
+            // The pennant: a long asymmetric scarf streaming left off the
+            // upper back — the score the rider wears. u across, v collar ->
+            // tail live in the vertex colour lanes. g.x is the wave phase
+            // in turns (one per bar); lift arrives in instB.z; meshEnv.a.w
+            // (the rider yaw) doubles as the title/ride hero blend.
             let u = vc.x;
             let v = vc.y;
-            let phase = meshEnv.g.x * 6.28318;
-            let lift = meshEnv.g.y;
-            let grow = v * v;
-            let w1 = sin(v * 5.0 - phase) * (0.010 * v + 0.075 * grow) * (0.25 + lift);
-            let w2 = sin(v * 10.0 - phase * 1.7 + u * 4.2) * (0.006 * v + 0.038 * grow) * (0.25 + lift * 0.8);
-            let stream = (0.10 + lift * 0.55) * grow;
+            let phase = meshEnv.g.x * 6.2831853;
+            let lift = clamp(instB.z, 0.0, 1.0);
+            let hero = smoothstep(0.39, 0.89, meshEnv.a.w);
+            let wind = sin(v * 7.0 - phase * 1.7) * 0.11 + sin(v * 13.0 - phase * 2.6) * 0.038;
+            let band = (u - 0.5) * (0.27 + 0.19 * sin(v * 2.8));
+            let tail = v - 0.11 * smoothstep(0.8, 1.0, v) * (1.0 - abs(2.0 * u - 1.0));
+            // Play calms the cloth (crumple was unreadable in the chase
+            // view); a pinned neck keeps the band sewn to the collar.
+            let flap = wind * v * (0.8 + 0.65 * lift) * (0.49 + 0.51 * hero);
+            let fan = smoothstep(0.0, 0.42, v);
+            let neck = 0.32 + 0.68 * fan;
             p = vec3f(
-                p.x + w2 * 1.1 + w1 * 0.35 * (u - 0.5) * 2.0,
-                p.y + (w1 + w2) * 0.9 + stream * 0.95,
-                p.z - (w1 + w2) * 0.8 - stream * 0.22,
+                (u - 0.5) * 0.37 * (1.0 - fan) - tail * (0.31 - 0.12 * hero) + band * 0.27 * neck,
+                0.382 - 0.23 * v + band * neck + flap + lift * v * 0.16,
+                -0.21 - tail * (0.64 + 0.48 * hero) + 0.052 * sin(u * 13.0 + v * 3.0 - phase) * v,
             );
-            waveCrest = w1 * 11.0 + w2 * 8.0;
+            waveCrest = flap * 5.0 + 0.30 * cos(13.0 * u - 3.0 * v + phase);
+        }
+        // Upper torso tucks up and back onto the handlebar (measured hand
+        // pose: y[-.125,-.026], z[.442,.502]); feet stay planted. The scarf
+        // collar follows the same shoulder motion.
+        if (mode < 1.5) {
+            let tuck = smoothstep(-0.09, 0.28, p.y + 0.60 * p.z);
+            p += vec3f(0.0, 0.121, -0.175) * tuck;
+            // Hands rise just clear of the tyre to meet the grips — the
+            // shoulder does not move.
+            p.y += 0.042 * smoothstep(0.30, 0.44, localP.z) * (1.0 - smoothstep(0.03, 0.12, localP.y));
+        }
+        if (mode > 6.5) {
+            p += vec3f(0.0, 0.121, -0.175) * (1.0 - smoothstep(0.0, 0.65, vc.y));
+        }
+        // Body offset moved into the shader: rider and cloak ride 0.424 up
+        // and 0.20 back from the bike so all four share one placement.
+        // localP (captured before the tuck) keeps the authored coordinates
+        // for the material zones, so face/visor never slide up under the
+        // helmet.
+        if (mode < 1.5 || mode > 6.5) {
+            p += vec3f(0.0, 0.424, 0.20);
+        }
+        // Spokes spin with cumulative travel: paint marks them (r = -1
+        // silver, -2 gold accent); g.x accumulates distance so the wheel
+        // never looks parked. 0.48 rad per 0.423 radius unit.
+        if (mode > 1.5 && mode < 2.5 && vc.r < -0.5) {
+            let spin = meshEnv.g.x * 0.48 / 0.423;
+            let sc = cos(spin);
+            let ss = sin(spin);
+            let z0 = select(-0.58, 0.58, p.z > 0.0);
+            let q = vec2f(p.y, p.z - z0);
+            p.y = sc * q.x - ss * q.y;
+            p.z = z0 + ss * q.x + sc * q.y;
         }
         basePos = vec3f(p.x, p.y, p.z);
         baseNormal = n;
@@ -84,11 +125,17 @@ fn vs_mesh(
         if (abs(lean) > 0.0001) {
             let cl = cos(lean);
             let sl = sin(lean);
-            let pivot = -0.62;
+            let pivot = -0.423;
             let py = basePos.y - pivot;
             basePos = vec3f(basePos.x * cl - py * sl, basePos.x * sl + py * cl + pivot, basePos.z);
             baseNormal = vec3f(baseNormal.x * cl - baseNormal.y * sl, baseNormal.x * sl + baseNormal.y * cl, baseNormal.z);
         }
+        // Hero yaw: the title turns the whole rider family three-quarter
+        // (a.w, applied after the roll so both stay registered).
+        let ca = cos(meshEnv.a.w);
+        let sa = sin(meshEnv.a.w);
+        basePos = vec3f(ca * basePos.x + sa * basePos.z, basePos.y, ca * basePos.z - sa * basePos.x);
+        baseNormal = vec3f(ca * baseNormal.x + sa * baseNormal.z, baseNormal.y, ca * baseNormal.z - sa * baseNormal.x);
     }
     var world = vec3f(0.0);
     if (meshEnv.c.w > 3.5 && meshEnv.c.w < 6.5) {
@@ -96,6 +143,12 @@ fn vs_mesh(
         // the GLB axis order used by the cloud meshes. Motes spin around
         // their vertical axis in the vertex shader.
         var q = p;
+        if (meshEnv.c.w > 5.5 && q.y < 0.0) {
+            // Citadel seawall: the hull below the waterline flattens into a
+            // dark plinth so the castle grounds on the pool instead of
+            // floating as an upside-down pyramid.
+            q.y *= 0.10;
+        }
         if (meshEnv.c.w < 4.5) {
             let a = meshEnv.a.z * 1.7 + instB.z;
             let ca = cos(a);
@@ -111,20 +164,28 @@ fn vs_mesh(
     let z = max(rel.z, 0.08);
     let aspect = meshEnv.a.x / max(meshEnv.a.y, 1.0);
     let focal = meshEnv.d.w;
-    let clipX = (rel.x / z) * focal / aspect;
+    // The rider family projects in weak perspective (its own depth range
+    // would smear the wheels at title scale); every other drawable keeps
+    // true perspective. A touch of top-down reads the crank circle.
+    let projectionZ = select(z, instA.z, cyclist);
+    let viewY = rel.y + select(0.0, (rel.z - instA.z) * 0.112, cyclist);
+    let clipX = (rel.x / projectionZ) * focal / aspect;
     // Matches the environment ray construction: PITCH puts the horizon at
     // screen height 0.40.
-    let clipY = (rel.y / z) * focal - PITCH;
+    let clipY = (viewY / projectionZ) * focal - PITCH;
     let depth01 = clamp(1.0 - exp(-z * 0.018), 0.02, 0.98);
+    o.clipSide = clipX;
     o.pos = vec4f(clipX * meshEnv.g.y, clipY * meshEnv.g.z, depth01, 1.0);
     o.n = normalize(baseNormal);
     o.depth = z;
-    o.localY = p.y;
-    o.local = p;
+    o.localY = localP.y;
+    o.local = localP;
     if (meshEnv.c.w > 3.5 && meshEnv.c.w < 4.5) {
         o.vcolor = vec3f(instB.w, 0.0, 0.0);
     } else if (meshEnv.c.w > 6.5) {
-        // Cloak: r = wave crest factor, g = v (collar -> hem), b = route.
+        // Cloak: r = wave crest factor, g = v (collar -> hem), b = route;
+        // localY carries u (across the shoulders) for the fragment trims.
+        o.localY = vc.x;
         o.vcolor = vec3f(waveCrest, vc.y, instB.w);
     } else {
         o.vcolor = vc;
@@ -135,35 +196,83 @@ fn vs_mesh(
 @fragment
 fn fs_mesh(i: VOut) -> @location(0) vec4f {
     let n = normalize(i.n + vec3f(0.0001, 0.0002, 0.0003));
-    let key = normalize(vec3f(-0.45, 0.62, 0.64));
+    // Tideglass keys the meshes from the upper right — toward the bell-sun.
+    let key = normalize(vec3f(0.50, 0.58, 0.64));
     let rimDir = normalize(vec3f(0.55, 0.18, -0.82));
     let diff = max(dot(n, key), 0.0);
     let wrap = max(dot(n, key) * 0.5 + 0.5, 0.0);
     let rim = pow(max(dot(n, rimDir), 0.0), 2.2);
     var base = meshEnv.e.rgb;
     let mode = meshEnv.c.w;
+    if (mode < 0.5) {
+        // Gouache cloud masses: stepped values instead of smooth plastic
+        // shading — deep teal night shadow, periwinkle midtone, peach rim
+        // on the sun side, and normal noise so the surfaces read brushed,
+        // not balled. Fog folds them toward the horizon peach.
+        let wob = sin(i.local.x * 5.1 + i.local.y * 3.7) * sin(i.local.y * 6.3 - i.local.z * 4.1);
+        let wob2 = sin(i.local.z * 4.6 + i.local.x * 5.9);
+        let cn = normalize(n + vec3f(wob * 0.38, wob2 * 0.30, wob * 0.22));
+        let cd = max(dot(cn, key), 0.0);
+        let lit = smoothstep(0.15, 0.4, cd) * 0.45 + smoothstep(0.48, 0.73, cd) * 0.55;
+        var cc = mix(vec3f(0.045, 0.10, 0.19), vec3f(0.45, 0.55, 0.78), lit);
+        let sunSide = pow(max(dot(cn, normalize(vec3f(0.55, 0.35, 0.5))), 0.0), 3.0);
+        cc = mix(cc, vec3f(1.0, 0.72, 0.50), sunSide * (0.30 + meshEnv.f.w * 0.45));
+        let cf = 1.0 - exp(-i.depth * 0.02);
+        let fogSide = mix(vec3f(0.34, 0.40, 0.62), vec3f(0.98, 0.72, 0.55),
+                          clamp(smoothstep(-0.2, 0.5, i.clipSide) + meshEnv.f.w * 0.25, 0.0, 1.0));
+        cc = mix(cc, fogSide, clamp(cf * 0.7, 0.0, 0.8));
+        return vec4f(cc, meshEnv.e.a);
+    }
     if (mode > 6.5) {
-        // The cloak: valleys darker and cooler (lilac, never grey), crests
-        // lighter and warmer. The route picks the cloth and lining pair,
-        // carried in meshEnv.a.w. The lining shows where the surface normal
-        // faces away from the camera, which is what a hem flip reveals.
-        var cloth = vec3f(0.86, 0.36, 0.30); // r1 coral
-        var lining = vec3f(0.96, 0.90, 0.76); // cream
+        // The route in i.vcolor.z picks the cloth and its gold or cream trim.
+        var cloth = vec3f(0.93, 0.235, 0.13); // r1 vermilion
+        var lining = vec3f(1.0, 0.83, 0.46); // warm gold
         let route = i.vcolor.z;
         if (route > 1.5 && route < 2.5) {
             cloth = vec3f(0.13, 0.55, 0.52); // r2 teal
             lining = vec3f(0.98, 0.80, 0.38); // gold
-        } else if (route >= 2.5) {
+        } else if (route >= 2.5 && route < 3.5) {
             cloth = vec3f(0.24, 0.26, 0.52); // r3 storm indigo
             lining = vec3f(0.95, 0.52, 0.22); // ember
+        } else if (route >= 3.5 && route < 4.5) {
+            cloth = vec3f(0.05, 0.47, 0.61); // r4 highwater cyan
+            lining = vec3f(1.0, 0.83, 0.46); // warm gold
+        } else if (route >= 4.5) {
+            cloth = vec3f(0.98, 0.46, 0.09); // r5 first-sun orange
+            lining = vec3f(0.96, 0.90, 0.76); // cream
         }
         let crest = clamp(i.vcolor.x * 0.5 + 0.5, 0.0, 1.0);
-        var outer = mix(cloth * vec3f(0.58, 0.55, 0.92), cloth * vec3f(1.22, 1.10, 0.92), crest);
-        // camera looks down +z: faces whose normal points -z are the outside
-        let view = normalize(vec3f(0.0, 0.05, -1.0));
-        let back = dot(normalize(i.n), view) < 0.0;
-        base = select(outer, lining * (0.75 + crest * 0.35), back);
-        base *= 0.85 + 0.15 * smoothstep(0.0, 0.35, i.vcolor.y);
+        // The score you wear: linen pennant carrying a fine gold staff along
+        // its length, a small sunrise crest near the collar, and the last
+        // four scored lane strikes as coloured note heads (meshEnv.b).
+        let u = i.localY;
+        let v = i.vcolor.y;
+        let hem = smoothstep(0.91, 0.95, v) * (1.0 - smoothstep(0.975, 1.0, v));
+        let edge = 1.0 - smoothstep(0.012, 0.033, min(u, 1.0 - u));
+        let fold = cos(21.99115 * u + i.vcolor.x * 0.65);
+        var clothColor = cloth * (0.67 + 0.23 * crest + 0.105 * fold);
+        let staffX = (u - 0.5) * 5.6;
+        let staff = (1.0 - smoothstep(0.032, 0.078, abs(fract(staffX + 0.5) - 0.5)))
+                    * smoothstep(0.14, 0.34, v) * (1.0 - smoothstep(0.85, 0.94, v));
+        clothColor = mix(clothColor, lining * 0.92, staff * 0.55);
+        let d = vec2f((u - 0.5) * 1.20, v - 0.21);
+        let sun = (1.0 - smoothstep(0.114, 0.134, length(d))) * (1.0 - smoothstep(-0.015, 0.005, d.y));
+        let horizon = (1.0 - smoothstep(0.15, 0.17, abs(d.x))) * (1.0 - smoothstep(0.012, 0.028, abs(d.y - 0.049)));
+        let trim = max(max(hem, edge), max(sun, horizon));
+        clothColor = mix(clothColor, lining * (0.88 + 0.12 * meshEnv.f.w), trim);
+        for (var j = 0; j < 4; j++) {
+            let slot = meshEnv.b[j];
+            if (slot > 0.5) {
+                let rel = vec2f((v - 0.38 - f32(j) * 0.145) * 2.0, u - 0.5 - (slot - 2.5) * 0.14);
+                let dotM = 1.0 - smoothstep(0.062, 0.087, length(rel));
+                var color = vec3f(1.0, 0.45, 0.38);            // 4 coral
+                if (slot < 3.5) { color = vec3f(1.0, 0.90, 0.43); } // 3 gold
+                if (slot < 2.5) { color = vec3f(0.42, 0.92, 0.66); } // 2 mint
+                if (slot < 1.5) { color = vec3f(0.40, 0.92, 1.0); }  // 1 blue
+                clothColor = mix(clothColor, color * 1.24, dotM);
+            }
+        }
+        return vec4f(clothColor, meshEnv.e.a);
     } else if (mode > 0.5 && mode < 1.5) {
         // Rider material zoning, carried over from the Flowstate mesh: the
         // baked vertex colours do the design work, skin-toned lower-body
@@ -172,9 +281,37 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         if (i.localY < 0.16 && i.vcolor.r > i.vcolor.g * 1.12 && i.vcolor.g > i.vcolor.b * 1.05 && i.vcolor.r > 0.35) {
             base = vec3f(0.10, 0.12, 0.26);
         }
+        // Upper-body navy wind jacket under a true saffron helmet (with its
+        // fine centre stripe), warm cuffs at the wrists, a cream shoulder
+        // seam and bright shoe tips — larger-than-life at title scale.
+        let helmet = smoothstep(0.55, 0.60, i.localY);
+        let stripe = 1.0 - smoothstep(0.018, 0.036, abs(i.local.x + 0.018));
+        let gold = mix(vec3f(1.0, 0.66, 0.10), vec3f(1.0, 0.95, 0.72), stripe);
+        base = mix(mix(base, vec3f(0.07, 0.09, 0.26), smoothstep(0.06, 0.18, i.localY)), gold * 1.45, helmet);
+        // Reaching gloves read on the bars, a cyan visor band sits under the
+        // helmet rim, a gold seam runs the shoulders — nothing keys on leg
+        // height, so feet never flash gold mid-pedal.
+        let glove = smoothstep(0.32, 0.40, i.local.z) * (1.0 - smoothstep(0.03, 0.11, i.localY));
+        base = mix(base, vec3f(1.0, 0.54, 0.12), glove);
+        let visorBand = smoothstep(0.44, 0.47, i.localY) * (1.0 - smoothstep(0.49, 0.53, i.localY));
+        base = mix(base, vec3f(0.11, 0.64, 0.71), visorBand * 0.82);
+        // A human face under the helmet edge, warm ochre, never where the
+        // visor band already sits.
+        let face = smoothstep(0.405, 0.444, i.localY) * (1.0 - smoothstep(0.536, 0.572, i.localY))
+                   * smoothstep(0.045, 0.15, i.local.z);
+        base = mix(base, vec3f(0.79, 0.35, 0.18), face * (1.0 - visorBand));
+        let seam = 1.0 - smoothstep(0.018, 0.034, abs(i.localY - 0.30 - 0.38 * abs(i.local.x)));
+        base += vec3f(1.0, 0.75, 0.36) * seam;
+    } else if (mode > 1.5 && mode < 2.5 && meshEnv.b.x > 0.5) {
+        // The Sunweaver bicycle is authored paint: vertex colors carry ink,
+        // mint, gold, cream and red directly; spokes are marked r<-.5
+        // (-1 warm silver, -2 gold accent every fifth).
+        base = max(i.vcolor, vec3f(0.025, 0.035, 0.055));
+        base = select(base,
+            select(vec3f(0.53, 0.72, 0.78), vec3f(1.0, 0.79, 0.27), i.vcolor.r < -1.5),
+            i.vcolor.r < -0.5);
     } else if (mode > 1.5 && mode < 2.5) {
-        // Bike and crank: mint frame tubing, dark cream-rimmed tyres, and a
-        // dark metal/coral mechanism inside the bottom-bracket volume.
+        // Crank: dark metal/coral mechanism inside the bottom-bracket volume.
         base = max(i.vcolor, vec3f(0.025, 0.035, 0.055));
         let zc = abs(i.local.z) - 0.58;
         let wheelR = length(vec2f(zc, i.local.y));
@@ -186,6 +323,12 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         base = mix(base, vec3f(0.035, 0.065, 0.11), clamp(crankZone * 1.15, 0.0, 0.90));
         let pedalZone = crankZone * smoothstep(0.10, 0.16, abs(i.local.x));
         base = mix(base, vec3f(0.86, 0.25, 0.18), clamp(pedalZone * 0.60, 0.0, 0.60));
+        // Mint enamel hubs and thin luminous brass/ivory rims — the wheels
+        // read as wheels at any size.
+        let hub = 1.0 - smoothstep(0.05, 0.10, wheelR);
+        base = mix(base, vec3f(0.42, 0.82, 0.62), hub * 0.8);
+        let goldEdge = 1.0 - smoothstep(0.010, 0.024, abs(wheelR - 0.381));
+        base += vec3f(1.0, 0.72, 0.31) * goldEdge * 1.3;
     } else if (mode > 3.5 && mode < 4.5) {
         // Windborne seed motes: pearl-blue, deliberately dimmer than a
         // collectible, so they create depth without reading as rewards.
@@ -202,11 +345,20 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         // texels receive a small authored emissive lift so the selective bloom
         // chain can pick out inhabited lights.
         base = max(i.vcolor, vec3f(0.08, 0.10, 0.18));
+        // Deep slate architecture: cool the baked stone, step subtle courses
+        // of wall and roof banding, darken the seawall plinth.
+        base *= vec3f(0.70, 0.74, 0.88);
+        base += vec3f(0.35, 0.21, 0.08) * diff * (0.42 + meshEnv.f.w * 0.45);
+        let wall = 1.0 - smoothstep(0.18, 0.98, i.local.y);
+        base = mix(base, vec3f(0.055, 0.125, 0.185), wall * 0.72);
+        base *= 0.93 + 0.07 * smoothstep(0.0, 0.14, fract(i.local.y * 8.0));
         let windowGold = max(0.0, base.r * 0.9 + base.g * 0.35 - base.b * 0.75);
-        base += vec3f(0.65, 0.28, 0.04) * windowGold * (0.28 + meshEnv.f.w * 0.42);
-        // The ringers musician: windows light and pulse on the beat. g.x
-        // carries awake level times the beat envelope from the script.
-        base += vec3f(0.95, 0.62, 0.16) * windowGold * meshEnv.g.x * 1.6;
+        // True gold windows — inhabited light, not white fill — lit from
+        // bar one; dawn and the ringers deepen the glow as earned light.
+        base += vec3f(0.85, 0.42, 0.05) * windowGold * (0.85 + meshEnv.f.w * 0.6);
+        base += vec3f(1.0, 0.66, 0.16) * windowGold * meshEnv.g.x * 2.1;
+        // Thin warm rim on the sun side only.
+        base += vec3f(1.0, 0.72, 0.38) * rim * (0.06 + meshEnv.f.w * 0.20);
     }
     var col = base * (meshEnv.f.x + diff * 0.58 + wrap * 0.24);
     col += vec3f(0.16, 0.78, 0.64) * rim * meshEnv.f.y * 0.45;

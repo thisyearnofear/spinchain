@@ -13,11 +13,12 @@ import { SongPack, Song, Chart } from "./songpack";
 import { Engine, EngineArgs, EngineKnobs, EngineState } from "../music/engine";
 import { board } from "./notes";
 import {
-    buttons, buttonsFor, ButtonList,
+    buttons, buttonsFor, ButtonList, routeCardsY,
     BTN_CRUISE, BTN_RHYTHM, BTN_VIRTUOSO, BTN_HOWTO, BTN_SYNC,
     BTN_SKIP, BTN_MINUS, BTN_PLUS, BTN_DONE,
     BTN_PAUSE, BTN_RESUME, BTN_RESTART, BTN_QUIT, BTN_AGAIN, BTN_LEVELS,
     BTN_ROUTE1, BTN_ROUTE2, BTN_ROUTE3, BTN_ROUTE4, BTN_ROUTE5, BTN_DAILY, BTN_ENCORE,
+    BTN_WAKE,
 } from "../ui/buttons";
 
 const KEY_SPACE = 32;
@@ -125,6 +126,9 @@ export class GameCore extends Layout {
     screenPrev: i32 = -1;
     fadeT: f64 = 1;
     visitedRide: bool = false;
+    // Practice onboarding: the first Cruise/Rhythm ride of a session waits
+    // for two pad strokes before the count-in. Once done, it never returns.
+    playedPads: bool = false;
     flowFromPick: bool = false;
     seenKeypad: bool = false;
     seenPointer: bool = false;
@@ -195,11 +199,10 @@ export class GameCore extends Layout {
     effort: f64 = 0;
     recentQuality: f64 = 0.7;
     wakeEffort: Array<f64> = [];
-    // The draft (freewheel mercy): after several misses in a row the peloton
-    // carries you — the melody ghost-plays quietly until you take a pull
-    // again. Your own hits always outring it; the music never dies.
+    // Idle detection: consecutive misses without a press auto-pause the ride
+    // (the world told nothing to a player who had walked away).
     missStreak: i32 = 0;
-    draft: bool = false;
+    lastStrokeAt: f64 = -10;
     // Momentum: the speed of the ride made visible. Hits pedal harder (by
     // grade), misses bleed speed, and it coasts back toward a floor — the
     // ride never stops, because even a rough ride is still a ride. Perfects
@@ -237,6 +240,10 @@ export class GameCore extends Layout {
     progressValue: f64 = 0;
     dawnValue: f64 = 0;
     finishedAt: f64 = 0;
+    // Song tick when the whale (musician 1) woke this run; -1 while it sleeps.
+    // whaleWake counts ticks from here so the sky's leap runs on the song
+    // clock and pauses with it.
+    whaleWakeTick: f64 = -1;
 
     ctx: Context? = null;
 
@@ -295,6 +302,9 @@ export class GameCore extends Layout {
     pPhraseClean: PropertyBoolean? = null;
     pMedals: PropertyNumber? = null;
     pStalls: PropertyNumber? = null;
+    pFinale: PropertyNumber? = null;
+    pWhaleWake: PropertyNumber? = null;
+    pPracticeStep: PropertyNumber? = null;
     // Hand-made artboard art (scene.rml ArtTitle / ArtCards / ArtMedals):
     // each parent group's opacity, position and scale is bound to one of
     // these numbers so the art shows only on its own screen and follows the
@@ -409,6 +419,9 @@ export class GameCore extends Layout {
             this.pPhraseClean = vm.getBoolean("phraseClean");
             this.pMedals = vm.getNumber("medals");
             this.pStalls = vm.getNumber("stalls");
+            this.pFinale = vm.getNumber("finale");
+            this.pWhaleWake = vm.getNumber("whaleWake");
+            this.pPracticeStep = vm.getNumber("practiceStep");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
             for (let i = 0; i < MAX_MUSICIANS; i++) {
                 this.pAwake[i] = vm.getNumber(awakeNames[i]);
@@ -625,7 +638,7 @@ export class GameCore extends Layout {
         this.effort = 0;
         this.recentQuality = 0.7;
         this.missStreak = 0;
-        this.draft = false;
+        this.lastStrokeAt = -10;
         this.momentum = 0.3;
         this.sprintCharge = 0;
         this.sprintLeft = 0;
@@ -637,6 +650,7 @@ export class GameCore extends Layout {
         this.nextWakeOrder = 0;
         this.leadDucked = false;
         this.medals = 0;
+        this.whaleWakeTick = -1;
         this.progressValue = 0;
         this.runSamples = [];
         this.lastSampleStep = -1;
@@ -647,6 +661,14 @@ export class GameCore extends Layout {
         this.graceUntil = 0;
         this.gracePending = false;
         this.resumeCountingSeen = false;
+        let b = board();
+        b.practice = 0;
+        b.idlePause = false;
+        for (let i = 0; i < 4; i++) {
+            b.pressAge[i] = 1;
+            b.hitAge[i] = 1;
+            b.scoreThread[i] = 0;
+        }
         this.clearPointerLanes();
         for (let i = 0; i < 4; i++) {
             this.holdIdx[i] = -1;
@@ -768,6 +790,14 @@ export class GameCore extends Layout {
             this.knobValues.setMusician(i, this.awake[i]
                 ? 0.5 + 0.5 * this.recentQuality : 0.0);
         }
+        // Bit per stream: the stream has queued every frame it will decode.
+        // The processor uses it to let a finished reader's tail play out
+        // instead of blocking the block gate forever.
+        let ended: i32 = 0;
+        for (let i = 0; i < this.streams.length; i++) {
+            if (this.streams[i].ended) ended |= 1 << i;
+        }
+        this.knobValues.queuedEndMask = ended;
         this.knobs.publish(this.knobValues);
     }
 
@@ -832,6 +862,10 @@ export class GameCore extends Layout {
             }
             if (this.effort >= this.wakeEffort[i]) {
                 this.awake[i] = true;
+                if (i == 1) {
+                    // The whale's leap is timed in song ticks from the wake.
+                    this.whaleWakeTick = Math.max(0, this.ticksF());
+                }
                 this.queueFlourish();
                 changed = true;
             }
@@ -963,6 +997,22 @@ export class GameCore extends Layout {
         return this.song != null ? 60 / this.song!.bpm : 0.5;
     }
 
+    // The title's primary press: straight into First Light on Cruise, no
+    // how-to or calibration detour — the payoff is playing.
+    wakeSky(): void {
+        this.dailyMode = false;
+        this.encoreLoop = 0;
+        this.routeId = 1;
+        this.level = 0;
+        if (this.pRouteId != null) {
+            this.pRouteId!.value = 1;
+        }
+        if (this.pLevel != null) {
+            this.pLevel!.value = 0;
+        }
+        this.startRide();
+    }
+
     // A route card picked on the levels screen. Locked routes log and stay.
     pickRoute(route: i32): void {
         if (route >= 2 && route <= 5 && !this.routeFinished(route - 1)) {
@@ -996,6 +1046,7 @@ export class GameCore extends Layout {
         this.snapshot.publish(this.latest);
         this.knobValues.click = 1;
         this.knobValues.clickFrames = this.beatSeconds() * Math.max(rate, 1);
+        this.knobValues.introFrames = 0;
         this.knobValues.paused = 0;
         this.publishKnobs();
         if (rate == 0) {
@@ -1109,12 +1160,26 @@ export class GameCore extends Layout {
         this.loadRun();
         this.knobValues.click = 0;
         this.publishKnobs();
+        if (this.level < 2 && !this.playedPads) {
+            // First ride: the road waits on two real strokes before the
+            // count-in — the pads teach the press before the chart starts.
+            board().practice = 1;
+            board().clear();
+            this.knobValues.paused = 0;
+            this.setScreen(4);
+            return;
+        }
         this.beginAudio();
         this.setScreen(4);
     }
 
     pauseRide(): void {
         if (this.screen != 4) {
+            return;
+        }
+        if (board().practice > 0) {
+            // Practice "pause" means back out to routes.
+            this.quitToLevels();
             return;
         }
         for (let i = 0; i < 4; i++) {
@@ -1139,6 +1204,9 @@ export class GameCore extends Layout {
         this.publishKnobs();
         this.gracePending = true;
         this.resumeCountingSeen = false;
+        this.missStreak = 0;
+        this.lastStrokeAt = this.runClock;
+        board().idlePause = false;
         if (this.useFallback) {
             if (this.sound == null) {
                 this.startFallbackMix();
@@ -1276,8 +1344,15 @@ export class GameCore extends Layout {
             }
             this.encoreLoop = 0;
             this.restartRide();
+        } else if (id == BTN_WAKE) {
+            this.wakeSky();
         } else if (id == BTN_QUIT || id == BTN_LEVELS) {
-            this.quitToLevels();
+            if (this.screen == 0) {
+                // "Choose route" on the title: just open the routes screen.
+                this.setScreen(1);
+            } else {
+                this.quitToLevels();
+            }
         }
     }
 
@@ -1295,6 +1370,11 @@ export class GameCore extends Layout {
         this.snapshot.publish(this.latest);
         this.knobValues.click = 0;
         this.knobValues.paused = 0;
+        // A previous run's last lead trigger must not replay on engine start.
+        this.knobValues.seqA = 0;
+        this.knobValues.pitchA = 0;
+        this.knobValues.seqB = 0;
+        this.knobValues.pitchB = 0;
         this.publishKnobs();
         if (this.song == null || this.song!.stems.length == 0
             || Audio.processorSampleRate() == 0) {
@@ -1337,6 +1417,10 @@ export class GameCore extends Layout {
         this.knobValues.barFrames =
             (this.song!.beatsPerBar * 60 / this.song!.bpm) * rate;
         this.knobValues.voice = this.routeId == 2 ? 1 : this.routeId == 3 ? 2 : 0;
+        // The count-in's eight clicks are synthesised in the processor on the
+        // consumed-frame clock — the old lead stem carried them before.
+        this.knobValues.clickFrames = this.beatSeconds() * rate;
+        this.knobValues.introFrames = this.countInSeconds * rate;
         this.publishKnobs();
         args.knobs = this.knobs;
         args.state = this.snapshot;
@@ -1421,6 +1505,12 @@ export class GameCore extends Layout {
                 this.useFallback = true;
             } else if (this.latest.state == 2) {
                 this.useFallback = true;
+            } else if (this.latest.ended > 0 && !this.clickEngine
+                && this.knobValues.paused <= 0) {
+                // Stems ended: the clock keeps walking on frame time so a run
+                // reaches results even when the last stem stops short.
+                this.rawSeconds += seconds;
+                return;
             } else if (this.latest.sampleRate > 0) {
                 // The clock is the frames the mix actually consumed, minus the
                 // count-in the stems carry and the measured decode lead-in.
@@ -1544,39 +1634,40 @@ export class GameCore extends Layout {
         let quality = grade == 0 ? 1.0 : grade == 1 ? 0.85 : grade == 2 ? 0.6 : 0.0;
         this.effort += quality;
         this.recentQuality = this.recentQuality * 0.78 + quality * 0.22;
-        if (grade <= 2) {
-            this.missStreak = 0;
-            this.draft = false;
-        } else {
-            this.missStreak++;
-            if (this.missStreak >= 4) {
-                this.draft = true;
-            }
-        }
-        // Sitting in the draft: a miss while the peloton carries you still
-        // sounds its pitch — quiet and trailing, the group pulling you along.
-        if (grade == 3 && this.draft) {
-            this.fireGhost(hit);
-        }
+        this.missStreak = grade <= 2 ? 0 : this.missStreak + 1;
         this.checkWakes();
         // The lead is the player's instrument: a hit sounds its pitch now.
         // Perfect rings full, lesser grades softer; a miss is simply silence
         // where the melody should be.
         if (grade <= 2) {
+            if (hit.lane >= 0 && hit.lane < 4) {
+                board().hitAge[hit.lane] = 0;
+            }
+            // A judged stroke joins the scarf's staff: newest first, the
+            // chord's lanes each take a slot in judge order.
+            let tb = board();
+            for (let j = 3; j > 0; j--) {
+                tb.scoreThread[j] = tb.scoreThread[j - 1];
+            }
+            tb.scoreThread[0] = <f32>(1 + (tb.lanes == 2 ? hit.lane * 2 : hit.lane));
             this.fireLead(hit, grade);
         }
         this.noteJudged(hit);
     }
 
-    fireGhost(hit: Hit): void {
-        let pitch = 69;
-        let at = this.pitchAtTick.indexOf(hit.t);
-        if (at >= 0) {
-            let arr = this.pitchValues[at];
-            pitch = arr[<i32>Math.min(<f64>hit.lane, <f64>(arr.length - 1))];
+    // A pitched one-shot bell (music/audio/bellNN.mp3): the practice strokes
+    // and the fallback/click paths where no processor plays the lead live.
+    playBell(pitch: i32, velocity: f64): void {
+        if (this.ctx == null) {
+            return;
         }
-        let lenSec = Math.max(0.2, <f64>hit.len / this.ticksPerSecond());
-        this.fireTrigger(<f64>pitch, 0.3, lenSec);
+        let source = this.ctx!.audio("bell" + (<i64>pitch).toString());
+        if (source != null) {
+            let s = Audio.play(source!);
+            if (s != null) {
+                s!.volume = velocity;
+            }
+        }
     }
 
     fireLead(hit: Hit, grade: i32): void {
@@ -1587,6 +1678,12 @@ export class GameCore extends Layout {
             pitch = arr[<i32>Math.min(<f64>hit.lane, <f64>(arr.length - 1))];
         }
         let vel = grade == 0 ? 1.0 : grade == 1 ? 0.85 : 0.68;
+        if (this.useFallback || this.clickEngine) {
+            // No processor: the premixed track carries no lead, so the bell
+            // one-shots answer the stroke instead.
+            this.playBell(pitch, vel);
+            return;
+        }
         let lenSec = Math.max(0.2, <f64>hit.len / this.ticksPerSecond());
         this.fireTrigger(<f64>pitch, vel, lenSec);
     }
@@ -1683,6 +1780,32 @@ export class GameCore extends Layout {
         if (this.finished) {
             return;
         }
+        if (this.screen == 4 && this.latest.counting > 0) {
+            return; // the count-in owns the road; pads answer after it
+        }
+        if (lane >= 0 && lane < 4 && (this.screen == 4 || this.screen == 2)) {
+            board().pressAge[lane] = 0;
+        }
+        let b = board();
+        if (b.practice > 0) {
+            // Practice gating: only the lit side counts; the wrong pad
+            // presses but does not advance. Two correct strokes start the
+            // real count-in at score 0.
+            if (lane != b.practice - 1) {
+                return;
+            }
+            b.hitAge[lane] = 0;
+            this.playBell(lane == 0 ? 69 : 76, 1.0);
+            if (b.practice == 1) {
+                b.practice = 2;
+                return;
+            }
+            b.practice = 0;
+            this.playedPads = true;
+            this.beginAudio();
+            return;
+        }
+        this.lastStrokeAt = this.runClock;
         // A new stroke in a lane means the previous key was released: settle
         // any hold tail first (it may still earn its bonus near the end).
         this.releaseLane(lane);
@@ -1711,6 +1834,23 @@ export class GameCore extends Layout {
             }
         }
         if (best == null) {
+            // Nothing in the window: say why the stroke fell silent — the
+            // wrong side when the other lane held a hittable note, else the
+            // ring is still empty.
+            let otherSide = false;
+            for (let i = 0; i < this.hits.length; i++) {
+                let hit = this.hits[i];
+                if (hit.judged || hit.lane == lane || hit.pressAt >= 0) {
+                    continue;
+                }
+                let d = Math.abs(seconds - hit.t / this.ticksPerSecond());
+                if (d <= window) {
+                    otherSide = true;
+                    break;
+                }
+            }
+            this.timingText = otherSide ? "Other side" : "Wait for the ring";
+            this.timingUntil = this.runClock + 0.40;
             return;
         }
         if (best!.chordSize > 1) {
@@ -1969,11 +2109,14 @@ export class GameCore extends Layout {
         let total = this.hits.length;
         let musicians = this.musicianCount();
         let awake = this.awakeCount();
-        this.medals = 1;
-        if (acc >= 0.9) {
+        // A run with no hits earns nothing: medals and the unlock only count
+        // when the player actually played more notes than they missed.
+        let participated = this.judged > this.misses;
+        this.medals = participated ? 1 : 0;
+        if (participated && acc >= 0.9) {
             this.medals |= 2;
         }
-        if (musicians > 0 && awake >= musicians) {
+        if (participated && musicians > 0 && awake >= musicians) {
             this.medals |= 4;
         }
         if (this.level >= 0 && this.level < 3 && this.routeId >= 1 && this.routeId <= 5) {
@@ -2089,6 +2232,9 @@ export class GameCore extends Layout {
         if (this.pStarted != null) {
             this.pStarted!.value = this.audioStarted && !this.finished;
         }
+        if (this.pPracticeStep != null) {
+            this.pPracticeStep!.value = board().practice;
+        }
         if (this.pFinished != null) {
             this.pFinished!.value = this.finished;
         }
@@ -2127,11 +2273,13 @@ export class GameCore extends Layout {
         }
         let coverShot = this.pCover != null && this.pCover!.value > 0.5;
         if (this.pArtTitleY != null) {
-            this.pArtTitleY!.value = coverShot ? ah * 0.26 : ah * 0.235 + 9.2;
+            // Landscape pulls the wordmark up so it clears the title buttons.
+            this.pArtTitleY!.value = coverShot ? ah * 0.115
+                : (ah < 560 ? ah * 0.14 + 9.2 : ah * 0.125 + 9.2);
         }
         // The cover render is a square at 1024: the fixed-coordinate art has to
-        // be scaled up to sit on it; every other viewport keeps scale 1.
-        let titleScale = coverShot ? aw / 620.0 : 1.0;
+        // be scaled up to sit on it; narrow viewports scale it down to fit.
+        let titleScale = coverShot ? aw / 550.0 : Math.min(ah < 560 ? 0.75 : 1, aw / 390.0);
         if (this.pArtTitleSX != null) {
             this.pArtTitleSX!.value = titleScale;
         }
@@ -2139,9 +2287,11 @@ export class GameCore extends Layout {
             this.pArtTitleSY!.value = titleScale;
         }
         let cardW = Math.min(aw * 0.82, 480);
-        let cardsY = Math.max(ah * 0.24, ah * 0.14 + 64);
-        let routeH = Math.max(40, Math.min(62, ah * 0.075));
-        let routeGap = Math.min(10, cardW * 0.03);
+        // Compact spacing in landscape; mirrors drawLevels/buttonsFor.
+        let compact = ah < 560;
+        let cardsY = routeCardsY(ah);
+        let routeH = compact ? 36 : Math.max(40, Math.min(62, ah * 0.075));
+        let routeGap = compact ? 8 : Math.min(10, cardW * 0.03);
         let routeW = (cardW - routeGap * 2) / 3;
         if (this.pArtCards != null) {
             this.pArtCards!.value = this.screen == 1 ? artFade : 0;
@@ -2177,7 +2327,7 @@ export class GameCore extends Layout {
             this.pArtMedalsX!.value = acx;
         }
         if (this.pArtMedalsY != null) {
-            this.pArtMedalsY!.value = ah * 0.22 + 230;
+            this.pArtMedalsY!.value = ah < 560 ? ah * 0.08 + 186 : ah * 0.22 + 230;
         }
         if (this.pArtMedal1 != null) {
             this.pArtMedal1!.value = resultsT > 0.15
@@ -2220,6 +2370,30 @@ export class GameCore extends Layout {
         }
         if (this.pDawn != null) {
             this.pDawn!.value = this.dawnValue;
+        }
+        // Finale: 0 until the last eight bars of the song, then ramps to 1 by
+        // the finish and holds. The sky stages the sunrise on it.
+        let finale = this.song != null
+            && (this.screen == 4 || this.screen == 5 || this.screen == 6)
+            ? Math.max(0, Math.min(1, 1 - (1 - this.progressValue) * <f64>this.song!.bars / 8.0))
+            : 0;
+        if (this.finished) {
+            finale = 1;
+        }
+        if (this.judged <= this.misses) {
+            // A hitless run is a quiet road, not a sunrise.
+            finale = 0;
+        }
+        if (this.pFinale != null) {
+            this.pFinale!.value = finale;
+        }
+        // Whale wake: 0 until musician 1 joins, then one bar of song ticks
+        // to 1 — the leap runs on the song clock and pauses with it.
+        let whaleWake = this.awake[1] && this.whaleWakeTick >= 0
+            ? Math.max(0, Math.min(1, (shownTicks - this.whaleWakeTick) / 48.0))
+            : 0;
+        if (this.pWhaleWake != null) {
+            this.pWhaleWake!.value = whaleWake;
         }
         if (this.pScreen != null) {
             this.pScreen!.value = this.screenName(this.screen);
@@ -2313,8 +2487,16 @@ export class GameCore extends Layout {
             // starting audio; ride entry goes through startRide instead.
             this.loadRun();
         }
+        // Pad ages tick even before audio starts (practice uses them).
+        board().age(seconds);
         if (!this.audioStarted) {
             this.clockState = 0;
+            this.publish();
+            return true;
+        }
+        if (this.screen == 5) {
+            // Paused (manual or idle): hold the chart, grace, score and pad
+            // ages frozen; publish so the processor snapshot stays fresh.
             this.publish();
             return true;
         }
@@ -2330,10 +2512,22 @@ export class GameCore extends Layout {
                 this.resumeCountingSeen = false;
             }
         }
-        if (this.screen == 4 || this.screen == 5 || this.screen == 6) {
+        if (this.screen == 4 && this.latest.counting <= 0) {
             this.runAutopilot();
             this.resolveStaleChords();
             this.judgeMisses();
+            // Idle auto-pause: four straight misses AND no press in the last
+            // two seconds means the player walked away — park the ride rather
+            // than let the chart fail in silence. Real presses reset both.
+            // Autopilot rides keep running (mode 3 exercises the pause path).
+            if (this.screen == 4 && !this.finished
+                && (this.autopilot == 0 || this.autopilot == 3)
+                && this.missStreak >= 4 && this.runClock - this.lastStrokeAt >= 2.0) {
+                board().idlePause = true;
+                this.pauseRide();
+                this.publish();
+                return true;
+            }
             this.completeDueHolds();
             this.fireDueFlourish();
             this.fillBoard();
@@ -2394,8 +2588,13 @@ export class GameCore extends Layout {
         } else {
             this.momentum += (0.3 - this.momentum) * Math.min(1, seconds * 2.0);
         }
-        if (this.screen == 4) {
-            // Live sky gain: the pad follows the groove frame to frame.
+        // Live sky gain: the pad follows the groove frame to frame. On the
+        // results screen keep publishing too — the streams may still be
+        // queueing their last blocks, and a stale mask would leave a partial
+        // reader blocking the engine's gate until the end.
+        if (this.screen == 4
+            || (this.screen == 6 && this.streams.length > 0
+                && this.latest.ended == 0)) {
             this.publishKnobs();
         }
         this.publish();
@@ -2403,7 +2602,7 @@ export class GameCore extends Layout {
     }
 
     laneForKey(key: i32): i32 {
-        if (this.level >= 2) {
+        if (this.level >= 2 && this.screen != 2) {
             if (key == KEY_D) {
                 return 0;
             }
@@ -2428,7 +2627,7 @@ export class GameCore extends Layout {
     }
 
     laneForPad(name: string): i32 {
-        if (this.level >= 2) {
+        if (this.level >= 2 && this.screen != 2) {
             if (name == "leftShoulder") {
                 return 0;
             }
@@ -2468,11 +2667,31 @@ export class GameCore extends Layout {
         this.seenKeypad = true;
         let key = <i32>event.key;
         if (this.screen == 0) {
+            // The title has two focusable buttons. Enter/Space rides at once
+            // when nothing is focused yet; arrows move between the two;
+            // every other key keeps the old open-the-routes behaviour.
+            if (key == KEY_ENTER || key == KEY_SPACE) {
+                let list = this.freshButtons();
+                if (list.focus >= 0 && list.focus < list.count && list.enabled[list.focus]) {
+                    this.activateFocused();
+                } else {
+                    this.wakeSky();
+                }
+                return true;
+            }
+            if (key == KEY_LEFT || key == KEY_RIGHT
+                || key == KEY_UP || key == KEY_DOWN) {
+                let dx = key == KEY_LEFT ? -1 : key == KEY_RIGHT ? 1 : 0;
+                let dy = key == KEY_UP ? -1 : key == KEY_DOWN ? 1 : 0;
+                this.freshButtons().moveFocus(dx, dy);
+                return true;
+            }
             this.setScreen(1);
             return true;
         }
         if (this.screen == 4) {
             if (key == KEY_ESC || key == KEY_P) {
+                // Practice is pre-ride: pause exits to routes.
                 this.pauseRide();
                 return true;
             }
@@ -2539,15 +2758,17 @@ export class GameCore extends Layout {
 
     override pointerDown(event: PointerEvent): void {
         this.seenPointer = true;
-        if (this.screen == 0) {
-            this.setScreen(1);
-            event.hit();
-            return;
-        }
+        // Buttons win everywhere — the title's two live inside the old
+        // tap-anywhere region, so they are tested before the fallback.
         let idx = this.freshButtons().hitAt(event.position.x, event.position.y);
         if (idx >= 0) {
             buttons().focus = idx;
             this.activate(buttons().id[idx]);
+            event.hit();
+            return;
+        }
+        if (this.screen == 0) {
+            this.setScreen(1);
             event.hit();
             return;
         }
@@ -2622,7 +2843,27 @@ export class GameCore extends Layout {
             return true;
         }
         if (this.screen == 0) {
-            this.setScreen(1);
+            // Mirror the keyboard: d-pad moves focus over the title buttons,
+            // south/start rides First Light (or the focused button), anything
+            // else keeps the old open-the-routes behaviour.
+            if (name == "dpadLeft") {
+                this.freshButtons().moveFocus(-1, 0);
+            } else if (name == "dpadRight") {
+                this.freshButtons().moveFocus(1, 0);
+            } else if (name == "dpadUp") {
+                this.freshButtons().moveFocus(0, -1);
+            } else if (name == "dpadDown") {
+                this.freshButtons().moveFocus(0, 1);
+            } else if (name == "south" || name == "start") {
+                let list = this.freshButtons();
+                if (list.focus >= 0 && list.focus < list.count && list.enabled[list.focus]) {
+                    this.activateFocused();
+                } else {
+                    this.wakeSky();
+                }
+            } else {
+                this.setScreen(1);
+            }
             return true;
         }
         if (this.screen == 4) {
