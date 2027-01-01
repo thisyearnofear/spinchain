@@ -14,12 +14,12 @@ authorization, and the exact commands to repeat the checks.
 
 | Item | State |
 |---|---|
-| Frozen capture snapshot | Daytona `/work/dev-e-1617`; source = `2c1763f` + world commits `ecf51d6`/`aaf3b3f` + the Dev E `ui/ui.as` legibility fix (now part of `da7d96a`) |
-| Last green gate | 2027-01-01 16:35 UTC (HEAD tree incl. `da7d96a` wake toast): `rive . --verify` **0 errors, 20 warnings**, build **13,403,044 bytes**; `node --test tools/*.test.mjs` **21 pass, 0 fail** |
-| Proof stills | Captured and visually inspected: 8 frames including the six proof beats, plus First Light cast and results |
-| Clean vs recovery comparison | Captured mode 4 vs mode 5; results 97.5% / FIRST LIGHT / 7 medals vs 76.5% / SUNRISE / 5 medals |
-| Responsive | 844×390 and 1600×700 driven with keyboard Space/A/K through results; results at 2609 |
-| Performance | Headless Daytona baseline only (see §4); **not** real-device proof |
+| Integrated candidate | Local HEAD `7aaa9e2` at capture time: Dev A core contract + world/hud integration + wake copy + earned prop light + official-rules/provenance docs + Dev D flock/companion/camera choreography + compact sigil input fix + title hook copy |
+| Last green gate | 2027-01-01 16:58 UTC integrated candidate: `rive . --verify` **0 errors, 20 warnings**, `.riv` **13,436,139 bytes**; `node --test tools/*.test.mjs` **21 pass, 0 fail** (`build/green-integrated.log`) |
+| Proof stills | Fresh integrated capture `build/final-candidate/proof/` checked and visually inspected: 8 frames including title, hit, wave, First Light, whale, mid-run, finale, results; contact sheet `build/final-candidate/proof-contact.jpg` |
+| Clean vs recovery comparison | Fresh integrated mode 4 vs mode 5 checks pass; results 97.5% / FIRST LIGHT / 7 medals vs 76.5% / SUNRISE / 5 medals; contact sheets in `build/final-candidate/` |
+| Responsive | Fresh integrated 844×390 and 1600×700 keyboard runs pass through results; inspected landscape f1400/f2609 after the compact sigil target fix |
+| Performance | Headless Daytona baseline plus Dev D post-choreography comparison only (see §4 and `dawn-chorus-dev-d-completion.md`); **not** real-device proof |
 | Real-device QA | **Blocked — needs owner phone hardware** (iOS Safari + Android Chrome). No physical device test was performed |
 | Publish / live title | Live Realm still serves the earlier rebuild `747b1f5`; rescue build is **not published**. Publishing needs explicit owner authorization |
 | Submission copy | Refreshed draft in §6; old copy in `lead-to-owner-submission-review.md` is superseded for mechanics |
@@ -143,7 +143,35 @@ uses `capture/proof`, `capture/recovery`, `capture/clean` and
 `capture/responsive` for the two responsive profiles. Both layouts are
 accepted by `--check`.
 
-## 4. Evidence captured on the snapshot (16:18–16:30 UTC)
+## 4. Final integrated candidate refresh (16:58–17:02 UTC)
+
+The deterministic harness was rerun after Dev D's flock/companion/camera
+commit, the compact sigil input fix and the title hook copy. Artifacts are
+under gitignored `rive/dawnchorus/build/final-candidate/`:
+
+- `proof/`, `recovery/`, `clean/`, `landscape/`, `wide/` — PNG+JSON dumps and
+  run logs; every `--check` passed and every checked dump has `skyOk=1`,
+  `stalls=0`.
+- `proof-contact.jpg` — inspected 8-up contact sheet. It shows the updated
+  title hook (“Tap the beat to wake the sky”), first hit, first wave, active
+  First Light, whale answer, transformed mid-run, whale/sun finale and Dawn
+  Portrait results.
+- `recovery-contact.jpg` — inspected comparison contact sheet. Mode 5 still
+  reaches SUNRISE at 76.5% (intentional: imperfect play can recover), while
+  the clean run reaches FIRST LIGHT at 97.5%.
+- Landscape `landscape-f1400.png` / `landscape-f2609.png` — visually inspected
+  after the sigil input fix. The compact sigil is clear of accuracy; board,
+  pads, strike line, labels, medals and results buttons remain readable.
+- Green gate immediately before capture: `build/green-integrated.log`,
+  0 errors / 20 warnings, 21/21 tests.
+
+These remain scripted deterministic captures, not human performance or device
+recordings. Dev D's separate completion note records the post-choreography
+headless performance comparison. Use this `final-candidate` set for final
+submission stills unless a later editor/handwork pass requires one last
+recapture.
+
+## 4A. Historical evidence captured on the snapshot (16:18–16:30 UTC)
 
 All artifacts are under the gitignored
 `rive/dawnchorus/build/dev-e-1617/`; logs are local, not in git. The stills
@@ -233,8 +261,10 @@ owner has authorized**, with sound on:
 3. First 60 seconds: first scored hit spark, first clean-phrase wavefront,
    visible dawn bloom, whale answer inside the first minute.
 4. First Light: charge by accurate hits; at READY check the top-right sigil
-   and label; tap the top-right sigil (x ≥ 0.66w, y ≤ 170) and confirm it
-   only triggers when READY and never steals a lane tap; verify the 4-second
+   and label; tap the visible sigil (the portrait corner, or left of the
+   accuracy stack in compact landscape — input now mirrors the visual) and
+   confirm it only triggers when READY and never steals a lane tap; verify the
+   4-second
    active state, double points and the bright cast/wave.
 5. Recovery: miss a phrase and watch the world cool (dusk relapse), then
    recover with a clean phrase; confirm results show a lower grade/percentage
