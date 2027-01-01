@@ -260,6 +260,17 @@ nargo compile
 nargo test
 ```
 
+#### Circuit artefacts
+
+Compiled circuit files are tracked as release artefacts under
+`circuits/effort_threshold/artifacts/` (`effort_threshold.json`, `vk/vk`,
+`vk/vk_hash`; see the README there for toolchain, hashes and regeneration).
+The copy served to the browser at `public/circuits/effort_threshold/target/` is
+**generated and gitignored** — `pnpm zk:sync` refreshes it and runs on
+`postinstall`, `dev` and `build`; `./circuits/compile.sh` compiles and copies
+the result into `artifacts/` then syncs `public/`. Do not commit anything under
+`public/circuits/`.
+
 #### Generating the Real Solidity Verifier
 
 ```bash
@@ -325,8 +336,8 @@ SpinChain is heavy on purpose (in-browser UltraHonk + Three/Rive). Deployment St
 3. **Prefer Preview over Production.** Ship work-in-progress on Preview URLs. Promote to Production when you intentionally want a new live alias. Avoid rapid `--prod` / push-to-main spam.
 4. **Batch before promoting.** Multiple commits → one production deploy when possible. Aim for **≤ a few production deploys per day**, not dozens.
 5. **Keep rollback history short.** Retention is already 30 days (Hobby max). Periodically prune old Preview and non-aliased Production deployments; keep roughly the latest **10 production** + a handful of Preview. Live aliases (`spinchain.vercel.app`) must stay.
-6. **Do not grow `public/` with large media.** Prefer remote/CDN (e.g. Blob) for big videos/archives. Circuit JSON in `public/circuits/` stays small; Rive WASM (~1.8 MB) is expected.
-7. **Exclude non-app trees from upload.** `.vercelignore` must keep `contracts/`, circuit sources, Rive sources, mobile, and reports out of the deploy upload/cache noise.
+6. **Do not grow `public/` with large media.** Prefer remote/CDN (e.g. Blob) for big videos/archives. Circuit JSON in `public/circuits/` stays small (it is a generated copy of `circuits/effort_threshold/artifacts/effort_threshold.json`, ~40 KB); Rive WASM (~1.8 MB) is expected.
+7. **Exclude non-app trees from upload.** `.vercelignore` must keep `contracts/`, circuit sources (except `circuits/effort_threshold/artifacts/`, which the build syncs into `public/`), Rive sources, mobile, and reports out of the deploy upload/cache noise.
 8. **Accept the client ZK payload.** Browser Barretenberg (~8 MB) + Noir WASM (~3 MB) are product cost of in-browser proving. Do not move proving to a Vercel Function to “save” static size — that would blow Functions Storage and cold starts.
 
 **Expected size profile (order of magnitude):**

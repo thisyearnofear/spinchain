@@ -44,10 +44,12 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      # Pinned, and pinned to the version this circuit is developed against
-      # locally (nargo 1.0.0-beta.22). `circuits/effort_threshold/Nargo.toml`
-      # only requires `>=0.33.0`, which is not a constraint anyone can build
-      # reproducibly from.
+      # Pinned to the version this circuit is developed against locally
+      # (nargo 1.0.0-beta.22). `circuits/effort_threshold/Nargo.toml` only
+      # requires `>=0.33.0` because nargo rejects pre-release versions in
+      # `compiler_version` ("Requirements may only refer to full releases"), so
+      # this env var and circuits/effort_threshold/artifacts/README.md are the
+      # reproducible pin.
       NOIR_VERSION: 1.0.0-beta.22
 
     steps:
@@ -80,3 +82,19 @@ jobs:
       - name: Run circuit tests
         working-directory: circuits/effort_threshold
         run: nargo test
+
+      # The tracked artefact must be what this pinned toolchain builds from
+      # source. Only `file_map[].path` (the build machine's absolute path) is
+      # allowed to differ; bytecode, abi and hash must match exactly.
+      - name: Tracked artefact matches rebuilt circuit
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const a = JSON.parse(fs.readFileSync("circuits/effort_threshold/artifacts/effort_threshold.json", "utf8"));
+            const b = JSON.parse(fs.readFileSync("circuits/effort_threshold/target/effort_threshold.json", "utf8"));
+            if (a.bytecode !== b.bytecode || a.hash !== b.hash || JSON.stringify(a.abi) !== JSON.stringify(b.abi)) {
+              console.error("Tracked circuit artefact is stale: run ./circuits/compile.sh with nargo 1.0.0-beta.22 and commit circuits/effort_threshold/artifacts/.");
+              process.exit(1);
+            }
+            console.log("Tracked circuit artefact matches source at nargo 1.0.0-beta.22");
+          '

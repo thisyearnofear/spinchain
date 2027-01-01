@@ -9,8 +9,14 @@
 # Smart contracts / Foundry
 /contracts/
 
-# Circuit sources (runtime uses public/circuits/*.json only)
-/circuits/
+# Circuit sources: the deploy needs only the tracked release artefacts under
+# circuits/effort_threshold/artifacts/ (scripts/zk/sync-circuit-artifacts.mjs
+# copies effort_threshold.json into public/ during install/build). Everything
+# else under circuits/ stays out of the upload.
+/circuits/*
+!/circuits/effort_threshold/
+/circuits/effort_threshold/*
+!/circuits/effort_threshold/artifacts/
 
 # Rive design sources (runtime uses public/rive/*)
 /rive/
@@ -39,7 +45,7 @@
 !README.md
 /docs/
 
-# Keep scripts/ — postinstall (copy-rive-wasm) runs on Vercel install
+# Keep scripts/ — postinstall (copy-rive-wasm + zk sync) runs on Vercel install
 *.log
 .env*
 !.env.example

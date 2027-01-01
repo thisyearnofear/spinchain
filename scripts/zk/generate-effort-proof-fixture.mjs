@@ -19,7 +19,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CIRCUIT_DIR = join(root, "circuits/effort_threshold");
 const SHIPPED_ARTIFACT = join(
   root,
-  "public/circuits/effort_threshold/target/effort_threshold.json",
+  "circuits/effort_threshold/artifacts/effort_threshold.json",
 );
 const OUT_PATH = join(root, "contracts/evm/test/fixtures/effort_proof.json");
 const BB_BIN = join(
