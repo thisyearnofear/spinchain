@@ -25,7 +25,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
-const CHAIN_OFFSET = { r1: 0, r2: 2704, r3: 5498, r4: 8292, r5: 11086 };
+const CHAIN_OFFSET = { r1: 0, r2: 2764, r3: 5558, r4: 8352, r5: 11146 };
 const INPUTS = ["r1", "r2", "r3", "r4", "r5", "rec"];
 
 // Audio source per route: chain.wav for the processor routes, the recovery
@@ -45,22 +45,22 @@ const AUDIO = {
 // whale wake f600-940, finale f2100-2500, results f2550. Recovery capture:
 // relapse builds f600-1000, recovered by f1200.
 const MAIN_SHOTS = [
-  // title hero over the sleeping lagoon, wordmark settled
-  { route: "r1", from: 8, to: 68 },
+  // title hero over the sleeping lagoon, wordmark settled (hero held 3 s)
+  { route: "r1", from: 5, to: 88 },
   // wake taps: blue then gold practice strokes
-  { route: "r1", from: 68, to: 102 },
+  { route: "r1", from: 88, to: 162 },
   // count-in clicks, road rolls, first notes struck
-  { route: "r1", from: 102, to: 252 },
-  // first clean phrase casts the first Dawnwave (fires ~326)
-  { route: "r1", from: 288, to: 352, caption: "every clean phrase casts a dawnwave" },
+  { route: "r1", from: 162, to: 312 },
+  // first clean phrase casts the first Dawnwave (fires ~386)
+  { route: "r1", from: 348, to: 412, caption: "every clean phrase casts a dawnwave" },
   // the world answers: veins lit, dawn rising
-  { route: "r1", from: 420, to: 486 },
-  // First Light charged, cast by the player (~562), double points
-  { route: "r1", from: 516, to: 606, caption: "first light — cast when you choose" },
+  { route: "r1", from: 480, to: 546 },
+  // First Light charged, cast by the player (~622), double points
+  { route: "r1", from: 576, to: 666, caption: "first light — cast when you choose" },
   // the sky whale wakes and answers (whaleWake .29 -> .91)
-  { route: "r1", from: 886, to: 966 },
+  { route: "r1", from: 946, to: 1026 },
   // transformed mid-run: whale aloft, dawn bloom, lit causeway
-  { route: "r1", from: 1350, to: 1500 },
+  { route: "r1", from: 1410, to: 1560 },
   // dusk pushes back: misses cool the world
   { route: "rec", from: 860, to: 1010, caption: "misses push the dusk back in" },
   // a clean phrase recovers the morning
@@ -71,26 +71,26 @@ const MAIN_SHOTS = [
   { route: "r4", from: 2246, to: 2376 },
   { route: "r5", from: 2246, to: 2376 },
   // finale: the ride into sunrise
-  { route: "r1", from: 2380, to: 2506 },
+  { route: "r1", from: 2440, to: 2566 },
   // results: Dawn Portrait, medals settle, "You woke the morning"
-  { route: "r1", from: 2550, to: 2642 },
+  { route: "r1", from: 2610, to: 2702, audioFrom: 2440 },
   // epilogue: the five route cards
-  { route: "r1", from: 2642, to: 2699, endcard: true },
+  { route: "r1", from: 2702, to: 2759, endcard: true, audioFrom: 2532 },
 ];
 
 // 35 s social cut: same grammar, tighter.
 const SOCIAL_SHOTS = [
-  { route: "r1", from: 8, to: 62 },
-  { route: "r1", from: 102, to: 216 },
-  { route: "r1", from: 288, to: 352 },
-  { route: "r1", from: 510, to: 612 },
-  { route: "r1", from: 886, to: 966 },
+  { route: "r1", from: 5, to: 80 },
+  { route: "r1", from: 162, to: 276 },
+  { route: "r1", from: 348, to: 412 },
+  { route: "r1", from: 570, to: 672 },
+  { route: "r1", from: 946, to: 1026 },
   { route: "rec", from: 900, to: 1010 },
   { route: "rec", from: 1110, to: 1220 },
   { route: "r2", from: 2265, to: 2355 },
   { route: "r4", from: 2265, to: 2355 },
-  { route: "r1", from: 2390, to: 2506 },
-  { route: "r1", from: 2548, to: 2650, endcard: true },
+  { route: "r1", from: 2450, to: 2566 },
+  { route: "r1", from: 2608, to: 2710, endcard: true, audioFrom: 2460 },
 ];
 
 function escapeText(text) {
@@ -114,8 +114,9 @@ function build(filmDir, output, shots) {
     const vtail = hold ? `,tpad=stop_mode=clone:stop=${hold}` : "";
     graph.push(`[${vi}:v]trim=start_frame=${shot.from}:end_frame=${shot.to}${vtail},setpts=N/(30*TB)[v${i}]`);
     const a = AUDIO[shot.route];
-    const t0 = (a.offset + shot.from) / 30;
-    const t1 = (a.offset + shot.to) / 30;
+    const aFrom = shot.audioFrom ?? shot.from;
+    const t0 = (a.offset + aFrom) / 30;
+    const t1 = t0 + (shot.to - shot.from) / 30;
     const dur = t1 - t0;
     const fade = Math.min(0.09, dur / 4);
     const apad = hold ? `,apad=whole_dur=${(dur + hold).toFixed(3)}` : "";

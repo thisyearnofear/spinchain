@@ -418,7 +418,49 @@ never run a Realm publish or social post without explicit owner go-ahead. If
 the owner publishes, record the published commit/build hash and check the
 live Realm link plays before the Contra/social posts go out.
 
+## 7A. Rescue trailer + social cut — candidate v4/v3 captured and edited (19:10 UTC)
+
+New pipeline, all committed: `tools/film-capture.mjs` (frame-exact capture
+streams) and `tools/trailer-edit.mjs` (editor). Captured on the Daytona
+sandbox `dawn-chorus-film` (`sbx_QBafVYXLuVLHG2XXsarFuy-us-east-iad-2`),
+not the owner Mac:
+
+- **Chain capture**: one continuous headless process, all five routes at
+  390×844 30 fps with `--render-audio`; in-memory unlock chain; 13,876 film
+  frames in 463 s; audio verified frame-aligned within ~0.06 s; routes 4-5
+  are silent in the wav (Audio.play fallback) and use
+  `tools/render-fallback-performance.mjs` reconstructions in the edit.
+- **Recovery capture**: autopilot=5, 1,600 frames; dumps confirm the relapse
+  arc (duskRelapse 0.046 → 0.137 at f1000 → 0.000 at f1200), `skyOk=1`,
+  `stalls=0` throughout.
+- **Main trailer** `build/dev-e-candidate/dawn-chorus-rescue-trailer.mp4`:
+  **61.2 s**, 390×844, H.264+AAC, sha256
+  `074c8810ea931a7020caece9394611c79857ee1fd6a2ccbbb7250f0468080c03`.
+  Structure: title hero → practice → first notes → first Dawnwave → First
+  Light cast → whale answer → transformed mid-run → dusk relapse → recovery
+  → four-biome montage → finale → Dawn Portrait results → end card. Captions
+  carry the mechanics story; the finale climax audio carries through the
+  (authentically silent) results/epilogue. No dead air except the natural
+  title fade-in and final decay.
+- **Social cut** `build/dev-e-candidate/dawn-chorus-social-cut.mp4`:
+  **36 s** (over the 30 s minimum), same grammar, tighter.
+  sha256 `2ff7111e81e4cd8159a5818f8ee392104ed987ccc7288235bb4f60ee8e35c6f9`.
+- Both cuts visually reviewed frame-by-frame (grids in
+  `/tmp/dc-film-relay/review/` — not preserved) and volume-checked
+  (max -2.5 dBFS after the headroom pass).
+
+**Stale-footage caveat**: the capture predates `b93a3a4` (Dev C boiling-line
+sigil + medallion tilt). Owner decided: agents polish one more hour, then
+feature freeze, then a **final recapture** rebuilds both videos. The
+recapture uses the updated `film-capture.mjs` which holds three seconds of
+title hero (taps shifted +60 frames); the edit's r1 event frames and chain
+offsets shift +60 accordingly and must be re-read from the fresh dumps.
+Honesty: both videos are scripted autopilot headless captures, not human
+performance or device recordings; routes 4-5 film audio is the documented
+representative reconstruction.
+
 ## 8. Immediate next actions
+
 
 - Owner: authorize/publish the rescue candidate when ready; run the §5 device
   pass on iOS Safari + Android Chrome (this is the remaining 35+ gate).
