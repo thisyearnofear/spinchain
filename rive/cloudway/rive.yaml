@@ -1,0 +1,10 @@
+name: cloudway
+main: main
+scripting: wasm
+artboard:
+  width: 960
+  height: 600
+  background: "#071226"
+logs:
+  file: build/rive.log
+  problems: build/problems.log

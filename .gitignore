@@ -72,6 +72,14 @@ contracts/move/**/deployment.log
 circuits/*/target/
 
 # AI coding assistants
+*.qoder.site
+
+# Python local bytecode
+__pycache__/
+*.pyc
+
+# Root-level screen/video captures
+/*.mp4
 .junie/
 .orchids/
 .cursor/

@@ -1,0 +1,9 @@
+name: s2-song-clock
+main: "S2"
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+pages:
+  workspaceId: 1415095
+  name: "dawnchorus-audio-test"

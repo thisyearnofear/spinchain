@@ -15,6 +15,7 @@ import { useRiderProfile } from "@/app/stores/rider-profile-store";
 import { m, AnimatePresence } from "framer-motion";
 import { dropdownTransition } from "@/app/lib/motion";
 import { Bike, Flame, GraduationCap } from "lucide-react";
+import { DAWN_CHORUS_URL } from "@/app/config";
 
 function useSuiWalletVisible(): boolean {
   const pathname = usePathname();
@@ -196,6 +197,8 @@ function RiderIdentityChip() {
 interface NavItem {
   href: string;
   label: string;
+  // Opens in a new tab (an off-site experience, not an app route).
+  external?: boolean;
 }
 
 function NavTabs({ items, pathname, isInstructorMode }: { items: NavItem[]; pathname: string; isInstructorMode: boolean }) {
@@ -203,7 +206,7 @@ function NavTabs({ items, pathname, isInstructorMode }: { items: NavItem[]; path
   const pillRef = useRef<HTMLSpanElement | null>(null);
 
   const activeIndex = useMemo(() => {
-    const idx = items.findIndex(item => pathname === item.href || pathname?.startsWith(item.href + "/"));
+    const idx = items.findIndex(item => !item.external && (pathname === item.href || pathname?.startsWith(item.href + "/")));
     return idx >= 0 ? idx : 0;
   }, [items, pathname]);
 
@@ -250,17 +253,31 @@ function NavTabs({ items, pathname, isInstructorMode }: { items: NavItem[]; path
         }`}
       />
       {items.map((item) => {
-        const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
+        const isActive = !item.external && (pathname === item.href || pathname?.startsWith(item.href + "/"));
+        const className = `relative z-10 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors ${
+          isActive
+            ? "text-[color:var(--foreground)]"
+            : "text-[color:var(--muted)] hover:text-[color:var(--foreground)]"
+        }`;
+        if (item.external) {
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={className}
+            >
+              {item.label}
+            </a>
+          );
+        }
         return (
           <Link
             key={item.href}
             href={item.href}
             ref={(el) => { tabRefs.current[item.href] = el; }}
-            className={`relative z-10 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              isActive
-                ? "text-[color:var(--foreground)]"
-                : "text-[color:var(--muted)] hover:text-[color:var(--foreground)]"
-            }`}
+            className={className}
           >
             {item.label}
           </Link>
@@ -270,17 +287,21 @@ function NavTabs({ items, pathname, isInstructorMode }: { items: NavItem[]; path
   );
 }
 
-function MobileNavLink({ href, children, onClick, active }: { href: string; children: React.ReactNode; onClick?: () => void; active?: boolean }) {
+function MobileNavLink({ href, children, onClick, active, external }: { href: string; children: React.ReactNode; onClick?: () => void; active?: boolean; external?: boolean }) {
+  const className = `block w-full text-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
+    active
+      ? "bg-[color:var(--accent)]/10 text-[color:var(--foreground)] border border-[color:var(--accent)]/20"
+      : "text-[color:var(--muted)] hover:text-[color:var(--foreground)] border border-white/5 bg-white/[0.02]"
+  }`;
+  if (external) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className={className}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link
-      href={href}
-      onClick={onClick}
-      className={`block w-full text-center rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
-        active
-          ? "bg-[color:var(--accent)]/10 text-[color:var(--foreground)] border border-[color:var(--accent)]/20"
-          : "text-[color:var(--muted)] hover:text-[color:var(--foreground)] border border-white/5 bg-white/[0.02]"
-      }`}
-    >
+    <Link href={href} onClick={onClick} className={className}>
       {children}
     </Link>
   );
@@ -327,6 +348,7 @@ export function PrimaryNav() {
         { href: "/rider", label: "Explore" },
         { href: "/rider/journey", label: "Activity" },
         { href: "/routes", label: "Routes" },
+        { href: DAWN_CHORUS_URL, label: "Dawn Chorus", external: true },
       ];
 
   return (
@@ -384,7 +406,8 @@ export function PrimaryNav() {
                     key={item.href}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    active={pathname === item.href || pathname?.startsWith(item.href + "/")}
+                    external={item.external}
+                    active={!item.external && (pathname === item.href || pathname?.startsWith(item.href + "/"))}
                   >
                     {item.label}
                   </MobileNavLink>

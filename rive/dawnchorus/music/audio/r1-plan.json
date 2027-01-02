@@ -1,0 +1,49 @@
+{
+  "model_id": "music_v2_5",
+  "composition_plan": {
+    "chunks": [
+      {
+        "text": "[Intro]",
+        "duration_ms": 8571,
+        "positive_styles": ["instrumental", "112 BPM", "A minor", "dream-pop synthwave", "soft warm analog pad chords only", "sparse glassy bell tones", "pre-dawn stillness above the clouds", "steady tempo from the first beat", "wide stereo", "great production quality"],
+        "negative_styles": ["vocals", "lead melody", "drums", "bass", "tempo changes", "rubato"],
+        "context_adherence": "high"
+      },
+      {
+        "text": "[Verse 1]",
+        "duration_ms": 17143,
+        "positive_styles": ["112 BPM", "A minor", "warm round analog synth bass playing steady eighth notes from the first downbeat", "pads sustained", "no drums yet", "gentle forward motion"],
+        "negative_styles": ["vocals", "lead melody", "drums", "tempo changes"],
+        "context_adherence": "high"
+      },
+      {
+        "text": "[Verse 2]",
+        "duration_ms": 17143,
+        "positive_styles": ["112 BPM", "A minor", "soft four-on-the-floor kick drum and crisp closed hi-hats enter on the first downbeat", "bass continues in eighth notes", "pads sustained", "building momentum"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"],
+        "context_adherence": "high"
+      },
+      {
+        "text": "[Build]",
+        "duration_ms": 8571,
+        "positive_styles": ["112 BPM", "A minor", "kick and clap on two and four", "plucky sixteenth-note synth arpeggio rising", "snare roll into the chorus", "rising energy", "hopeful"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"],
+        "context_adherence": "high"
+      },
+      {
+        "text": "[Chorus]",
+        "duration_ms": 17143,
+        "positive_styles": ["112 BPM", "A minor", "full arrangement peak", "bright open chords", "driving kick and clap", "shimmering arpeggio", "sunrise breaking over a cloud sea", "euphoric but gentle", "wide polished mix"],
+        "negative_styles": ["vocals", "lead melody", "tempo changes"],
+        "context_adherence": "high"
+      },
+      {
+        "text": "[Outro]",
+        "duration_ms": 8571,
+        "positive_styles": ["112 BPM", "A minor", "drums drop out", "final sustained chord resolving to A minor", "bells ringing out", "soft landing"],
+        "negative_styles": ["vocals", "lead melody"],
+        "context_adherence": "high"
+      }
+    ]
+  }
+}

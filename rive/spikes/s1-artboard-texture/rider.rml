@@ -1,0 +1,1077 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="1:7" viewModelId="1:80" isComponent="true" spaceId="2:1" width="160" height="160" styleId="1:5" x="700" name="Rider" id="1:2">
+        <LayoutComponentStyle name="Artboard Style" id="1:5"/>
+        <Shape x="80" y="30" rotation="0.78539819" scaleX="0" scaleY="0" opacity="0" name="Burst" id="1:30">
+            <Rectangle cornerRadiusTL="4" width="16" height="16" name="Path" id="0:194"/>
+            <Fill name="Fill" id="0:195">
+                <SolidColor colorValue="FFFBBF24" name="Color" id="0:196"/>
+            </Fill>
+        </Shape>
+        <Node name="RiderBody" id="1:20">
+            <RootBone x="62" y="76" length="26" rotation="0.4808" name="HipF" id="1:40">
+                <Shape name="ThighF" complexDependency="true" id="0:197">
+                    <Rectangle cornerRadiusTL="3" width="26" height="8" originX="0" name="Path" id="0:198"/>
+                    <Fill name="Fill" id="0:199">
+                        <SolidColor colorValue="FF334155" name="Color" id="0:200"/>
+                    </Fill>
+                </Shape>
+                <Bone length="28" name="KneeF" complexDependency="true" id="1:41">
+                    <IKConstraint parentBoneCount="1" targetId="1:100" name="KneeSolveF" id="0:201"/>
+                    <Shape name="CalfF" id="0:202">
+                        <Rectangle cornerRadiusTL="3" width="28" height="6" originX="0" name="Path" id="0:203"/>
+                        <Fill name="Fill" id="0:204">
+                            <SolidColor colorValue="FFE2E8F0" name="Color" id="0:205"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="28" name="ShoeF" id="0:206">
+                        <Rectangle cornerRadiusTL="2" width="10" height="5" name="Path" id="0:207"/>
+                        <Fill name="Fill" id="0:208">
+                            <SolidColor colorValue="FF1E293B" name="Color" id="0:209"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="30" y="1" name="Shoe Cleat F" id="0:5012">
+                        <Rectangle cornerRadiusTL="0.8" width="6" height="1.5" name="Path" id="0:5013"/>
+                        <Fill name="Fill" id="0:5014">
+                            <SolidColor colorValue="FFFF8A7A" name="Color" id="0:5015"/>
+                        </Fill>
+                    </Shape>
+                </Bone>
+            </RootBone>
+            <Node x="62" y="76" name="TorsoLean" id="1:35">
+                <Node rotation="-2.3166001" name="TorsoPose" id="1:36">
+                    <Shape x="-3.4" y="5" name="Jersey Light Panel" id="0:1400">
+                        <Rectangle cornerRadiusTL="1" width="2" height="24" originY="0" name="Path" id="0:1401"/>
+                        <Fill name="Fill" id="0:1402">
+                            <SolidColor colorValue="7AFFE7AC" name="Color" id="0:1403"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="5" y="6" name="Jersey Shadow Panel" id="0:1404">
+                        <Rectangle cornerRadiusTL="1" width="2.2" height="25" originY="0" name="Path" id="0:1405"/>
+                        <Fill name="Fill" id="0:1406">
+                            <SolidColor colorValue="8A9A5B0B" name="Color" id="0:1407"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="3.5" y="5" name="Jersey Stripe" id="0:1340">
+                        <Rectangle cornerRadiusTL="1" width="2.4" height="25" originY="0" name="Path" id="0:1341"/>
+                        <Fill name="Fill" id="0:1342">
+                            <SolidColor colorValue="CC7DD3FC" name="Color" id="0:1343"/>
+                        </Fill>
+                    </Shape>
+                    <Shape name="Torso" id="1:22">
+                        <Rectangle cornerRadiusTL="6" width="12" height="35" originY="0" name="Path" id="0:210"/>
+                        <Fill name="Fill" id="0:211">
+                            <LinearGradient endY="35" name="Gradient" id="0:212">
+                                <GradientStop colorValue="FFFBBF24" id="0:213"/>
+                                <GradientStop colorValue="FFF59E0B" position="1" id="0:214"/>
+                            </LinearGradient>
+                        </Fill>
+                    </Shape>
+                    <Node y="35" rotation="1.7473" name="ArmNode" id="1:38">
+                        <Shape y="10" name="Sleeve Cuff" id="0:1408">
+                            <Rectangle cornerRadiusTL="1.2" width="7.5" height="3" originY="0" name="Path" id="0:1409"/>
+                            <Fill name="Fill" id="0:1410">
+                                <SolidColor colorValue="CC9BE8DB" name="Color" id="0:1411"/>
+                            </Fill>
+                        </Shape>
+                        <Shape name="Sleeve" id="0:215">
+                            <Rectangle cornerRadiusTL="3" width="7" height="14" originY="0" name="Path" id="0:216"/>
+                            <Fill name="Fill" id="0:217">
+                                <SolidColor colorValue="FFF59E0B" name="Color" id="0:218"/>
+                            </Fill>
+                        </Shape>
+                        <Node y="13" rotation="0.15000001" name="ForearmNode" id="1:39">
+                            <Shape name="Forearm" id="0:219">
+                                <Rectangle cornerRadiusTL="3" width="6" height="19" originY="0" name="Path" id="0:220"/>
+                                <Fill name="Fill" id="0:221">
+                                    <SolidColor colorValue="FFF1F5F9" name="Color" id="0:222"/>
+                                </Fill>
+                            </Shape>
+                        </Node>
+                    </Node>
+                    <Node y="36" name="HeadNode" id="1:37">
+                        <Shape x="7" y="2" opacity="0" name="Mouth" id="1:34">
+                            <Rectangle cornerRadiusTL="2" width="8" height="4" name="Path" id="0:223"/>
+                            <Fill name="Fill" id="0:224">
+                                <SolidColor colorValue="E61E293B" name="Color" id="0:225"/>
+                            </Fill>
+                        </Shape>
+                        <Shape x="7" y="-2.5" rotation="0.12" name="Rider Visor" id="0:1412">
+                            <Rectangle cornerRadiusTL="1.6" width="9.5" height="4" name="Path" id="0:1413"/>
+                            <Fill name="Fill" id="0:1414">
+                                <SolidColor colorValue="FF17243C" name="Color" id="0:1415"/>
+                            </Fill>
+                        </Shape>
+                        <Shape x="-4.8" y="-9.2" rotation="0.12" name="Helmet Vent Rear" id="0:5000">
+                            <Rectangle cornerRadiusTL="0.8" width="4.8" height="1.35" name="Path" id="0:5001"/>
+                            <Fill name="Fill" id="0:5002">
+                                <SolidColor colorValue="B8232F5B" name="Color" id="0:5003"/>
+                            </Fill>
+                        </Shape>
+                        <Shape x="0.8" y="-9.6" rotation="0.12" name="Helmet Vent Mid" id="0:5004">
+                            <Rectangle cornerRadiusTL="0.8" width="5.2" height="1.35" name="Path" id="0:5005"/>
+                            <Fill name="Fill" id="0:5006">
+                                <SolidColor colorValue="B8232F5B" name="Color" id="0:5007"/>
+                            </Fill>
+                        </Shape>
+                        <Shape x="6" y="-8.8" rotation="0.12" name="Helmet Vent Front" id="0:5008">
+                            <Rectangle cornerRadiusTL="0.8" width="4.2" height="1.25" name="Path" id="0:5009"/>
+                            <Fill name="Fill" id="0:5010">
+                                <SolidColor colorValue="B8232F5B" name="Color" id="0:5011"/>
+                            </Fill>
+                        </Shape>
+                        <Shape x="-2" y="-8" rotation="0.12" name="Helmet Stripe" id="0:1300">
+                            <Rectangle cornerRadiusTL="1.2" width="13" height="2.4" name="Path" id="0:1301"/>
+                            <Fill name="Fill" id="0:1302">
+                                <SolidColor colorValue="FFE9F7FF" name="Color" id="0:1303"/>
+                            </Fill>
+                        </Shape>
+                        <Shape y="-6" name="Helmet" id="1:27">
+                            <Ellipse width="21" height="13" name="Path" id="0:226"/>
+                            <Fill name="Fill" id="0:227">
+                                <LinearGradient startY="-6" endY="6" name="Gradient" id="0:228">
+                                    <GradientStop colorValue="FF8B9DFF" id="0:229"/>
+                                    <GradientStop colorValue="FF4F46E5" position="1" id="0:230"/>
+                                </LinearGradient>
+                            </Fill>
+                        </Shape>
+                        <Shape x="1" name="Head" id="1:26">
+                            <Ellipse width="18" height="18" name="Path" id="0:231"/>
+                            <Fill name="Fill" id="0:232">
+                                <SolidColor colorValue="FFF2C9A8" name="Color" id="0:233"/>
+                            </Fill>
+                        </Shape>
+                    </Node>
+                </Node>
+            </Node>
+            <Shape x="82" y="52" scaleX="0.9" scaleY="0.82" name="Coral Scarf" id="0:1495">
+                <DataBindContext sourcePathIds="1:80-1:112" propertyKey="15" id="0:26557"/>
+                <PointsPath isClosed="true" id="0:1496">
+                    <StraightVertex y="-1" id="0:1710"/>
+                    <StraightVertex x="-5" y="-3" id="0:1711"/>
+                    <StraightVertex x="-10" y="-4" id="0:1712"/>
+                    <StraightVertex x="-15" y="-3.8" id="0:1713"/>
+                    <StraightVertex x="-20" y="-3" id="0:1714"/>
+                    <StraightVertex x="-25" y="-2.2" id="0:1715"/>
+                    <StraightVertex x="-30" y="-2.8" id="0:1716"/>
+                    <StraightVertex x="-35" y="-4.5" id="0:1717"/>
+                    <StraightVertex x="-31" y="-0.5" id="0:1718"/>
+                    <StraightVertex x="-36" y="3.5" id="0:1719"/>
+                    <StraightVertex x="-30" y="3.4" id="0:1720"/>
+                    <StraightVertex x="-24" y="3.8" id="0:1721"/>
+                    <StraightVertex x="-18" y="4.5" id="0:1722"/>
+                    <StraightVertex x="-12" y="4.6" id="0:1723"/>
+                    <StraightVertex x="-6" y="4" id="0:1724"/>
+                    <StraightVertex y="4.5" id="0:1725"/>
+                </PointsPath>
+                <Fill fillRule="nonZero" name="Scarf Fill" id="0:1706">
+                    <SolidColor colorValue="E6FF8A7A" name="Color" id="0:1707"/>
+                </Fill>
+            </Shape>
+            <RootBone x="62" y="76" length="26" rotation="0.4808" name="HipR" id="1:42">
+                <Shape name="ThighR" complexDependency="true" id="0:234">
+                    <Rectangle cornerRadiusTL="3" width="26" height="7" originX="0" name="Path" id="0:235"/>
+                    <Fill name="Fill" id="0:236">
+                        <SolidColor colorValue="FF1F2937" name="Color" id="0:237"/>
+                    </Fill>
+                </Shape>
+                <Bone length="28" name="KneeR" complexDependency="true" id="1:43">
+                    <IKConstraint parentBoneCount="1" targetId="1:101" name="KneeSolveR" id="0:238"/>
+                    <Shape name="CalfR" id="0:239">
+                        <Rectangle cornerRadiusTL="3" width="28" height="6" originX="0" name="Path" id="0:240"/>
+                        <Fill name="Fill" id="0:241">
+                            <SolidColor colorValue="FFCBD5E1" name="Color" id="0:242"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="28" name="ShoeR" id="0:243">
+                        <Rectangle cornerRadiusTL="2" width="10" height="5" name="Path" id="0:244"/>
+                        <Fill name="Fill" id="0:245">
+                            <SolidColor colorValue="FF0F172A" name="Color" id="0:246"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="30" y="1" name="Shoe Cleat R" id="0:5020">
+                        <Rectangle cornerRadiusTL="0.8" width="6" height="1.5" name="Path" id="0:5021"/>
+                        <Fill name="Fill" id="0:5022">
+                            <SolidColor colorValue="FFFF8A7A" name="Color" id="0:5023"/>
+                        </Fill>
+                    </Shape>
+                </Bone>
+            </RootBone>
+        </Node>
+        <Shape x="28" y="108" opacity="0" name="Flame" id="1:31">
+            <Ellipse width="26" height="14" name="Path" id="0:247"/>
+            <Fill name="Fill" id="0:248">
+                <SolidColor colorValue="FFFB7185" name="Color" id="0:249"/>
+            </Fill>
+        </Shape>
+        <RootBone x="76" y="116" length="10" rotation="3.1415999" name="CrankF" id="1:44">
+            <Shape name="CrankArmF" id="0:250">
+                <Rectangle cornerRadiusTL="2" width="10" height="4" originX="0" name="Path" id="0:251"/>
+                <Fill name="Fill" id="0:252">
+                    <SolidColor colorValue="FFD9D2C8" name="Color" id="0:253"/>
+                </Fill>
+            </Shape>
+            <Shape x="10" name="PedalF" id="0:254">
+                <Ellipse width="7" height="5" name="Path" id="0:255"/>
+                <Fill name="Fill" id="0:256">
+                    <SolidColor colorValue="FFFF8A7A" name="Color" id="0:257"/>
+                </Fill>
+            </Shape>
+            <Bone name="AnkleTargetF" id="1:100"/>
+        </RootBone>
+        <RootBone x="76" y="116" length="10" name="CrankR" id="1:45">
+            <Shape name="CrankArmR" id="0:258">
+                <Rectangle cornerRadiusTL="2" width="10" height="4" originX="0" name="Path" id="0:259"/>
+                <Fill name="Fill" id="0:260">
+                    <SolidColor colorValue="FFD9D2C8" name="Color" id="0:261"/>
+                </Fill>
+            </Shape>
+            <Shape x="10" name="PedalR" id="0:262">
+                <Ellipse width="7" height="5" name="Path" id="0:263"/>
+                <Fill name="Fill" id="0:264">
+                    <SolidColor colorValue="FFFF8A7A" name="Color" id="0:265"/>
+                </Fill>
+            </Shape>
+            <Bone name="AnkleTargetR" id="1:101"/>
+        </RootBone>
+        <Shape x="61" y="82" name="Saddle" id="1:28">
+            <Rectangle cornerRadiusTL="2" width="16" height="5" name="Path" id="0:266"/>
+            <Fill name="Fill" id="0:267">
+                <SolidColor colorValue="FFFF8A7A" name="Color" id="0:268"/>
+            </Fill>
+        </Shape>
+        <Shape x="103" y="75" name="Hood" id="0:269">
+            <Rectangle cornerRadiusTL="2" width="7" height="4" name="Path" id="0:270"/>
+            <Fill name="Fill" id="0:271">
+                <SolidColor colorValue="FFFF8A7A" name="Color" id="0:272"/>
+            </Fill>
+        </Shape>
+        <Shape x="106" y="80" name="Handlebar" id="1:29">
+            <Rectangle cornerRadiusTL="2" width="5" height="12" name="Path" id="0:273"/>
+            <Fill name="Fill" id="0:274">
+                <SolidColor colorValue="FFFF8A7A" name="Color" id="0:275"/>
+            </Fill>
+        </Shape>
+        <Shape x="82" y="101" rotation="-0.42" name="Bottle" id="0:5030">
+            <Rectangle cornerRadiusTL="3" width="8" height="17" name="Path" id="0:5031"/>
+            <Fill name="Fill" id="0:5032">
+                <LinearGradient endY="17" name="Gradient" id="0:5033">
+                    <GradientStop colorValue="FFE9F7FF" id="0:5034"/>
+                    <GradientStop colorValue="FF9BE8DB" position="1" id="0:5035"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="82" y="98.5" rotation="-0.42" name="Bottle Cap" id="0:5036">
+            <Rectangle cornerRadiusTL="1" width="6" height="3" name="Path" id="0:5037"/>
+            <Fill name="Fill" id="0:5038">
+                <SolidColor colorValue="FFFF8A7A" name="Color" id="0:5039"/>
+            </Fill>
+        </Shape>
+        <Shape x="99" y="92" rotation="1.6404999" name="Frame Pearl Highlight" id="0:5040">
+            <Rectangle cornerRadiusTL="1" width="1.2" height="24" name="Path" id="0:5041"/>
+            <Fill name="Fill" id="0:5042">
+                <SolidColor colorValue="AAE9FFF8" name="Color" id="0:5043"/>
+            </Fill>
+        </Shape>
+        <Shape x="68.5" y="100.5" rotation="-2.6905999" name="SeatTube" id="0:276">
+            <Rectangle cornerRadiusTL="2" width="4" height="34" name="Path" id="0:277"/>
+            <Fill name="Fill" id="0:278">
+                <SolidColor colorValue="FF55D6C7" name="Color" id="0:279"/>
+            </Fill>
+        </Shape>
+        <Shape x="82.5" y="83.5" rotation="1.6404999" name="TopTube" id="0:280">
+            <Rectangle cornerRadiusTL="2" width="4" height="43" name="Path" id="0:281"/>
+            <Fill name="Fill" id="0:282">
+                <SolidColor colorValue="FF55D6C7" name="Color" id="0:283"/>
+            </Fill>
+        </Shape>
+        <Shape x="92" y="103" rotation="2.2505" name="DownTube" id="0:284">
+            <Rectangle cornerRadiusTL="2" width="4" height="41" name="Path" id="0:285"/>
+            <Fill name="Fill" id="0:286">
+                <SolidColor colorValue="FF55D6C7" name="Color" id="0:287"/>
+            </Fill>
+        </Shape>
+        <Shape x="112" y="104" rotation="0.27829999" name="Fork" id="0:288">
+            <Rectangle cornerRadiusTL="2" width="4" height="29" name="Path" id="0:289"/>
+            <Fill name="Fill" id="0:290">
+                <SolidColor colorValue="FF55D6C7" name="Color" id="0:291"/>
+            </Fill>
+        </Shape>
+        <Shape x="64" y="117" rotation="-1.4877" name="Chainstay" id="0:292">
+            <Rectangle cornerRadiusTL="2" width="4" height="24" name="Path" id="0:293"/>
+            <Fill name="Fill" id="0:294">
+                <SolidColor colorValue="FF55D6C7" name="Color" id="0:295"/>
+            </Fill>
+        </Shape>
+        <Shape x="52" y="118" name="RearHub" id="1:32">
+            <Ellipse width="9" height="9" name="Path" id="0:296"/>
+            <Fill name="Fill" id="0:297">
+                <SolidColor colorValue="FFFFF0CC" name="Color" id="0:298"/>
+            </Fill>
+        </Shape>
+        <Shape x="64" y="113.5" rotation="-0.06" name="Upper Chain" id="0:1460">
+            <Rectangle width="27" height="1.5" name="Path" id="0:1461"/>
+            <Fill name="Fill" id="0:1462">
+                <SolidColor colorValue="CC0F172A" name="Color" id="0:1463"/>
+            </Fill>
+        </Shape>
+        <Shape x="64" y="121" rotation="0.04" name="Lower Chain" id="0:1464">
+            <Rectangle width="27" height="1.5" name="Path" id="0:1465"/>
+            <Fill name="Fill" id="0:1466">
+                <SolidColor colorValue="990F172A" name="Color" id="0:1467"/>
+            </Fill>
+        </Shape>
+        <Shape x="76" y="116" name="Chainring" id="0:1468">
+            <Ellipse width="16" height="16" name="Path" id="0:1469"/>
+            <Fill name="Fill" id="0:1470">
+                <SolidColor colorValue="FF475569" name="Color" id="0:1471"/>
+            </Fill>
+            <Stroke thickness="1.2" name="Chainring Rim" id="0:1472">
+                <SolidColor colorValue="FF9BE8DB" name="Color" id="0:1473"/>
+            </Stroke>
+        </Shape>
+        <Node x="52" y="118" name="Rear Spokes" id="1:110">
+            <Shape x="0" y="0" rotation="0" name="Rear Wheel Spoke" id="0:1420">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1421"/>
+                <Fill name="Fill" id="0:1422">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1423"/>
+                </Fill>
+            </Shape>
+            <Shape x="0" y="0" rotation="0.78539819" name="Rear Wheel Spoke" id="0:1500">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1424"/>
+                <Fill name="Fill" id="0:1425">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1426"/>
+                </Fill>
+            </Shape>
+            <Shape x="0" y="0" rotation="1.5707964" name="Rear Wheel Spoke" id="0:1501">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1427"/>
+                <Fill name="Fill" id="0:1428">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1429"/>
+                </Fill>
+            </Shape>
+            <Shape x="0" y="0" rotation="2.3561945" name="Rear Wheel Spoke" id="0:1502">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1430"/>
+                <Fill name="Fill" id="0:1431">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1432"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Shape x="52" y="118" name="RearWheel" id="1:23">
+            <Ellipse width="44" height="44" name="Path" id="0:299"/>
+            <Fill name="Pearl Disc" id="0:1480">
+                <SolidColor colorValue="70F4B8D8" name="Color" id="0:1481"/>
+            </Fill>
+            <Stroke thickness="4.4" name="Stroke" id="0:300">
+                <SolidColor colorValue="FFFFE3B8" name="Color" id="0:301"/>
+            </Stroke>
+        </Shape>
+        <Shape x="116" y="118" name="FrontHub" id="1:33">
+            <Ellipse width="9" height="9" name="Path" id="0:302"/>
+            <Fill name="Fill" id="0:303">
+                <SolidColor colorValue="FFFFF0CC" name="Color" id="0:304"/>
+            </Fill>
+        </Shape>
+        <Node x="116" y="118" name="Front Spokes" id="1:111">
+            <Shape x="0" y="0" rotation="0" name="Front Wheel Spoke" id="0:1440">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1441"/>
+                <Fill name="Fill" id="0:1442">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1443"/>
+                </Fill>
+            </Shape>
+            <Shape x="0" y="0" rotation="0.78539819" name="Front Wheel Spoke" id="0:1503">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1444"/>
+                <Fill name="Fill" id="0:1445">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1446"/>
+                </Fill>
+            </Shape>
+            <Shape x="0" y="0" rotation="1.5707964" name="Front Wheel Spoke" id="0:1504">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1447"/>
+                <Fill name="Fill" id="0:1448">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1449"/>
+                </Fill>
+            </Shape>
+            <Shape x="0" y="0" rotation="2.3561945" name="Front Wheel Spoke" id="0:1505">
+                <Rectangle width="36" height="1.1" name="Path" id="0:1450"/>
+                <Fill name="Fill" id="0:1451">
+                    <SolidColor colorValue="AAE88AA8" name="Color" id="0:1452"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Shape x="116" y="118" name="FrontWheel" id="1:24">
+            <Ellipse width="44" height="44" name="Path" id="0:305"/>
+            <Fill name="Pearl Disc" id="0:1490">
+                <SolidColor colorValue="70F4B8D8" name="Color" id="0:1491"/>
+            </Fill>
+            <Stroke thickness="4.4" name="Stroke" id="0:306">
+                <SolidColor colorValue="FFFFE3B8" name="Color" id="0:307"/>
+            </Stroke>
+        </Shape>
+        <Shape x="84" y="82" name="RiderHitArea" id="1:97">
+            <Rectangle cornerRadiusTL="12" width="112" height="125" name="Path" id="0:308"/>
+            <Fill name="Fill" id="0:309">
+                <SolidColor colorValue="00FFFFFF" name="Color" id="0:310"/>
+            </Fill>
+        </Shape>
+        <Joystick xId="1:105" yId="1:106" name="EffortPose" id="1:104">
+            <DataBindContext sourcePathIds="1:80-1:82" propertyKey="299" converterId="1:107" id="0:428"/>
+            <DataBindContext sourcePathIds="1:80-1:83" propertyKey="300" converterId="1:90" id="0:429"/>
+        </Joystick>
+        <StateMachine name="Ride" id="1:7">
+            <StateMachineTrigger name="celebrateClick" id="1:99"/>
+            <StateMachineLayer name="Main" id="1:8">
+                <AnyState x="560" y="-140" id="0:311">
+                    <StateTransition stateToId="1:51" duration="220" id="0:312">
+                        <TransitionViewModelCondition id="0:313">
+                            <TransitionPropertyViewModelComparator id="0:314">
+                                <BindablePropertyBoolean id="0:315">
+                                    <DataBindContext sourcePathIds="1:80-1:84" propertyKey="634" id="0:316"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:317"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:52" duration="320" interpolationType="cubic" id="0:318">
+                        <TransitionViewModelCondition id="0:320">
+                            <TransitionPropertyViewModelComparator id="0:321">
+                                <BindablePropertyBoolean id="0:322">
+                                    <DataBindContext sourcePathIds="1:80-1:85" propertyKey="634" id="0:323"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:324"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator id="0:319"/>
+                    </StateTransition>
+                    <StateTransition stateToId="1:54" duration="400" interpolationType="cubic" id="0:325">
+                        <TransitionViewModelCondition id="0:327">
+                            <TransitionPropertyViewModelComparator id="0:328">
+                                <BindablePropertyBoolean id="0:329">
+                                    <DataBindContext sourcePathIds="1:80-1:92" propertyKey="634" id="0:330"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:331"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="notEqual" id="0:332">
+                            <TransitionPropertyViewModelComparator id="0:333">
+                                <BindablePropertyBoolean id="0:334">
+                                    <DataBindContext sourcePathIds="1:80-1:81" propertyKey="634" id="0:335"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:336"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator id="0:326"/>
+                    </StateTransition>
+                    <StateTransition stateToId="1:53" duration="280" interpolationType="cubic" id="0:337">
+                        <TransitionViewModelCondition id="0:339">
+                            <TransitionPropertyViewModelComparator id="0:340">
+                                <BindablePropertyBoolean id="0:341">
+                                    <DataBindContext sourcePathIds="1:80-1:91" propertyKey="634" id="0:342"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:343"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="notEqual" id="0:344">
+                            <TransitionPropertyViewModelComparator id="0:345">
+                                <BindablePropertyBoolean id="0:346">
+                                    <DataBindContext sourcePathIds="1:80-1:81" propertyKey="634" id="0:347"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:348"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator id="0:338"/>
+                    </StateTransition>
+                    <StateTransition stateToId="1:12" duration="280" interpolationType="cubic" id="0:349">
+                        <TransitionViewModelCondition opValue="notEqual" id="0:351">
+                            <TransitionPropertyViewModelComparator id="0:352">
+                                <BindablePropertyBoolean id="0:353">
+                                    <DataBindContext sourcePathIds="1:80-1:81" propertyKey="634" id="0:354"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:355"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator id="0:350"/>
+                    </StateTransition>
+                    <StateTransition stateToId="1:15" duration="250" id="0:356">
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual" id="0:357">
+                            <TransitionPropertyViewModelComparator id="0:358">
+                                <BindablePropertyNumber id="0:359">
+                                    <DataBindContext sourcePathIds="1:80-1:82" propertyKey="636" id="0:360"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="96" id="0:361"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:14" duration="250" id="0:362">
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual" id="0:363">
+                            <TransitionPropertyViewModelComparator id="0:364">
+                                <BindablePropertyNumber id="0:365">
+                                    <DataBindContext sourcePathIds="1:80-1:82" propertyKey="636" id="0:366"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="71" id="0:367"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:13" duration="280" interpolationType="cubic" id="0:368">
+                        <TransitionViewModelCondition id="0:370">
+                            <TransitionPropertyViewModelComparator id="0:371">
+                                <BindablePropertyBoolean id="0:372">
+                                    <DataBindContext sourcePathIds="1:80-1:81" propertyKey="634" id="0:373"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:374"/>
+                        </TransitionViewModelCondition>
+                        <CubicEaseInterpolator id="0:369"/>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="900" y="-140" id="0:375"/>
+                <EntryState id="0:376">
+                    <StateTransition stateToId="1:12" id="0:377"/>
+                </EntryState>
+                <AnimationState animationId="1:60" x="160" id="1:12"/>
+                <AnimationState animationId="1:102" x="340" id="1:13"/>
+                <AnimationState animationId="1:102" speed="1.33" x="520" id="1:14"/>
+                <AnimationState animationId="1:102" speed="1.6" x="700" id="1:15"/>
+                <AnimationState animationId="1:103" x="160" y="160" id="1:51"/>
+                <AnimationState animationId="1:69" x="340" y="160" id="1:52"/>
+                <AnimationState animationId="1:94" x="520" y="160" id="1:53"/>
+                <AnimationState animationId="1:95" x="700" y="160" id="1:54"/>
+            </StateMachineLayer>
+            <StateMachineLayer name="FX" id="1:9">
+                <AnyState x="560" y="120" id="0:378">
+                    <StateTransition stateToId="1:55" duration="150" id="0:379">
+                        <TransitionViewModelCondition id="0:380">
+                            <TransitionPropertyViewModelComparator id="0:381">
+                                <BindablePropertyTrigger id="0:382">
+                                    <DataBindContext sourcePathIds="1:80-1:87" propertyKey="686" id="0:383"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator id="0:384"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:55" duration="150" id="0:385">
+                        <TransitionTriggerCondition inputId="1:99" id="0:386"/>
+                    </StateTransition>
+                    <StateTransition stateToId="1:17" duration="150" id="0:387">
+                        <TransitionViewModelCondition id="0:388">
+                            <TransitionPropertyViewModelComparator id="0:389">
+                                <BindablePropertyTrigger id="0:390">
+                                    <DataBindContext sourcePathIds="1:80-1:88" propertyKey="686" id="0:391"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator id="0:392"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:55" duration="150" id="0:393">
+                        <TransitionViewModelCondition id="0:394">
+                            <TransitionPropertyViewModelComparator id="0:395">
+                                <BindablePropertyTrigger id="0:396">
+                                    <DataBindContext sourcePathIds="1:80-1:93" propertyKey="686" id="0:397"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator id="0:398"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="720" y="120" id="0:399"/>
+                <EntryState id="0:400">
+                    <StateTransition stateToId="1:16" id="0:401"/>
+                </EntryState>
+                <AnimationState animationId="1:64" x="160" y="120" id="1:16"/>
+                <AnimationState animationId="1:63" x="340" y="120" id="1:17">
+                    <StateTransition stateToId="1:16" enableExitTime="true" exitTimeIsPercetange="true" duration="300" exitTime="100" id="0:402"/>
+                </AnimationState>
+                <AnimationState animationId="1:96" x="520" y="120" id="1:55">
+                    <StateTransition stateToId="1:16" enableExitTime="true" exitTimeIsPercetange="true" duration="300" exitTime="100" id="0:403"/>
+                </AnimationState>
+            </StateMachineLayer>
+            <StateMachineLayer name="Speak" id="1:10">
+                <AnyState x="560" y="260" id="0:404">
+                    <StateTransition stateToId="1:19" duration="180" id="0:405">
+                        <TransitionViewModelCondition id="0:406">
+                            <TransitionPropertyViewModelComparator id="0:407">
+                                <BindablePropertyBoolean id="0:408">
+                                    <DataBindContext sourcePathIds="1:80-1:86" propertyKey="634" id="0:409"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:410"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:18" duration="180" id="0:411">
+                        <TransitionViewModelCondition opValue="notEqual" id="0:412">
+                            <TransitionPropertyViewModelComparator id="0:413">
+                                <BindablePropertyBoolean id="0:414">
+                                    <DataBindContext sourcePathIds="1:80-1:86" propertyKey="634" id="0:415"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:416"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="720" y="260" id="0:417"/>
+                <EntryState id="0:418">
+                    <StateTransition stateToId="1:18" id="0:419"/>
+                </EntryState>
+                <AnimationState animationId="1:66" x="160" y="260" id="1:18"/>
+                <AnimationState animationId="1:67" x="340" y="260" id="1:19"/>
+            </StateMachineLayer>
+            <StateMachineListener targetId="1:97" name="TapRider" id="0:420">
+                <ListenerInputTypePointerButton listenerTypeValue="up" id="0:421"/>
+                <ListenerViewModelChange id="0:422">
+                    <BindablePropertyBoolean propertyValue="true" id="0:423">
+                        <DataBindContext sourcePathIds="1:80-1:98" propertyKey="634" direction="true" id="0:424"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <StateMachineListener targetId="1:97" name="RightClickRider" id="0:425">
+                <ListenerInputTypePointerButton pointerButtonValue="secondary" listenerTypeValue="down" id="0:426"/>
+                <ListenerTriggerChange inputId="1:99" id="0:427"/>
+            </StateMachineListener>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:60">
+            <KeyedObject objectId="1:20" id="0:430">
+                <KeyedProperty property="y" id="0:431">
+                    <KeyFrameDouble id="0:432"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:36" id="0:433">
+                <KeyedProperty property="rotation" id="0:434">
+                    <KeyFrameDouble value="-2.3166001" id="0:435"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:44" id="0:436">
+                <KeyedProperty property="rotation" id="0:437">
+                    <KeyFrameDouble value="3.1415999" id="0:438"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:45" id="0:439">
+                <KeyedProperty property="rotation" id="0:440">
+                    <KeyFrameDouble id="0:441"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:31" id="0:442">
+                <KeyedProperty property="opacity" id="0:443">
+                    <KeyFrameDouble id="0:444"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="64" loopValue="loop" name="PedalIK" id="1:102">
+            <KeyedObject objectId="1:20" id="0:445">
+                <KeyedProperty property="y" id="0:446">
+                    <KeyFrameDouble interpolationType="linear" id="0:447"/>
+                    <KeyFrameDouble value="-1.5" interpolationType="linear" frame="16" id="0:448"/>
+                    <KeyFrameDouble interpolationType="linear" frame="32" id="0:449"/>
+                    <KeyFrameDouble value="-1.5" interpolationType="linear" frame="48" id="0:450"/>
+                    <KeyFrameDouble interpolationType="linear" frame="64" id="0:451"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:36" id="0:452">
+                <KeyedProperty property="rotation" id="0:453">
+                    <KeyFrameDouble value="-2.3166001" id="0:454"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:44" id="0:455">
+                <KeyedProperty property="rotation" id="0:456">
+                    <KeyFrameDouble value="3.1415999" interpolationType="linear" id="0:457"/>
+                    <KeyFrameDouble value="1.5707999" interpolationType="linear" frame="16" id="0:458"/>
+                    <KeyFrameDouble interpolationType="linear" frame="32" id="0:459"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="48" id="0:460"/>
+                    <KeyFrameDouble value="-3.1415999" interpolationType="linear" frame="64" id="0:461"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:45" id="0:462">
+                <KeyedProperty property="rotation" id="0:463">
+                    <KeyFrameDouble interpolationType="linear" id="0:464"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="16" id="0:465"/>
+                    <KeyFrameDouble value="-3.1415999" interpolationType="linear" frame="32" id="0:466"/>
+                    <KeyFrameDouble value="-4.7124" interpolationType="linear" frame="48" id="0:467"/>
+                    <KeyFrameDouble value="-6.2831998" interpolationType="linear" frame="64" id="0:468"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:23" id="0:469">
+                <KeyedProperty property="rotation" id="0:470">
+                    <KeyFrameDouble interpolationType="linear" id="0:471"/>
+                    <KeyFrameDouble value="-7.8540001" interpolationType="linear" frame="64" id="0:472"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:110" id="0:1600">
+                <KeyedProperty property="rotation" id="0:1601">
+                    <KeyFrameDouble interpolationType="linear" id="0:1602"/>
+                    <KeyFrameDouble value="-7.8540001" interpolationType="linear" frame="64" id="0:1603"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:24" id="0:473">
+                <KeyedProperty property="rotation" id="0:474">
+                    <KeyFrameDouble interpolationType="linear" id="0:475"/>
+                    <KeyFrameDouble value="-7.8540001" interpolationType="linear" frame="64" id="0:476"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:111" id="0:1612">
+                <KeyedProperty property="rotation" id="0:1613">
+                    <KeyFrameDouble interpolationType="linear" id="0:1614"/>
+                    <KeyFrameDouble value="-7.8540001" interpolationType="linear" frame="64" id="0:1615"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:31" id="0:477">
+                <KeyedProperty property="opacity" id="0:478">
+                    <KeyFrameDouble value="0.30000001" id="0:479"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:37" id="0:1310">
+                <KeyedProperty property="rotation" id="0:1311">
+                    <KeyFrameDouble interpolationType="linear" id="0:1312"/>
+                    <KeyFrameDouble value="0.045" interpolationType="linear" frame="16" id="0:1313"/>
+                    <KeyFrameDouble value="-0.018" interpolationType="linear" frame="32" id="0:1314"/>
+                    <KeyFrameDouble value="0.045" interpolationType="linear" frame="48" id="0:1315"/>
+                    <KeyFrameDouble interpolationType="linear" frame="64" id="0:1316"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="40" loopValue="loop" name="SprintIK" id="1:103">
+            <KeyedObject objectId="1:20" id="0:480">
+                <KeyedProperty property="y" id="0:481">
+                    <KeyFrameDouble interpolationType="linear" id="0:482"/>
+                    <KeyFrameDouble value="-3.5" interpolationType="linear" frame="10" id="0:483"/>
+                    <KeyFrameDouble interpolationType="linear" frame="20" id="0:484"/>
+                    <KeyFrameDouble value="-3.5" interpolationType="linear" frame="30" id="0:485"/>
+                    <KeyFrameDouble interpolationType="linear" frame="40" id="0:486"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:36" id="0:487">
+                <KeyedProperty property="rotation" id="0:488">
+                    <KeyFrameDouble value="-2.5" id="0:489"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:44" id="0:490">
+                <KeyedProperty property="rotation" id="0:491">
+                    <KeyFrameDouble value="3.1415999" interpolationType="linear" id="0:492"/>
+                    <KeyFrameDouble value="1.5707999" interpolationType="linear" frame="10" id="0:493"/>
+                    <KeyFrameDouble interpolationType="linear" frame="20" id="0:494"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="30" id="0:495"/>
+                    <KeyFrameDouble value="-3.1415999" interpolationType="linear" frame="40" id="0:496"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:45" id="0:497">
+                <KeyedProperty property="rotation" id="0:498">
+                    <KeyFrameDouble interpolationType="linear" id="0:499"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="10" id="0:500"/>
+                    <KeyFrameDouble value="-3.1415999" interpolationType="linear" frame="20" id="0:501"/>
+                    <KeyFrameDouble value="-4.7124" interpolationType="linear" frame="30" id="0:502"/>
+                    <KeyFrameDouble value="-6.2831998" interpolationType="linear" frame="40" id="0:503"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:23" id="0:504">
+                <KeyedProperty property="rotation" id="0:505">
+                    <KeyFrameDouble interpolationType="linear" id="0:506"/>
+                    <KeyFrameDouble value="-12.5664" interpolationType="linear" frame="40" id="0:507"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:110" id="0:1604">
+                <KeyedProperty property="rotation" id="0:1605">
+                    <KeyFrameDouble interpolationType="linear" id="0:1606"/>
+                    <KeyFrameDouble value="-12.5664" interpolationType="linear" frame="40" id="0:1607"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:24" id="0:508">
+                <KeyedProperty property="rotation" id="0:509">
+                    <KeyFrameDouble interpolationType="linear" id="0:510"/>
+                    <KeyFrameDouble value="-12.5664" interpolationType="linear" frame="40" id="0:511"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:111" id="0:1616">
+                <KeyedProperty property="rotation" id="0:1617">
+                    <KeyFrameDouble interpolationType="linear" id="0:1618"/>
+                    <KeyFrameDouble value="-12.5664" interpolationType="linear" frame="40" id="0:1619"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:31" id="0:512">
+                <KeyedProperty property="opacity" id="0:513">
+                    <KeyFrameDouble value="1" id="0:514"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX" id="0:515">
+                    <KeyFrameDouble value="1" interpolationType="linear" id="0:516"/>
+                    <KeyFrameDouble value="1.3" interpolationType="linear" frame="20" id="0:517"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="40" id="0:518"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:37" id="0:1320">
+                <KeyedProperty property="rotation" id="0:1321">
+                    <KeyFrameDouble interpolationType="linear" id="0:1322"/>
+                    <KeyFrameDouble value="0.065" interpolationType="linear" frame="10" id="0:1323"/>
+                    <KeyFrameDouble value="-0.025" interpolationType="linear" frame="20" id="0:1324"/>
+                    <KeyFrameDouble value="0.065" interpolationType="linear" frame="30" id="0:1325"/>
+                    <KeyFrameDouble interpolationType="linear" frame="40" id="0:1326"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="TorsoCadenceRange" id="1:105">
+            <KeyedObject objectId="1:38" id="0:519">
+                <KeyedProperty property="rotation" id="0:520">
+                    <KeyFrameDouble value="1.7473" interpolationType="linear" id="0:521"/>
+                    <KeyFrameDouble value="1.62" interpolationType="linear" frame="60" id="0:522"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:39" id="0:523">
+                <KeyedProperty property="rotation" id="0:524">
+                    <KeyFrameDouble value="0.15000001" interpolationType="linear" id="0:525"/>
+                    <KeyFrameDouble value="0.31999999" interpolationType="linear" frame="60" id="0:526"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="TorsoEffortRange" id="1:106">
+            <KeyedObject objectId="1:35" id="0:527">
+                <KeyedProperty property="rotation" id="0:528">
+                    <KeyFrameDouble interpolationType="linear" id="0:529"/>
+                    <KeyFrameDouble value="0.18000001" interpolationType="linear" frame="60" id="0:530"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:37" id="0:531">
+                <KeyedProperty property="rotation" id="0:532">
+                    <KeyFrameDouble interpolationType="linear" id="0:533"/>
+                    <KeyFrameDouble value="-0.14" interpolationType="linear" frame="60" id="0:534"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="96" loopValue="loop" name="Recovery" id="1:69">
+            <KeyedObject objectId="1:20" id="0:535">
+                <KeyedProperty property="y" id="0:536">
+                    <KeyFrameDouble interpolationType="linear" id="0:537"/>
+                    <KeyFrameDouble value="1.2" interpolationType="linear" frame="48" id="0:538"/>
+                    <KeyFrameDouble interpolationType="linear" frame="96" id="0:539"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:36" id="0:540">
+                <KeyedProperty property="rotation" id="0:541">
+                    <KeyFrameDouble value="-2.2" id="0:542"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:44" id="0:543">
+                <KeyedProperty property="rotation" id="0:544">
+                    <KeyFrameDouble value="3.1415999" id="0:545"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:45" id="0:546">
+                <KeyedProperty property="rotation" id="0:547">
+                    <KeyFrameDouble id="0:548"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:23" id="0:549">
+                <KeyedProperty property="rotation" id="0:550">
+                    <KeyFrameDouble interpolationType="linear" id="0:551"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="96" id="0:552"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:110" id="0:1608">
+                <KeyedProperty property="rotation" id="0:1609">
+                    <KeyFrameDouble interpolationType="linear" id="0:1610"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="96" id="0:1611"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:24" id="0:553">
+                <KeyedProperty property="rotation" id="0:554">
+                    <KeyFrameDouble interpolationType="linear" id="0:555"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="96" id="0:556"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:111" id="0:1620">
+                <KeyedProperty property="rotation" id="0:1621">
+                    <KeyFrameDouble interpolationType="linear" id="0:1622"/>
+                    <KeyFrameDouble value="-1.5707999" interpolationType="linear" frame="96" id="0:1623"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:31" id="0:557">
+                <KeyedProperty property="opacity" id="0:558">
+                    <KeyFrameDouble id="0:559"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="30" name="Celebrate" id="1:63">
+            <KeyedObject objectId="1:30" id="0:560">
+                <KeyedProperty property="scaleX" id="0:561">
+                    <KeyFrameDouble interpolationType="linear" id="0:562"/>
+                    <KeyFrameDouble value="1.2" interpolationType="linear" frame="8" id="0:563"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="15" id="0:564"/>
+                    <KeyFrameDouble interpolationType="linear" frame="30" id="0:565"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:566">
+                    <KeyFrameDouble interpolationType="linear" id="0:567"/>
+                    <KeyFrameDouble value="1.2" interpolationType="linear" frame="8" id="0:568"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="15" id="0:569"/>
+                    <KeyFrameDouble interpolationType="linear" frame="30" id="0:570"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity" id="0:571">
+                    <KeyFrameDouble interpolationType="linear" id="0:572"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="8" id="0:573"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="20" id="0:574"/>
+                    <KeyFrameDouble interpolationType="linear" frame="30" id="0:575"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="48" loopValue="loop" name="Ready" id="1:94">
+            <KeyedObject objectId="1:20" id="0:576">
+                <KeyedProperty property="y" id="0:577">
+                    <KeyFrameDouble interpolationType="cubic" id="0:578">
+                        <CubicEaseInterpolator id="0:579"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-3" interpolationType="cubic" frame="24" id="0:580">
+                        <CubicEaseInterpolator id="0:581"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble interpolationType="cubic" frame="48" id="0:582">
+                        <CubicEaseInterpolator id="0:583"/>
+                    </KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:36" id="0:584">
+                <KeyedProperty property="rotation" id="0:585">
+                    <KeyFrameDouble value="-2.28" id="0:586"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:44" id="0:587">
+                <KeyedProperty property="rotation" id="0:588">
+                    <KeyFrameDouble value="3.1415999" id="0:589"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:45" id="0:590">
+                <KeyedProperty property="rotation" id="0:591">
+                    <KeyFrameDouble id="0:592"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:31" id="0:593">
+                <KeyedProperty property="opacity" id="0:594">
+                    <KeyFrameDouble id="0:595"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="120" loopValue="loop" name="Fatigued" id="1:95">
+            <KeyedObject objectId="1:20" id="0:596">
+                <KeyedProperty property="y" id="0:597">
+                    <KeyFrameDouble interpolationType="cubic" id="0:598">
+                        <CubicEaseInterpolator id="0:599"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="2" interpolationType="cubic" frame="60" id="0:600">
+                        <CubicEaseInterpolator id="0:601"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble interpolationType="cubic" frame="120" id="0:602">
+                        <CubicEaseInterpolator id="0:603"/>
+                    </KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:36" id="0:604">
+                <KeyedProperty property="rotation" id="0:605">
+                    <KeyFrameDouble value="-2.4200001" id="0:606"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:44" id="0:607">
+                <KeyedProperty property="rotation" id="0:608">
+                    <KeyFrameDouble value="3.1415999" id="0:609"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:45" id="0:610">
+                <KeyedProperty property="rotation" id="0:611">
+                    <KeyFrameDouble id="0:612"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:31" id="0:613">
+                <KeyedProperty property="opacity" id="0:614">
+                    <KeyFrameDouble id="0:615"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:37" id="0:1330">
+                <KeyedProperty property="rotation" id="0:1331">
+                    <KeyFrameDouble value="0.12" interpolationType="cubic" id="0:1332">
+                        <CubicEaseInterpolator id="0:1333"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.16" interpolationType="cubic" frame="60" id="0:1334">
+                        <CubicEaseInterpolator id="0:1335"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.12" interpolationType="cubic" frame="120" id="0:1336">
+                        <CubicEaseInterpolator id="0:1337"/>
+                    </KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="20" name="CelebrateSmall" id="1:96">
+            <KeyedObject objectId="1:30" id="0:616">
+                <KeyedProperty property="scaleX" id="0:617">
+                    <KeyFrameDouble interpolationType="linear" id="0:618"/>
+                    <KeyFrameDouble value="0.69999999" interpolationType="linear" frame="6" id="0:619"/>
+                    <KeyFrameDouble value="0.60000002" interpolationType="linear" frame="10" id="0:620"/>
+                    <KeyFrameDouble interpolationType="linear" frame="20" id="0:621"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:622">
+                    <KeyFrameDouble interpolationType="linear" id="0:623"/>
+                    <KeyFrameDouble value="0.69999999" interpolationType="linear" frame="6" id="0:624"/>
+                    <KeyFrameDouble value="0.60000002" interpolationType="linear" frame="10" id="0:625"/>
+                    <KeyFrameDouble interpolationType="linear" frame="20" id="0:626"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity" id="0:627">
+                    <KeyFrameDouble interpolationType="linear" id="0:628"/>
+                    <KeyFrameDouble value="0.89999998" interpolationType="linear" frame="6" id="0:629"/>
+                    <KeyFrameDouble value="0.89999998" interpolationType="linear" frame="14" id="0:630"/>
+                    <KeyFrameDouble interpolationType="linear" frame="20" id="0:631"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="FxIdle" id="1:64">
+            <KeyedObject objectId="1:30" id="0:632">
+                <KeyedProperty property="scaleX" id="0:633">
+                    <KeyFrameDouble id="0:634"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:635">
+                    <KeyFrameDouble id="0:636"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity" id="0:637">
+                    <KeyFrameDouble id="0:638"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="Mute" id="1:66">
+            <KeyedObject objectId="1:34" id="0:639">
+                <KeyedProperty property="opacity" id="0:640">
+                    <KeyFrameDouble id="0:641"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="30" loopValue="loop" name="Chatting" id="1:67">
+            <KeyedObject objectId="1:34" id="0:642">
+                <KeyedProperty property="opacity" id="0:643">
+                    <KeyFrameDouble value="1" id="0:644"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY" id="0:645">
+                    <KeyFrameDouble value="1" interpolationType="linear" id="0:646"/>
+                    <KeyFrameDouble value="1.7" interpolationType="linear" frame="7" id="0:647"/>
+                    <KeyFrameDouble value="0.80000001" interpolationType="linear" frame="15" id="0:648"/>
+                    <KeyFrameDouble value="1.5" interpolationType="linear" frame="22" id="0:649"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="30" id="0:650"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <ComponentAsset artboardId="1:2" name="Rider" id="0:660"/>
+    <DataConverterRangeMapper clampLower="true" clampUpper="true" minInput="0" minOutput="-1" name="EffortToPoseY" id="1:90"/>
+    <DataConverterRangeMapper clampLower="true" clampUpper="true" minInput="0" maxInput="140" minOutput="-1" name="CadenceToPoseX" id="1:107"/>
+    <ViewModel defaultInstanceId="1:89" name="Ride" id="1:80">
+        <ViewModelPropertyBoolean name="isRiding" id="1:81"/>
+        <ViewModelPropertyNumber name="cadence" id="1:82"/>
+        <ViewModelPropertyNumber name="effort" id="1:83"/>
+        <ViewModelPropertyBoolean name="isSprint" id="1:84"/>
+        <ViewModelPropertyBoolean name="isRecovery" id="1:85"/>
+        <ViewModelPropertyBoolean name="isSpeaking" id="1:86"/>
+        <ViewModelPropertyTrigger name="rewardPulse" id="1:87"/>
+        <ViewModelPropertyTrigger name="prPulse" id="1:88"/>
+        <ViewModelPropertyBoolean name="isReady" id="1:91"/>
+        <ViewModelPropertyBoolean name="isFatigued" id="1:92"/>
+        <ViewModelPropertyTrigger name="finishPulse" id="1:93"/>
+        <ViewModelPropertyNumber name="scarfWave" id="1:112"/>
+        <ViewModelPropertyBoolean name="riderTapped" id="1:98"/>
+        <ViewModelInstance exports="true" name="Default" id="1:89">
+            <ViewModelInstanceBoolean viewModelPropertyId="1:98" id="0:651"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="1:81" id="0:652"/>
+            <ViewModelInstanceNumber viewModelPropertyId="1:82" id="0:653"/>
+            <ViewModelInstanceNumber viewModelPropertyId="1:83" id="0:654"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="1:84" id="0:655"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="1:85" id="0:656"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="1:86" id="0:657"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="1:91" id="0:658"/>
+            <ViewModelInstanceBoolean viewModelPropertyId="1:92" id="0:659"/>
+            <ViewModelInstanceNumber viewModelPropertyId="1:112" id="0:1708"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

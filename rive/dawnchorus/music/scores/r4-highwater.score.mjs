@@ -1,0 +1,85 @@
+// Route 4 — Highwater. 142 BPM, G minor, 48 bars (81.1 s).
+// Lead on the G minor pentatonic (G Bb C D F) over a driving river backing.
+// Follows the r1 (112) -> r2 (124) -> r3 (136) arc without repeating a tempo.
+// Character: pumped repeated-note strokes in the verses, white-water runs in
+// the falls, long held high notes only at the chorus crest.
+export default {
+  id: "r4-highwater",
+  title: "Highwater",
+  bpm: 142,
+  key: "G minor",
+  sections: [
+    { name: "low water", terrain: "flat", bars: [
+      "G4 - - - . . D5 -",
+      "Bb4 - . . C5 - . .",
+      "D5 - . . Bb4 . C5 .",
+      "C5 - - - . . . .",
+    ] },
+    { name: "the herons rise", terrain: "hills", gate: true, bars: [
+      "G4 . G4 Bb4 . C5 . .",
+      "D5 . C5 Bb4 . G4 . .",
+      "F4 . G4 Bb4 . D5 . .",
+      "C5 . Bb4 G4 . F4 G4 .",
+      "D5 . D5 . F5 . D5 .",
+      "C5 . D5 Bb4 . C5 . .",
+      "Bb4 . C5 D5 . Bb4 G4 .",
+      "G4 - . . F4 . G4 .",
+    ] },
+    { name: "white water", terrain: "descent", gate: true, bars: [
+      "D5 . . F5 . G5 . F5",
+      "D5 F5 . G5 . F5 D5 .",
+      "Bb4 . C5 . D5 . C5 Bb4",
+      "G4 Bb4 C5 . D5 . F5 .",
+      "F5 . D5 . C5 D5 Bb4 .",
+      "G5 . F5 . D5 . C5 .",
+      "Bb4 C5 D5 . F5 . G5 .",
+      "F5 D5 C5 . Bb4 . C5 .",
+    ] },
+    { name: "the falls", terrain: "climb", gate: true, bars: [
+      "D5 - - . . C5 D5 .",
+      "G4 Bb4 C5 D5 . F5 D5 C5",
+      "Bb4 C5 D5 F5 . G5 F5 D5",
+      "C5 D5 F5 G5 . Bb5 G5 F5",
+      "D5 F5 G5 Bb5 . C6 Bb5 G5",
+      "F5 - G5 - Bb5 - . .",
+      "C6 - Bb5 - G5 - F5 -",
+      "D5 . F5 . G5 . F5 D5",
+    ] },
+    { name: "highwater chorus", terrain: "ridge", gate: true, bars: [
+      "C5 - - - . . Bb4 C5",
+      "G5 . F5 D5 . C5 D5 F5",
+      "G5 - - . F5 D5 C5 Bb4",
+      "C5 . D5 C5 . Bb4 G4 Bb4",
+      "D5 - - . F5 - G5 -",
+      "G5 . Bb5 G5 . F5 G5 Bb5",
+      "C6 - - . Bb5 G5 F5 D5",
+      "F5 G5 Bb5 G5 F5 D5 C5 Bb4",
+      "G4 - - - . . D5 F5",
+      "G5 . F5 D5 . Bb4 D5 .",
+      "C6 - . Bb5 G5 . F5 .",
+      "D5 . F5 G5 . Bb5 . G5",
+      "F5 - - . D5 - C5 -",
+      "Bb5 . G5 F5 . D5 F5 G5",
+      "Bb5 G5 F5 G5 Bb5 . G5 .",
+      "C6 Bb5 G5 . F5 D5 C5 .",
+    ] },
+    { name: "still pool", terrain: "descent", bars: [
+      "G5 - F5 - D5 - - -",
+      "F5 - . . D5 - . .",
+      "C5 - . . Bb4 - . .",
+      "D5 . C5 . G4 - - -",
+    ] },
+  ],
+  musicians: [
+    { id: "herons", role: "perc", stem: "r4_drums", wakeAtPhrase: 3 },
+    { id: "whale", role: "bass", stem: "r4_bass", wakeAtPhrase: 9 },
+    { id: "reeds", role: "chord", stem: "r4_reeds", wakeAtPhrase: 15 },
+  ],
+  stems: [
+    { name: "r4_sky", file: "audio/r4_sky.mp3", bars: 48, loop: false },
+    { name: "r4_lead", file: "audio/r4_lead.mp3", bars: 48, loop: false },
+    { name: "r4_drums", file: "audio/r4_drums.mp3", bars: 48, loop: false },
+    { name: "r4_bass", file: "audio/r4_bass.mp3", bars: 48, loop: false },
+    { name: "r4_reeds", file: "audio/r4_reeds.mp3", bars: 48, loop: false },
+  ],
+};

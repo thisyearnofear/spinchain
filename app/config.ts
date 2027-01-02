@@ -156,3 +156,9 @@ export const AI_CONFIG = {
     maxPromptLength: 500,
   },
 } as const;
+
+// Dawn Chorus — the Rive Realm rhythm ride built alongside SpinChain (see
+// docs/RIVE-REALM.md). It is hosted by Rive and opens in a new tab rather than
+// in-app: the app's @rive-app/react-canvas runtime cannot load a scripting
+// .riv, the file is ~25 MB, and Rive sends X-Frame-Options: DENY.
+export const DAWN_CHORUS_URL = "https://rive.app/realm/posts/dawn-chorus-yjpg99";
