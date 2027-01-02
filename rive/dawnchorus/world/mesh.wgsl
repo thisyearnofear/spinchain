@@ -112,6 +112,16 @@ fn vs_mesh(
         if ((mode < 1.5 && !isKeeper) || (mode > 6.5 && mode < 7.5)) {
             p += vec3f(0.0, 0.424, 0.20);
         }
+        // Stroke response: the script writes a small bike-space shoulder
+        // offset per hit/miss/cast. The Keeper takes it weighted toward the
+        // upper body (boots and grips stay locked); the cloak takes the same
+        // offset through meshEnv.e.xy, fading collar -> hem.
+        if (isKeeper) {
+            let upper = smoothstep(0.565, 0.865, p.y);
+            p += vec3f(instB.z, instB.w, -0.66 * instB.w) * upper;
+        } else if (mode > 6.5 && mode < 7.5) {
+            p += vec3f(meshEnv.e.x, meshEnv.e.y, -0.66 * meshEnv.e.y) * (1.0 - 0.72 * vc.y);
+        }
         // Spokes spin with cumulative travel: paint marks them (r = -1
         // silver, -2 gold accent); g.x accumulates distance so the wheel
         // never looks parked. 0.48 rad per 0.423 radius unit.
@@ -171,12 +181,18 @@ fn vs_mesh(
         baseNormal = rn;
     } else if (meshEnv.c.w > 7.5) {
         // Sculpted 3D sky whale (mode 8): nose faces +X, gentle swimming wave
-        // propagates toward -X tail; instB.z carries yaw around Y.
+        // propagates toward -X tail; instB.z carries yaw around Y. A Dawnwave
+        // or First Light accent runs a tail stroke out to the flukes: the
+        // whale breathes across several beats, then answers on the accent.
         var q = p;
         let tailWeight = smoothstep(-0.3, -3.2, q.x);
         let swimPhase = meshEnv.g.x * 1.9;
-        q.y += sin(swimPhase + q.x * 1.35) * 0.24 * tailWeight;
-        q.z += cos(swimPhase * 0.5 + q.x * 1.1) * 0.08 * tailWeight;
+        let castPulse = exp(-meshEnv.h.x * 3.2) * clamp(meshEnv.h.y, 0.0, 2.2) * 0.55;
+        let lightTail = clamp(meshEnv.h.w, 0.0, 1.0);
+        let tailStroke = (castPulse + 0.16 * lightTail) * smoothstep(-1.3, -3.4, q.x);
+        q.y += sin(swimPhase + q.x * 1.35) * 0.24 * tailWeight + tailStroke * 0.58;
+        q.z += cos(swimPhase * 0.5 + q.x * 1.1) * 0.08 * tailWeight
+            + tailStroke * 0.16 * sin(swimPhase * 1.7);
         let yaw = instB.z;
         let cy = cos(yaw);
         let sy = sin(yaw);
@@ -504,7 +520,18 @@ fn fs_mesh(i: VOut) -> @location(0) vec4f {
         let citadelWake = clamp(meshEnv.h.z, 0.0, 1.0);
         base += vec3f(0.85, 0.42, 0.05) * windowGold * (0.20 + citadelWake * 1.05 + meshEnv.f.w * 0.28);
         let citadelWave = meshWaveBand(i.depth);
-        base += vec3f(1.0, 0.68, 0.20) * windowGold * citadelWave * 1.25;
+        // Windows light in pitch order up the towers rather than all at once:
+        // a cast sweeps low to high over ~0.9 s of song-clock age, and First
+        // Light keeps a slower upward pass so the citadel answers like a bell
+        // line. Rank comes from the tower's local height, so the lowest
+        // windows sound first and the top of the spire answers last.
+        let pitchRank = clamp(i.local.y, 0.0, 1.0);
+        let waveSweep = clamp(meshEnv.h.x / 0.9, 0.0, 1.0);
+        let pitchWave = 1.0 - smoothstep(waveSweep - 0.08, waveSweep + 0.02, pitchRank);
+        let firstLight = clamp(meshEnv.h.w, 0.0, 1.0);
+        let bellLine = smoothstep(0.62, 0.92, fract(pitchRank * 0.9 - meshEnv.a.z * 0.35));
+        base += vec3f(1.0, 0.68, 0.20) * windowGold * citadelWave * (0.25 + 0.75 * pitchWave) * 1.35;
+        base += vec3f(1.0, 0.74, 0.30) * windowGold * bellLine * firstLight * 0.85;
         base += vec3f(0.90, 0.48, 0.10) * windowGold * citadelWake * 0.35;
         // Thin warm rim on the sun side only.
         base += vec3f(1.0, 0.72, 0.38) * rim * (0.06 + meshEnv.f.w * 0.20);

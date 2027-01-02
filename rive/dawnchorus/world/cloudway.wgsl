@@ -26,7 +26,9 @@ struct Env {
     // w First Light active flag
     g: vec4f,
     // x dusk relapse (0..1, performance-caused desaturation), y camera zoom
-    // (1 neutral, world-only subtle push-in), zw reserved
+    // (1 neutral, world-only subtle push-in), z flock formation variant
+    // (0 shallow V, 1 arc, flips at clean phrase boundaries), w First Light
+    // release glow (0..1, fades the extra layer into the earned arrangement)
     h: vec4f,
 };
 
@@ -278,8 +280,9 @@ fn causeway(st: vec2f, light: vec2f, heat: f32, paper: vec3f, time: f32, travel:
     let veinNoise = fbm3(vec2f(wx * 0.88 + 3.7, station * 0.31));
     let veinThreads = smoothstep(0.555, 0.615, veinNoise) * (1.0 - smoothstep(0.68, 0.76, veinNoise));
     let veinMask = veinThreads * smoothstep(0.07, 0.34, t) * smoothstep(0.03, 0.72, wakeDensity);
+    let releaseGlow = clamp(env.h.w, 0.0, 1.0);
     water += mix(vec3f(0.10, 0.72, 0.76), paper, 0.58) * veinMask
-        * (0.09 + 0.24 * wakeDensity + 0.10 * firstLight);
+        * (0.09 + 0.24 * wakeDensity + 0.10 * firstLight + 0.05 * releaseGlow);
 
     // Travelling Dawnwave: a gold/cyan front races away from the rider and
     // briefly charges the wet spine, road edges and vein filaments it crosses.
@@ -552,6 +555,8 @@ fn birdFlock(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: 
     let wake = clamp(env.d.x, 0.0, 1.0);
     let form = smoothstep(0.06, 0.78, wake);
     let burst = (1.0 + 0.22 * sin(3.14159 * wake)) * (1.0 - 0.55 * finale);
+    // Formation flips at clean-phrase boundaries: shallow V <-> trailing arc.
+    let variant = clamp(env.h.z, 0.0, 1.0);
     for (var bi = 0; bi < 7; bi++) {
         let fi = f32(bi);
         let h1 = hash(vec2f(fi * 3.7, 12.1));
@@ -560,15 +565,23 @@ fn birdFlock(col0: vec3f, uv: vec2f, aspect: f32, time: f32, travel: f32, dawn: 
         let looseY = (h2 - 0.5) * 0.17 + abs(fi - 3.0) * -0.018;
         let slot = floor((fi + 1.0) * 0.5);
         let side = select(-1.0, 1.0, (bi % 2) == 1);
-        let vx = slot * 0.070 * burst;
-        let vy = side * slot * 0.048 * burst + 0.008 * sin(arc * 5.0 + fi * 1.7) * form;
+        let vxV = slot * 0.070 * burst;
+        let vyV = side * slot * 0.048 * burst;
+        let vxArc = (slot * 0.084 - 0.020) * burst;
+        let vyArc = -0.020 * slot * slot + side * 0.020 * (0.25 + 0.75 * slot);
+        let vx = mix(vxV, vxArc, variant);
+        let vy = mix(vyV, vyArc, variant) + 0.008 * sin(arc * 5.0 + fi * 1.7) * form;
         let px = baseX + mix(looseX, vx + (h1 - 0.5) * 0.024, form);
         let py = baseY + mix(looseY, vy + (h2 - 0.5) * 0.016, form);
         let size = 0.016 + h2 * 0.012;
         var q = (uv - vec2f(px, py)) * vec2f(aspect, 1.0) / size;
-        // Wings flap on the song's beat; the flock is the percussion
-        // musician and is absent while it sleeps.
-        let flap = sin(env.c.x * 6.28318 + fi * 0.8) * (0.24 + 0.10 * (1.0 - form));
+        // Wings alternate on the offbeat: odd birds answer on the beat, even
+        // birds lift on the offbeat, so the flock reads as a percussion
+        // section rather than one silhouette flapping in unison. Absent while
+        // the musician sleeps.
+        let odd = (bi % 2) == 1;
+        let wingPhase = env.c.x * 6.28318 + select(3.14159, 0.0, odd) + fi * 0.35;
+        let flap = sin(wingPhase) * (0.24 + 0.10 * (1.0 - form));
         // Two tapered wing strokes in a shallow V. The body is only a tiny
         // horizontal dash; at gameplay scale silhouette rhythm matters more.
         let wingLine = abs(q.y - (abs(q.x) * (0.48 + flap)));
@@ -601,15 +614,19 @@ fn companionBird(col0: vec3f, p: vec2f, time: f32) -> vec3f {
     let wavePower = clamp(env.g.y, 0.0, 2.5);
     let castKick = clamp(exp(-waveAge * 2.4) * wavePower * 0.65
         + clamp(env.g.w, 0.0, 1.0) * 0.45, 0.0, 1.0);
-    let hop = castKick * (0.55 + 0.45 * sin(3.14159 * castKick));
+    // A clean phrase gets a small answering chirp/tilt in the gap it leaves;
+    // First Light keeps the bigger hop and open wings.
+    let reply = exp(-waveAge * 4.2) * smoothstep(0.52, 1.0, wavePower);
+    let hop = castKick * (0.55 + 0.45 * sin(3.14159 * castKick)) + 0.22 * reply;
     // Perch on the right handlebar, clear of the rider's arm and below the
-    // strike line; it hops and opens its wings on big casts.
+    // strike line; it hops and opens its wings on big casts, and nods/chirps
+    // after a clean phrase.
     let bx = env.e.y + span * 0.86 + 0.012 * hop;
     let by = env.f.y - span * 0.98 - 0.030 * hop;
-    let size = 0.0185 * (1.0 + 0.09 * castKick + 0.03 * sin(time * 2.1));
+    let size = 0.0185 * (1.0 + 0.09 * castKick + 0.02 * reply + 0.03 * sin(time * 2.1));
     let q = (p - vec2f(bx, by)) / size;
-    // Tilt the perched body up toward the rider.
-    let tilt = -0.42;
+    // Tilt the perched body up toward the rider; a clean reply tips the head.
+    let tilt = -0.42 - 0.08 * reply;
     let ct = cos(tilt);
     let stlt = sin(tilt);
     let r = vec2f(q.x * ct - q.y * stlt, q.x * stlt + q.y * ct);
@@ -625,8 +642,8 @@ fn companionBird(col0: vec3f, p: vec2f, time: f32) -> vec3f {
     let beakLine = abs(r.y + 0.66 - (r.x + 1.35) * 0.08);
     let beak = (1.0 - smoothstep(0.05, 0.13, beakLine))
         * smoothstep(-1.82, -1.62, r.x) * (1.0 - smoothstep(-1.36, -1.18, r.x));
-    // Folded wing crease; opens to a fluttering wing on a big cast.
-    let flap = 0.16 + 0.42 * castKick + 0.12 * sin(time * 16.0) * castKick;
+    // Folded wing crease; opens to a fluttering wing on a big cast or reply.
+    let flap = 0.16 + 0.42 * castKick + 0.16 * reply + 0.12 * sin(time * 16.0) * castKick;
     let wingLine = abs((r.y + 0.05) + abs(r.x - 0.12) * flap);
     let openWing = (1.0 - smoothstep(0.08, 0.22, wingLine))
         * (1.0 - smoothstep(0.62, 1.08, abs(r.x - 0.12))) * smoothstep(0.02, 0.16, castKick) * 1.35;
@@ -639,7 +656,7 @@ fn companionBird(col0: vec3f, p: vec2f, time: f32) -> vec3f {
     // Contact shadow on the handlebar.
     let shadow = 1.0 - smoothstep(0.35, 0.98, length((q - vec2f(0.15, 1.22)) / vec2f(1.15, 0.34)));
     var birdCol = mix(vec3f(0.16, 0.23, 0.46), vec3f(0.74, 0.52, 0.42), dawn * 0.42);
-    birdCol = mix(birdCol, vec3f(1.0, 0.76, 0.46), clamp(env.c.z, 0.0, 1.0) * 0.40 + castKick * 0.28);
+    birdCol = mix(birdCol, vec3f(1.0, 0.76, 0.46), clamp(env.c.z, 0.0, 1.0) * 0.40 + castKick * 0.28 + reply * 0.14);
     // Warm light catches the upper back.
     let rim = (1.0 - smoothstep(-0.85, -0.2, r.y)) * smoothstep(-0.7, 0.5, r.x);
     birdCol = mix(birdCol, vec3f(1.0, 0.82, 0.56), rim * 0.55);
@@ -670,8 +687,10 @@ fn fs_main(o: Out) -> @location(0) vec4f {
     let open = smoothstep(0.18, 0.98, env.c.z);
     let heat = clamp(0.64 * dawn + 0.36 * open + 0.10 * clamp(env.g.w, 0.0, 1.0), 0.0, 1.0);
     // The bell-sun hangs off-axis right so the left whale stays readable;
-    // on the cover it slides further out to clear the wordmark.
-    var light = vec2f(min(0.095, 0.235 * aspect), 0.362 - 0.026 * dawn - 0.139 * open);
+    // on the cover it slides further out to clear the wordmark. It wakes
+    // higher as the earned world-woken density rises, then opens at the cadence.
+    var light = vec2f(min(0.095, 0.235 * aspect),
+                      0.362 - 0.026 * dawn - 0.139 * open - 0.010 * clamp(env.g.z, 0.0, 1.0));
     if (env.f.w > 1.5) {
         light = vec2f(0.295, 0.278);
     }

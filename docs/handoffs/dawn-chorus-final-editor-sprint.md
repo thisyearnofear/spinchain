@@ -1,5 +1,9 @@
 # Dawn Chorus — final Rive Editor sprint (human touch)
 
+> **Earlier brief.** Use the
+> [owner editor contract](dawn-chorus-owner-editor-pass.md) for current group
+> names and integration.
+
 **For the owner/editor. Deadline: 2027-01-01 11:59 pm PT.** This is the
 highest-leverage remaining scoring work. The rescue build now has the systemic
 and shader side of the transformation: charged/manual **First Light**, clean-

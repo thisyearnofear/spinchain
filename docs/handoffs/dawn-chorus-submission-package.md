@@ -1,5 +1,7 @@
 # Dawn Chorus — final submission package (owner review draft)
 
+> Part of the [playable orchestra plan](../dawn-chorus/README.md).
+
 **Status: DRAFT for owner approval — nothing posted.** Deadline 2027-01-01
 11:59 pm PT. Written 2027-01-01 ~19:50 UTC so approval tonight is a quick
 review, not a write. The handwork note has a bracketed slot that depends on
@@ -11,10 +13,10 @@ if the pass does not land.
 | Requirement | Artifact | State |
 |---|---|---|
 | Short description | §1 below | draft ready |
-| Project video | `build/dev-e-candidate/dawn-chorus-rescue-trailer.mp4` (61 s) — or the post-freeze rebuild | candidate ready, refresh after editor art lands |
+| Project video | `build/dev-e-candidate/dawn-chorus-rescue-trailer.mp4` (63.3 s) — pre-groove copy; refresh after final art/mix | candidate ready, refresh after editor art lands |
 | Handwork note | §2 below | needs the owner-pass sentence decided |
-| Rive Realm invite/embed link | https://rive.app/realm/posts/dawn-chorus-yjpg99 | **live link serves the old Dec 26 build until re-published** |
-| Public social post tagging @rive_app | §4 below, with the 36 s social cut | draft ready |
+| Rive Realm invite/embed link | https://rive.app/realm/posts/dawn-chorus-yjpg99 | **Last recorded publish: 747b1f5 on Jan 1; verify after republish** |
+| Public social post tagging @rive_app | §4 below, with the 36.7 s social cut (pre-groove; refresh after final art/mix) | draft ready |
 
 ## 1. Contra post copy
 
@@ -29,17 +31,16 @@ Light is yours to cast.
 The sun has forgotten how to rise. Ride the cloud road, play the melody on
 the glass harps, and wake the orchestra that brings the morning back.
 
-Every clean phrase casts a **Dawnwave** down the causeway: the wavefront
-catches the fields, lights persistent veins in the road, wakes the first
-musician and starts changing the sky. The world keeps what you earned.
+Every clean phrase casts a **Dawnwave** down the causeway. It lights the
+road and fields. Accurate play wakes the musicians, one by one.
 
 Accurate play charges the **First Light** sigil. When it reads READY, press
 **Space** or tap the sigil to cast: four seconds of double points and a wave
 that rolls the dawn further. Save it or spend it — if you never cast, the
 finale catches it for you. Each awakened musician changes the rules: the
 whale's **Sustain** forgives the first missed note of a phrase, the flock's
-**Tailwind** charges First Light faster, and the citadel's **Resonance**
-strengthens every wave. Misses push back — the dusk relapse cools the world —
+**Tailwind** charges First Light faster, and, where present, the citadel's
+**Resonance** strengthens every wave. Misses push back — the dusk relapse cools the world —
 and a clean phrase recovers it. The results screen is a **Dawn Portrait** of
 what you woke: grade, world-woken percent, clean phrases, musicians.
 
@@ -81,7 +82,7 @@ lands, for example:]**
 - Dev C sigil/cards/results motion are agent-authored vector art and scripted
   springs unless the owner's editor pass replaces them — never claim otherwise.
 
-## 4. Social post draft (X, after publish — 36 s social cut attached)
+## 4. Social post draft (X, after publish — 36.7 s social cut attached)
 
 > The sun has forgotten how to rise. Ride the beat, cast First Light, wake
 > the sky whale and bring the morning back — SpinChain - Dawn Chorus, a
@@ -93,10 +94,14 @@ night; as notes are struck, a wavefront lights the road, a sky whale wakes
 and the world turns to sunrise, ending on a results screen that reads 'You
 woke the morning'."
 
-## 5. Publish checklist (in order, once owner authorizes)
+## 5. Publish checklist (only with separate owner approvals)
+
+Follow the release gate in the
+[current plan](../dawn-chorus/README.md); do not treat this checklist as
+permission to log in, publish or post.
 
 1. `rive login` (owner approves the device code in a browser).
-2. `cd rive/dawnchorus && rive . --verify` — expect 0 errors / ~20 warnings.
+2. `cd rive/dawnchorus && rive . --verify` — expect 0 errors / ~25 warnings.
 3. `rive . --publish=realm --check` — read the preflight carefully.
 4. `rive . --publish=realm` — record build size/hash/time in
    `docs/RIVE-REALM.md` §7.

@@ -1,13 +1,15 @@
 # Dawn Chorus — owner Rive Editor pass: drop-in contract and integration plan
 
+> Part of the [playable orchestra plan](../dawn-chorus/README.md).
+
 **For the owner. Deadline 2027-01-01 11:59 pm PT.** You said yes to a genuine
 Rive Editor handwork pass within a few hours. This is the fast path: what to
 draw, the exact names to use so your art drops into the existing bindings
 without code changes, and what happens after you finish.
 
 Time is short. **Record your screen from minute zero** — the process clip is
-required evidence for the human-touch score, and without it even real
-handwork scores weaker.
+recommended evidence. The required submission item is a truthful handwork
+note.
 
 ## The situation you are improving
 

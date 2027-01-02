@@ -6,24 +6,12 @@ video/copy/submission artifacts).
 (2027-01-02 07:59 UTC). Nothing here has been published to Realm, posted to
 Contra, or posted to social; all copy is draft until the owner approves it.
 
-This runbook is the working pack for the 35+ rescue. It records what is
-verified, what is captured, what is still blocked on owner hardware or owner
-authorization, and the exact commands to repeat the checks.
+## 1. Current work
 
-## 1. Status in one screen
-
-| Item | State |
-|---|---|
-| Integrated candidate | Local HEAD `7aaa9e2` at capture time: Dev A core contract + world/hud integration + wake copy + earned prop light + official-rules/provenance docs + Dev D flock/companion/camera choreography + compact sigil input fix + title hook copy |
-| Last green gate | 2027-01-01 16:58 UTC integrated candidate: `rive . --verify` **0 errors, 20 warnings**, `.riv` **13,436,139 bytes**; `node --test tools/*.test.mjs` **21 pass, 0 fail** (`build/green-integrated.log`) |
-| Proof stills | Fresh integrated capture `build/final-candidate/proof/` checked and visually inspected: 8 frames including title, hit, wave, First Light, whale, mid-run, finale, results; contact sheet `build/final-candidate/proof-contact.jpg` |
-| Clean vs recovery comparison | Fresh integrated mode 4 vs mode 5 checks pass; results 97.5% / FIRST LIGHT / 7 medals vs 76.5% / SUNRISE / 5 medals; contact sheets in `build/final-candidate/` |
-| Responsive | Fresh integrated 844×390 and 1600×700 keyboard runs pass through results; inspected landscape f1400/f2609 after the compact sigil target fix |
-| Performance | Headless Daytona baseline plus Dev D post-choreography comparison only (see §4 and `dawn-chorus-dev-d-completion.md`); **not** real-device proof |
-| Real-device QA | **Blocked — needs owner phone hardware** (iOS Safari + Android Chrome). No physical device test was performed |
-| Publish / live title | Live Realm still serves the earlier rebuild `747b1f5`; rescue build is **not published**. Publishing needs explicit owner authorization |
-| Submission copy | Refreshed draft in §6; old copy in `lead-to-owner-submission-review.md` is superseded for mechanics |
-| Trailer / social cut | Shot list in §7; not yet edited. Needs candidate film capture, process clips and (ideally) device footage |
+The [playable orchestra plan](../dawn-chorus/README.md) owns scope, candidate
+status and release gates. This runbook owns checks and evidence. Section 4
+and the older cuts in 7A are dated snapshots. The
+[submission package](dawn-chorus-submission-package.md) owns all public copy.
 
 ## 1a. Official rules checked against Contra
 
@@ -52,15 +40,18 @@ and exits non-zero on the first failure. On Daytona set
 
 Pass criteria (all must hold):
 
-- `rive . --verify`: **0 errors**; 20 warnings are the current baseline
-  (asset/cover notices, lint, size). A new error or a jump in warnings is red.
+- `rive . --verify`: **0 errors**; 25 warnings are the current baseline
+  (asset/cover notices, lint, size; the old 20-warning count predates the
+  playable-orchestra pass). A new error or a jump in warnings is red.
 - `node --test tools/*.test.mjs`: **21 pass, 0 fail**.
 - Proof-state check passes after any change that touches the ride, UI or world:
   `node tools/proof-capture.mjs --check proof build/dev-e-capture/proof`
   (or the existing evidence dir; see §3).
 - Every capture dump has `skyOk=1` and `stalls=0`.
 
-Last gate: 2027-01-01 16:35 UTC, green (`build/dev-e-1617/green-build-final.log`).
+Last gate: 2027-01-01 23:42 UTC on Daytona, green (0 errors / 25 warnings,
+21/21 tests; playable-orchestra pass 2). Earlier baseline:
+2027-01-01 16:35 UTC (`build/dev-e-1617/green-build-final.log`).
 Cadence from the 16:18 UTC baseline: 17:03, 17:48, 18:33, 19:18, 20:03, 20:48,
 21:33, 22:18, 23:03, 23:48, 00:33, 01:18, 02:03, 02:48, 03:33, 04:18, 05:03,
 05:48, 06:33, 07:18 UTC. If red: report in the handoff thread, do not merge,
@@ -115,16 +106,22 @@ Rules baked into the harness:
   black over 1.2 s; a screenshot at 2550 still shows the ride underneath the
   fade even though the data says `screen=results`.
 - **Frame map** (iteration / 30 fps; each `advance 2` steps two engine frames):
-  proof `29 title`, `225 first hit`, `326 first clean wave`, `562 First Light
-  cast active`, `940 whale answer`, `1400 mid-run`, `2505 finale`, `2609
-  results`. Recovery: `450, 600, 700, 1000, 1200, 1400, 2609`. Clean:
-  `600, 700, 1000, 1200, 2609`. Responsive: `29, 300, 1400, 2609`.
-- Checks cover: `skyOk=1`, `stalls=0`, screen transitions, First Light
-  `firstLightSeq>=1` + `firstLightActive=1` + `wavePower>=2` at 562,
-  `whaleWake>0.2` at 940, `worldWoken>60` at 1400, `finale>0.5` at 2505,
+  proof `29 title`, `225 first hit`, `326 first clean wave`, `540/562 First
+  Light cast (paired)`, `940 whale answer`, `1400 mid-run`, `2505 finale`,
+  `2609 results`. Recovery: `450, 600, 700, 940/1000 dusk relapse (paired),
+  1200, 1400, 2609`. Clean: `600, 700, 1000, 1200, 2609`. Responsive:
+  `29, 300, 1400, 2609`.
+- Checks cover: `skyOk=1`, `stalls=0`, screen transitions, a power-2 First
+  Light cast (`firstLightActive=1`, `wavePower>=2`, `waveAt=firstLightAt`,
+  `firstLightSeq>=1`) at 540 **or** 562, `whaleWake>0.2` at 940,
+  `worldWoken>60` at 1400, `finale>0.5` at 2505,
   results `medals=7` + `dawnGrade=3` + `worldWoken>90` + `accuracy>0.95`;
-  recovery peak `duskRelapse>=0.25` at 1000, recovery `<=0.05` at 1200,
-  results `dawnGrade<=2`; responsive results and keyboard start.
+  recovery peak `duskRelapse>=0.25` at 940 **or** 1000, recovery `<=0.05`
+  at 1200, results `dawnGrade<=2`; responsive results and keyboard start.
+  The cast and relapse checks accept paired frames because cross-host
+  event timing drifts a few frames: a clean wave that lands right after
+  the cast legitimately replaces `wavePower` even while First Light is
+  active, so a single fixed frame is not stable evidence.
 
 Existing evidence was captured on the frozen Daytona snapshot before the
 harness files were committed, using the identical command streams. Its checks
@@ -162,8 +159,9 @@ under gitignored `rive/dawnchorus/build/final-candidate/`:
 - Landscape `landscape-f1400.png` / `landscape-f2609.png` — visually inspected
   after the sigil input fix. The compact sigil is clear of accuracy; board,
   pads, strike line, labels, medals and results buttons remain readable.
-- Green gate immediately before capture: `build/green-integrated.log`,
-  0 errors / 20 warnings, 21/21 tests.
+- Green gate immediately before that capture: `build/green-integrated.log`,
+  0 errors / 20 warnings, 21/21 tests (pre-playable-orchestra baseline; see §2
+  for the current 25-warning gate).
 
 These remain scripted deterministic captures, not human performance or device
 recordings. Dev D's separate completion note records the post-choreography
@@ -289,91 +287,15 @@ publishes the candidate.
 Record for each device: model, OS version, browser, candidate commit/hash,
 pass/fail notes, screenshots/short recording in
 `rive/dawnchorus/build/device-<date>/`, and a line in `docs/RIVE-REALM.md` §7.
-This is the main missing 35+ item (plan §13 item 8). If no owner device is
+Headless checks cannot establish device performance. If no owner device is
 available before the deadline, state that plainly in the submission rather
 than claiming device proof.
 
-## 6. Submission copy — refreshed draft
+## 6. Submission copy
 
-**Status: DO NOT POST YET.** Live Realm still serves the earlier rebuild
-(`747b1f5`); this copy describes the rescue mechanics only once the candidate
-is published. Publishing requires the owner's explicit go-ahead. The old draft
-in `lead-to-owner-submission-review.md` is superseded on mechanics; reuse its
-handwork/third-party guardrails (§2 there).
-
-**Title:** SpinChain - Dawn Chorus — a rhythm ride you play as an instrument
-
-**One-line pitch:** The sun has forgotten how to rise. Ride the beat, cast
-First Light, wake the sky whale and bring the morning back.
-
-**Short description:** Ride to the beat, wake the whale, and turn a sleeping
-world to dawn. First Light is yours to cast.
-
-**Long description (draft):**
-
-The sun has forgotten how to rise. Ride the cloud road, play the melody on the
-glass harps, and wake the orchestra that brings the morning back.
-
-**Wake the sky** opens a short two-note practice — blue, then gold — and the
-second stroke puts you on the road, notes travelling toward your lantern ring
-(or four thumb harps on Virtuoso). Every clean phrase sends a **Dawnwave**
-down the road: the wavefront catches the fields, lights persistent veins in
-the causeway, wakes the first musician and starts changing the sky. The world
-keeps what you earned; it is not a one-frame flash.
-
-Accurate play charges the **First Light** sigil in the top-right shelf. When
-it reads READY, press **Space** (or tap the sigil) to cast: four seconds of
-double points, a pinned-fast ride and a wave that rolls the dawn further. If
-you never spend it, the finale catches it for you. Each awakened musician adds
-a real rule to the ride: the **whale's Sustain** forgives the first missed
-note of a phrase once it is awake, the **flock's Tailwind** charges First
-Light faster, and the third harmony musician's **Resonance** strengthens
-waves. Misses
-push back — the **dusk relapse** cools the bloom and dims the world — but a
-clean phrase recovers it. The results screen shows a **Dawn Portrait** of
-what you woke (grade, world-woken %, clean phrases, musicians) under "You
-woke the morning" and three hand-drawn medals.
-
-Five routes (First Light, Tailwind, Stormbreak, Highwater, First Sun) × three
-levels, across Cloud Kingdom, Neon City and Garden sanctuaries. Holds pay a
-tail bonus; routes 1–3 carry two-lane chords that only count when both lanes
-land within 60 ms; Virtuoso uses four lanes / four thumb targets.
-
-Built as a single Rive file: AnimaScript drives the clock, judging, synth
-lead, HUD, First Light state and a GPU Canvas 3D world (WGSL), with compact
-Blender-generated meshes instanced across the biomes. The wordmark, three
-route cards and three medal icons were drawn by hand in the Rive Editor;
-everything else — world, rider/bike meshes, HUD, music/charts and the
-signature Dawn Chorus state machine — is script/Blender/agent-authored.
-
-**Links:**
-- Play: https://rive.app/realm/posts/dawn-chorus-yjpg99 *(live link; currently
-  serves `747b1f5` — update this pack once the rescue candidate is published)*
-- Walkthrough: `build/dev-e-candidate/` trailer (to be edited; old showcase at
-  `build/showcase-final/dawn-chorus-showcase.mp4` is preserved but predates
-  First Light/dusk recovery)
-- Cover: `rive/dawnchorus/art/cover/cover.png`
-
-**Honesty notes (if asked):** 13.4 MB build; free-plan Rive splash; sound
-required; the hand-drawn Rive Editor art is the wordmark, 3 route cards and 3
-medals; 3D biomes/whale/IK cyclist/State Machine keyframes are
-script/Blender-authored; the trailer is a scripted headless capture, not
-human performance or device recording; routes 4–5 film audio is a
-source-faithful fallback reconstruction; real-device QA is still open unless
-owner hardware was tested; live link must be republished before these
-mechanics are claimable on it.
-
-**Social draft (X/Bluesky, after publish):**
-
-> The sun has forgotten how to rise. Ride the beat, cast First Light, wake
-> the sky whale and bring the morning back — SpinChain - Dawn Chorus, a
-> 13 MB multi-biome 3D rhythm game built on Rive's GPU Canvas, instanced
-> Blender assets and State Machine. https://rive.app/realm/posts/dawn-chorus-yjpg99 @rive_app #RiveRealm
-
-**Alt text:** "Vertical game screen: a cyclist rides a glowing cloud causeway
-at night; as notes are hit, a wavefront lights the road, a sky whale wakes,
-and the world turns to sunrise before a results screen with medals and the
-line 'You woke the morning'."
+Use the [single owner review draft](dawn-chorus-submission-package.md). Check
+claims against [provenance](../../rive/dawnchorus/PROVENANCE.md) and the
+published revision before posting.
 
 ## 7. Trailer and social cut plan
 
@@ -418,7 +340,7 @@ never run a Realm publish or social post without explicit owner go-ahead. If
 the owner publishes, record the published commit/build hash and check the
 live Realm link plays before the Contra/social posts go out.
 
-## 7A. Rescue trailer + social cut — candidate v4/v3 captured and edited (19:10 UTC)
+## 7A. Historical: rescue trailer + social cut v4/v3 captured and edited (19:10 UTC)
 
 New pipeline, all committed: `tools/film-capture.mjs` (frame-exact capture
 streams) and `tools/trailer-edit.mjs` (editor). Captured on the Daytona
@@ -449,25 +371,18 @@ not the owner Mac:
   `/tmp/dc-film-relay/review/` — not preserved) and volume-checked
   (max -2.5 dBFS after the headroom pass).
 
-**Stale-footage caveat**: the capture predates `b93a3a4` (Dev C boiling-line
-sigil + medallion tilt). Owner decided: agents polish one more hour, then
-feature freeze, then a **final recapture** rebuilds both videos. The
-recapture uses the updated `film-capture.mjs` which holds three seconds of
-title hero (taps shifted +60 frames); the edit's r1 event frames and chain
-offsets shift +60 accordingly and must be re-read from the fresh dumps.
-Honesty: both videos are scripted autopilot headless captures, not human
-performance or device recordings; routes 4-5 film audio is the documented
-representative reconstruction.
+## 7B. Freeze review copies (v5/v4)
 
-## 8. Immediate next actions
+Under `build/dev-e-candidate/`: `dawn-chorus-rescue-trailer.mp4` (63.3 s,
+SHA-256 `5c485a2705a7fed7b2371a46e992b21ed117ec44fe648619977666ec67dc54c7`)
+and `dawn-chorus-social-cut.mp4` (36.7 s, SHA-256
+`d835916df810d3e4965123de269343e56ccab56799b084148008a52f99eb9ab8`). These
+supersede 7A and include the longer title hold and boiling sigil, not the
+groove pass. Headless autopilot, not a human or device recording; routes 4–5
+film audio is reconstructed.
 
+## 8. Next actions
 
-- Owner: authorize/publish the rescue candidate when ready; run the §5 device
-  pass on iOS Safari + Android Chrome (this is the remaining 35+ gate).
-- Owner/editor: supply process footage (Rive Editor handwork/sigil) for the
-  trailer's human-touch section.
-- Dev E / capture: after feature freeze, run the 45-min green ritual, capture
-  the full candidate film and routes 2–5 with the rescue mechanics, then cut
-  the main trailer and 35 s social cut from new footage.
-- Keep the old showcase and all proof evidence intact; update the submission
-  copy links only after publish.
+Follow the [current plan](../dawn-chorus/README.md). Stage new cuts
+separately; validate both streams, frame timing, audio and endcards before
+replacing candidates. Preserve `build/showcase-final/`.

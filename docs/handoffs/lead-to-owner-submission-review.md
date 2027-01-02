@@ -1,5 +1,8 @@
 # Review pack: Contra submission + social post (SpinChain - Dawn Chorus)
 
+> **Archived draft.** Use the
+> [current submission package](dawn-chorus-submission-package.md) for review.
+
 **For the owner to review before posting.** Nothing here has been posted to
 Contra or social.
 

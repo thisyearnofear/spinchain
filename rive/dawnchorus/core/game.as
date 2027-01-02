@@ -218,6 +218,14 @@ export class GameCore extends Layout {
     // a gamepad south press, or a tap on the top-right sigil shelf.
     sprintCharge: f64 = 0;
     sprintLeft: f64 = 0;
+    // First Light live-remix release tail: a short musical resolution on the
+    // song clock that starts when the four-second bonus ends and lands on the
+    // next 8th subdivision. It never extends the score bonus (points still
+    // read sprintLeft) and never restarts the meter; releaseSeq is the
+    // presentation/audio edge for the extra layer resolving into the earned
+    // arrangement. Saved vs spent stays firstLightReady vs firstLightActive.
+    firstLightReleaseLeft: f64 = 0;
+    firstLightReleaseSeq: i32 = 0;
     // Dawnwave: one central cast function increments waveSeq; wavePower is
     // 1.0 for a clean phrase and 2.0 for First Light (plus Resonance).
     waveSeq: i32 = 0;
@@ -268,6 +276,16 @@ export class GameCore extends Layout {
     trigSlot: i32 = 0;
     flourishPitch: Array<f64> = [];
     flourishAt: Array<f64> = [];
+    // Player/band exchange: short answers scheduled in the rests a successful
+    // stroke leaves. They sound on the processor's answer voice, never on a
+    // missed note or the struck tick itself, and freeze with the song clock.
+    answerPitch: Array<f64> = [];
+    answerAt: Array<f64> = [];
+    answerVel: Array<f64> = [];
+    answerLen: Array<f64> = [];
+    lastAnswerTick: i32 = -1;
+    answerLogCount: i32 = 0;
+    answersFired: i32 = 0;
     pitchAtTick: Array<i32> = [];
     pitchValues: Array<Array<i32>> = [];
     medals: i32 = 0;
@@ -342,6 +360,7 @@ export class GameCore extends Layout {
     pFirstLightActive: PropertyNumber? = null;
     pFirstLightSeq: PropertyNumber? = null;
     pFirstLightLeft: PropertyNumber? = null;
+    pFirstLightRelease: PropertyNumber? = null;
     pWorldWoken: PropertyNumber? = null;
     pMusiciansAwake: PropertyNumber? = null;
     pDawnGrade: PropertyNumber? = null;
@@ -555,6 +574,7 @@ export class GameCore extends Layout {
             this.pFirstLightActive = vm.getNumber("firstLightActive");
             this.pFirstLightSeq = vm.getNumber("firstLightSeq");
             this.pFirstLightLeft = vm.getNumber("firstLightLeft");
+            this.pFirstLightRelease = vm.getNumber("firstLightRelease");
             this.pWorldWoken = vm.getNumber("worldWoken");
             this.pMusiciansAwake = vm.getNumber("musiciansAwake");
             this.pDawnGrade = vm.getNumber("dawnGrade");
@@ -764,6 +784,13 @@ export class GameCore extends Layout {
         this.phraseForgiven = [];
         this.flourishPitch = [];
         this.flourishAt = [];
+        this.answerPitch = [];
+        this.answerAt = [];
+        this.answerVel = [];
+        this.answerLen = [];
+        this.lastAnswerTick = -1;
+        this.answerLogCount = 0;
+        this.answersFired = 0;
         for (let i = 0; i < this.phraseIds.length; i++) {
             this.phraseHit.push(0);
             this.phraseDone.push(false);
@@ -792,6 +819,8 @@ export class GameCore extends Layout {
         this.momentum = 0.3;
         this.sprintCharge = 0;
         this.sprintLeft = 0;
+        this.firstLightReleaseLeft = 0;
+        this.firstLightReleaseSeq = 0;
         this.waveSeq = 0;
         this.wavePower = 0;
         this.phrasePower = 0;
@@ -966,6 +995,14 @@ export class GameCore extends Layout {
             if (this.streams[i].ended) ended |= 1 << i;
         }
         this.knobValues.queuedEndMask = ended;
+        // Cast percussion rides its own seqs: a wave flourish or chord can
+        // never erase a drum hit. The click engines (howto/calibrate, and
+        // any click-engine run) publish 0 so the processor stays silent.
+        this.knobValues.castSeq = this.clickEngine ? 0 : this.waveSeq;
+        this.knobValues.lightSeq = this.clickEngine ? 0 : this.firstLightSeq;
+        this.knobValues.releaseSeq = this.clickEngine ? 0 : this.firstLightReleaseSeq;
+        this.knobValues.firstLight = this.sprintLeft > 0 ? 1 : 0;
+        this.knobValues.remixTail = <f64>Math.max(0, Math.min(1, this.firstLightReleaseLeft / 0.32));
         this.knobs.publish(this.knobValues);
     }
 
@@ -1057,6 +1094,7 @@ export class GameCore extends Layout {
         }
         this.sprintCharge = 0;
         this.sprintLeft = 4.0;
+        this.firstLightReleaseLeft = 0;
         this.firstLightSeq++;
         this.castWave(2.0, true);
         this.firstLightAt = this.waveAt;
@@ -1066,6 +1104,29 @@ export class GameCore extends Layout {
             this.ctx!.log("core: First Light " + (<i64>this.firstLightSeq).toString()
                 + (automatic ? " (finale fallback)" : ""));
         }
+    }
+
+    // The four-second First Light is the score bonus; its release is a short
+    // musical tail that resolves the extra layer back into the earned
+    // arrangement on the next 8th subdivision. It is measured on the song
+    // clock so pauses freeze it with the chart, and it never changes points,
+    // charge or the READY/ACTIVE states.
+    beginFirstLightRelease(): void {
+        if (this.screen != 4 || this.finished || this.song == null) {
+            return;
+        }
+        let sub = this.beatSeconds() * 0.5;
+        if (sub <= 0 || sub > 2.0) {
+            sub = 0.25;
+        }
+        let t = this.clockSeconds();
+        let phase = t - Math.floor(t / sub) * sub;
+        let tail = sub - phase;
+        if (tail < 0.05) {
+            tail += sub;
+        }
+        this.firstLightReleaseLeft = tail;
+        this.firstLightReleaseSeq++;
     }
 
     // If a ready First Light is still unspent when the finale begins (or
@@ -1651,6 +1712,19 @@ export class GameCore extends Layout {
         this.knobValues.pitchA = 0;
         this.knobValues.seqB = 0;
         this.knobValues.pitchB = 0;
+        // Same for the percussion seqs and the opening-bridge marker.
+        this.knobValues.leftSeq = 0;
+        this.knobValues.rightSeq = 0;
+        this.knobValues.leftVel = 0;
+        this.knobValues.rightVel = 0;
+        this.knobValues.releaseSeq = 0;
+        this.knobValues.firstLight = 0;
+        this.knobValues.remixTail = 0;
+        this.knobValues.answerSeq = 0;
+        this.knobValues.answerPitch = 0;
+        this.knobValues.answerVel = 0;
+        this.knobValues.answerLen = 0;
+        this.knobValues.bridgeStart = 0;
         this.publishKnobs();
         if (this.song == null || this.song!.stems.length == 0
             || Audio.processorSampleRate() == 0) {
@@ -1697,6 +1771,10 @@ export class GameCore extends Layout {
         // consumed-frame clock — the old lead stem carried them before.
         this.knobValues.clickFrames = this.beatSeconds() * rate;
         this.knobValues.introFrames = this.countInSeconds * rate;
+        // Route 1 only: the frame the opening groove may start — the end of
+        // the count-in plus the stem decode lead-in, on the consumed clock.
+        this.knobValues.bridgeStart = this.routeId == 1
+            ? (this.countInSeconds + DECODE_DELAY) * rate : 0;
         this.publishKnobs();
         args.knobs = this.knobs;
         args.state = this.snapshot;
@@ -1936,6 +2014,126 @@ export class GameCore extends Layout {
             this.fireLead(hit, grade);
         }
         this.noteJudged(hit);
+        if (grade <= 2) {
+            this.scheduleAnswer(hit);
+        }
+    }
+
+    // Nearest A-minor-pentatonic pitch (A C D E G) shifted by scale steps.
+    // Keeps every band answer consonant with the First Light lead without
+    // needing a second copy of the chart or a second gameplay clock.
+    pentaShift(pitch: i32, steps: i32): i32 {
+        let semis = [0, 3, 5, 7, 10];
+        let base = 57; // A3
+        var degree = 0;
+        var best = 999.0;
+        for (let n = -5; n < 45; n++) {
+            let oct = <i32>Math.floor(<f64>n / 5.0);
+            let idx = n - oct * 5;
+            let val = base + oct * 12 + semis[idx];
+            let d = Math.abs(<f64>(val - pitch));
+            if (d < best) {
+                best = d;
+                degree = n;
+            }
+        }
+        let nd = degree + steps;
+        let oct2 = <i32>Math.floor(<f64>nd / 5.0);
+        let idx2 = nd - oct2 * 5;
+        return base + oct2 * 12 + semis[idx2];
+    }
+
+    // A short answering motif in the gap after a hit: two soft pentatonic
+    // notes, three and slightly brighter while First Light is spent, but only
+    // when the gap can hold them before the next chart note. Never called for
+    // a miss, so a missed melody note leaves a hole nobody fills.
+    scheduleAnswer(hit: Hit): void {
+        if (this.screen != 4 || this.finished || this.useFallback || this.clickEngine) {
+            return;
+        }
+        if (hit.t == this.lastAnswerTick) {
+            return;
+        }
+        if (!this.awake[0] && !this.awake[1] && !this.awake[2]) {
+            return;
+        }
+        let nextT = -1;
+        for (let i = 0; i < this.hits.length; i++) {
+            let h = this.hits[i];
+            if (h.t > hit.t && (nextT < 0 || h.t < nextT)) {
+                nextT = h.t;
+            }
+        }
+        if (nextT < 0) {
+            return;
+        }
+        let tps = this.ticksPerSecond();
+        let endT = hit.t + (hit.len > 0 ? hit.len : 0);
+        let gap = (<f64>nextT - <f64>endT) / tps;
+        if (gap < 0.26) {
+            return;
+        }
+        let active = this.sprintLeft > 0;
+        let start = Math.max(this.clockSeconds() + 0.05, <f64>endT / tps + 0.03);
+        let nextS = <f64>nextT / tps;
+        var count = active && gap >= 0.42 ? 3 : 2;
+        let spacing = active ? 0.15 : 0.18;
+        // Fit the last note's start in the rest with a little air before the
+        // next chart note; a single note is still an answer.
+        while (count > 1 && start + spacing * <f64>(count - 1) > nextS - 0.07) {
+            count -= 1;
+        }
+        if (start + spacing * <f64>(count - 1) > nextS - 0.06) {
+            return;
+        }
+        let basePitch = this.pitchForHit(hit);
+        for (let k = 0; k < count; k++) {
+            let step = k == 0 ? -1 : k == 1 ? -2 : -3;
+            let p = this.pentaShift(basePitch, step);
+            let v = k == 0 ? (active ? 0.46 : 0.32) : k == 1 ? (active ? 0.40 : 0.28) : 0.36;
+            this.answerPitch.push(<f64>p);
+            this.answerAt.push(start + spacing * <f64>(k));
+            this.answerVel.push(v);
+            this.answerLen.push(spacing * 0.85);
+        }
+        this.lastAnswerTick = hit.t;
+        if (this.ctx != null && this.answerLogCount < 8) {
+            this.answerLogCount++;
+            this.ctx!.log("core: band answer " + (<i64>count).toString()
+                + " note(s) after tick " + (<i64>hit.t).toString());
+        }
+    }
+
+    fireDueAnswers(): void {
+        if (this.answerAt.length == 0) {
+            return;
+        }
+        let seconds = this.clockSeconds();
+        while (this.answerAt.length > 0 && this.answerAt[0] <= seconds) {
+            let pitch = this.answerPitch[0];
+            let vel = this.answerVel[0];
+            let len = this.answerLen[0];
+            this.answerPitch.splice(0, 1);
+            this.answerAt.splice(0, 1);
+            this.answerVel.splice(0, 1);
+            this.answerLen.splice(0, 1);
+            this.knobValues.answerSeq++;
+            this.knobValues.answerPitch = pitch;
+            this.knobValues.answerVel = vel;
+            this.knobValues.answerLen = len;
+            this.answersFired++;
+            this.knobs.publish(this.knobValues);
+        }
+    }
+
+    pitchForHit(hit: Hit): i32 {
+        let pitch = 69;
+        let at = this.pitchAtTick.indexOf(hit.t);
+        if (at >= 0) {
+            let arr = this.pitchValues[at];
+            pitch = arr[<i32>Math.min(<f64>hit.lane, <f64>(arr.length - 1))];
+        }
+        return pitch;
     }
 
     // A pitched one-shot bell (music/audio/bellNN.mp3): the practice strokes
@@ -1954,12 +2152,7 @@ export class GameCore extends Layout {
     }
 
     fireLead(hit: Hit, grade: i32): void {
-        let pitch = 69;
-        let at = this.pitchAtTick.indexOf(hit.t);
-        if (at >= 0) {
-            let arr = this.pitchValues[at];
-            pitch = arr[<i32>Math.min(<f64>hit.lane, <f64>(arr.length - 1))];
-        }
+        let pitch = this.pitchForHit(hit);
         let vel = grade == 0 ? 1.0 : grade == 1 ? 0.85 : 0.68;
         if (this.useFallback || this.clickEngine) {
             // No processor: the premixed track carries no lead, so the bell
@@ -1967,8 +2160,24 @@ export class GameCore extends Layout {
             this.playBell(pitch, vel);
             return;
         }
+        // The judged stroke is also a drum hit: low lanes strike the low
+        // drum, high lanes the rim, at the lead's own velocity. A miss never
+        // reaches here, so a miss is not a player stroke.
+        if (hit.lane * 2 < board().lanes) {
+            this.knobValues.leftSeq++;
+            this.knobValues.leftVel = vel;
+        } else {
+            this.knobValues.rightSeq++;
+            this.knobValues.rightVel = vel;
+        }
         let lenSec = Math.max(0.2, <f64>hit.len / this.ticksPerSecond());
         this.fireTrigger(<f64>pitch, vel, lenSec);
+        // Spent First Light varies the player's articulation: perfect strokes
+        // carry a quiet, short octave shimmer only while the bonus is active.
+        // The same phrase with the meter saved stays the dry single bell.
+        if (this.sprintLeft > 0 && grade == 0) {
+            this.fireTrigger(<f64>pitch + 12.0, vel * 0.30, lenSec * 0.5);
+        }
     }
 
     fireTrigger(pitch: f64, vel: f64, lenSec: f64): void {
@@ -2459,7 +2668,8 @@ export class GameCore extends Layout {
             this.ctx!.log("core: finished " + this.resultLine
                 + ", holds " + (<i64>this.holdsDone).toString()
                 + ", chords " + (<i64>this.chordsComplete).toString()
-                + "/" + (<i64>this.chordsTotal).toString());
+                + "/" + (<i64>this.chordsTotal).toString()
+                + ", band answers " + (<i64>this.answersFired).toString());
         }
     }
 
@@ -2632,6 +2842,10 @@ export class GameCore extends Layout {
         }
         if (this.pFirstLightLeft != null) {
             this.pFirstLightLeft!.value = ridingLive ? Math.max(0, this.sprintLeft) : 0;
+        }
+        if (this.pFirstLightRelease != null) {
+            this.pFirstLightRelease!.value = ridingLive
+                ? Math.max(0, this.firstLightReleaseLeft) : 0;
         }
         if (this.pWorldWoken != null) {
             this.pWorldWoken!.value = wokenPct;
@@ -3144,6 +3358,7 @@ export class GameCore extends Layout {
             }
             this.completeDueHolds();
             this.fireDueFlourish();
+            this.fireDueAnswers();
             this.fillBoard();
             if (!this.finished && this.song != null
                 && this.clockSeconds() >= this.song!.seconds() + 0.5) {
@@ -3206,11 +3421,19 @@ export class GameCore extends Layout {
         this.dawnValue += (dawnTarget - this.dawnValue) * Math.min(1, seconds * 1.5);
         this.duskRelapse += (0 - this.duskRelapse) * Math.min(1, seconds * 1.4);
         this.maybeAutoFirstLight();
+        // First Light release tail: decays independently of the score bonus.
+        if (this.firstLightReleaseLeft > 0 && this.sprintLeft <= 0) {
+            this.firstLightReleaseLeft = Math.max(0, this.firstLightReleaseLeft - seconds);
+        }
         // Momentum coasts back toward its floor: the ride slows but never
         // stops. A sprint pins it high while the seconds run out.
         if (this.sprintLeft > 0) {
+            let sprintBefore = this.sprintLeft;
             this.sprintLeft = Math.max(0, this.sprintLeft - seconds);
             this.momentum = Math.min(1.35, this.momentum + seconds * 2.0);
+            if (sprintBefore > 0 && this.sprintLeft <= 0) {
+                this.beginFirstLightRelease();
+            }
         } else if (this.momentum > 0.3) {
             this.momentum += (0.3 - this.momentum) * Math.min(1, seconds / 5.0);
         } else {

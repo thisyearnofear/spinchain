@@ -450,6 +450,7 @@ export class Sky extends Layout {
     waveAtProp: PropertyNumber? = null;
     worldWokenProp: PropertyNumber? = null;
     firstLightActiveProp: PropertyNumber? = null;
+    firstLightReleaseProp: PropertyNumber? = null;
     duskRelapseProp: PropertyNumber? = null;
     screenProp: PropertyEnum? = null;
     finale: f64 = 0;
@@ -461,7 +462,16 @@ export class Sky extends Layout {
     wavePower: f64 = 0;
     worldWoken: f64 = 0;
     firstLightActive: f64 = 0;
+    // First Light presented to the shaders: the active four seconds plus the
+    // musical release tail, so the extra visual layer resolves rather than
+    // snapping off when the bonus ends.
+    firstLightVisual: f64 = 0;
+    releaseGlow: f64 = 0;
     duskRelapse: f64 = 0;
+    // Flock formation flips at clean-phrase boundaries (0 shallow V, 1 arc).
+    flockFormation: f64 = 0;
+    flockFormationTarget: f64 = 0;
+    lastFormationWave: i32 = -1;
     // Pedalling, lean and the shoulder drop. The crank turns half a
     // revolution per beat, phase-locked to the song clock; on menus it
     // idles. Lean eases out over 120 ms, the drop over 200 ms.
@@ -480,7 +490,15 @@ export class Sky extends Layout {
     lastHitSeq: i32 = 0;
     lean: f64 = 0;
     leanAge: f64 = 9;
-    dropAge: f64 = 9;
+    // Stroke response: the upper body answers each judged hit (or dips on a
+    // miss) through a weighted shoulder offset, so the feet and grips stay
+    // locked. Times live on the song clock — pauses freeze the response.
+    // strokeStrength: +drive for grades 0-2, -1 for a miss.
+    strokeAt: f64 = 0;
+    strokeStrength: f64 = 0;
+    shoulderX: f64 = 0;
+    shoulderY: f64 = 0;
+    scarfKick: f64 = 0;
     finished: bool = false;
     ridingLevel: i32 = 0;
     awakeLevels: StaticArray<f64> = new StaticArray<f64>(4);
@@ -591,6 +609,7 @@ export class Sky extends Layout {
             this.waveAtProp = vm.getNumber("waveAt");
             this.worldWokenProp = vm.getNumber("worldWoken");
             this.firstLightActiveProp = vm.getNumber("firstLightActive");
+            this.firstLightReleaseProp = vm.getNumber("firstLightRelease");
             this.duskRelapseProp = vm.getNumber("duskRelapse");
             this.screenProp = vm.getEnum("screen");
             let awakeNames = ["awake0", "awake1", "awake2", "awake3", "awake4", "awake5"];
@@ -1070,10 +1089,25 @@ export class Sky extends Layout {
         if (waveSeqNow <= 0 || waveAtNow <= 0) {
             this.waveAge = 99;
             this.wavePower = 0;
+            this.lastFormationWave = 0;
+            this.flockFormationTarget = 0;
+            this.flockFormation = 0;
         } else {
             this.waveAge = Math.max(0, songNow - waveAtNow);
             this.wavePower = this.wavePowerProp != null
                 ? Math.max(0, this.wavePowerProp!.value) : 1;
+            // Clean phrases (power ~1, not First Light / active-layer 1.5+)
+            // change the flock's formation at the phrase boundary they cast.
+            if (waveSeqNow != this.lastFormationWave) {
+                this.lastFormationWave = waveSeqNow;
+                if (this.wavePower > 0.75 && this.wavePower < 1.4 && this.waveAge < 0.25) {
+                    this.flockFormationTarget = 1.0 - this.flockFormationTarget;
+                }
+            }
+            if (!holdStill) {
+                this.flockFormation += (this.flockFormationTarget - this.flockFormation)
+                    * Math.min(1, seconds * 3.0);
+            }
         }
         if (this.worldWokenProp != null) {
             this.worldWoken = clamp01(this.worldWokenProp!.value / 100.0);
@@ -1081,6 +1115,11 @@ export class Sky extends Layout {
         if (this.firstLightActiveProp != null) {
             this.firstLightActive = clamp01(this.firstLightActiveProp!.value);
         }
+        let releaseLeft = this.firstLightReleaseProp != null
+            ? Math.max(0, this.firstLightReleaseProp!.value) : 0;
+        let releaseGlow = clamp01(releaseLeft / 0.27) * 0.65;
+        this.releaseGlow = releaseGlow;
+        this.firstLightVisual = Math.max(this.firstLightActive, releaseGlow);
         if (this.duskRelapseProp != null) {
             this.duskRelapse = clamp01(this.duskRelapseProp!.value);
         }
@@ -1091,13 +1130,16 @@ export class Sky extends Layout {
                 // A restarted run resets the counter so the next first hit
                 // still registers instead of matching the old value.
                 this.lastHitSeq = 0;
+                this.strokeStrength = 0;
             }
             if (seq != 0 && seq != this.lastHitSeq) {
                 this.lastHitSeq = seq;
                 let grade = this.hitGradeProp != null ? <i32>this.hitGradeProp!.value : 3;
-                if (grade == 3) {
-                    this.dropAge = 0;
-                } else {
+                this.strokeAt = Math.max(0, songNow);
+                this.strokeStrength = grade == 0 ? 1.0
+                    : grade == 1 ? 0.78
+                    : grade == 2 ? 0.54 : -1.0;
+                if (grade != 3) {
                     // Lean toward the struck side: low lanes sit left.
                     let lanes = this.ridingLevel == 2 ? 4 : 2;
                     let lane = this.hitLaneProp != null ? <i32>this.hitLaneProp!.value : 0;
@@ -1113,14 +1155,42 @@ export class Sky extends Layout {
             ? this.lean * 8.0 * (1.0 - this.leanAge / 0.55) : 0.0;
         this.carveX += (carveTarget - this.carveX) * Math.min(1, seconds * 3.2);
         this.leanAge += seconds;
-        this.dropAge += seconds;
+        // Upper-body stroke response, measured on the song clock so pauses
+        // (and the resume count-in) hold the pose frozen. Hits drive the
+        // shoulders forward-down for 160 ms, a miss sags them for 200 ms —
+        // never an upward stroke — and each Dawnwave breathes the chest.
+        // Only while riding; menus and results keep the pose at rest.
+        if (!this.riding) {
+            this.strokeStrength = 0;
+            this.shoulderX = 0;
+            // The results card still shows the eased finish lift, now only
+            // on the upper body; everywhere else the pose rests.
+            this.shoulderY = this.finished ? 0.10 : 0;
+            this.scarfKick = 0;
+        } else if (!pausedScreen) {
+            let strokeAge = Math.max(0, songNow - this.strokeAt);
+            let drive = Math.max(0, this.strokeStrength)
+                * Math.sin(Math.PI * Math.min(1, strokeAge / 0.16));
+            let missSag = Math.max(0, -this.strokeStrength)
+                * Math.sin(Math.PI * Math.min(1, strokeAge / 0.20));
+            let bloom = Math.sin(Math.PI * Math.min(1, this.waveAge / 0.28))
+                * Math.min(1, this.wavePower / 2);
+            // Weight goes into the struck side; a cast opens the chest and
+            // First Light holds it open with a slow breath until the release
+            // resolves. Rests recover to the resting pose.
+            this.shoulderX = this.lean * 0.90 * drive;
+            let chestOpen = 0.080 * this.firstLightVisual
+                + 0.010 * Math.sin(songNow * 2.4) * this.firstLightVisual;
+            this.shoulderY = -0.052 * drive - 0.082 * missSag + 0.096 * bloom + chestOpen;
+            this.scarfKick = 0.16 * drive + 0.40 * bloom + 0.16 * this.firstLightVisual;
+        }
         // Subtle world-only camera push: the 2D board and HUD never move.
         // Slow push-in as the world wakes, an eased push on First Light, and
         // a gentle finale push; pauses and menus hold zoom at 1.
         let screenName = this.screenProp != null ? this.screenProp!.value : "";
         let finaleEase = this.finale * this.finale * (3.0 - 2.0 * this.finale);
         let zoomRaw = 1.0 + 0.005 * this.worldWoken
-            + 0.009 * this.firstLightActive
+            + 0.009 * this.firstLightVisual
             + 0.014 * finaleEase
             + 0.0022 * Math.sin(songNow * 0.42);
         let zoomTarget = this.riding && screenName == "ride" && !holdStill
@@ -1298,12 +1368,13 @@ export class Sky extends Layout {
         sf[24] = <f32>Math.min(20, this.waveAge);
         sf[25] = <f32>this.wavePower;
         sf[26] = <f32>this.worldWoken;
-        sf[27] = <f32>this.firstLightActive;
-        // h: x dusk relapse/desaturation pressure; y camera zoom (world only).
+        sf[27] = <f32>this.firstLightVisual;
+        // h: x dusk relapse/desaturation pressure; y camera zoom (world only);
+        // z flock formation variant (phrase boundary); w release tail (0..1).
         sf[28] = <f32>this.duskRelapse;
         sf[29] = <f32>this.camZoom;
-        sf[30] = 0;
-        sf[31] = 0;
+        sf[30] = <f32>this.flockFormation;
+        sf[31] = <f32>this.releaseGlow;
         let envUbo = this.envUbo;
         if (envUbo != null) {
             envUbo.update(0, this.scratch, 0, 128);
@@ -1557,7 +1628,7 @@ export class Sky extends Layout {
         if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
             return;
         }
-        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive, <f32>this.camZoom);
+        mesh.writeUniforms(this.width, this.height, this.time, 0.50, 0.045, 0.82, <f32>this.dawn, 0, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightVisual, <f32>this.camZoom);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[0]);
@@ -1572,7 +1643,7 @@ export class Sky extends Layout {
         if (instanceCount == 0 || !mesh.hasRenderableFrames() || mesh.normalBuffer == null || mesh.colorBuffer == null || mesh.indexBuffer == null || mesh.bindGroup == null || this.cloudInstanceBuffer == null) {
             return;
         }
-        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive, <f32>this.camZoom);
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightVisual, <f32>this.camZoom);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[0]);
@@ -1677,13 +1748,17 @@ export class Sky extends Layout {
         let wx = cover ? -4.15 : (-8.4 + (swimX + 8.4) * wake);
         let wy = cover ? 6.5 : (10.2 + (swimY - 10.2) * wake);
         let ws = cover ? 1.42 : ((0.46 + ((isNeon ? 1.18 : 1.28) - 0.46) * wake) + 0.22 * wake + 0.18 * this.finale);
+        // Slow breathing swell across several beats; the cast accent tail
+        // stroke itself lives in the whale vertex shader (mesh.wgsl).
+        let breath = 1.0 + 0.020 * Math.sin(this.time * 0.85 + 1.1) * wake;
+        let wsB = ws * breath;
         let wo = whaleSlot * 8;
         data[wo] = <f32>wx;
         data[wo + 1] = <f32>wy;
         data[wo + 2] = <f32>wz;
-        data[wo + 3] = <f32>ws;
-        data[wo + 4] = <f32>ws;
-        data[wo + 5] = <f32>ws;
+        data[wo + 3] = <f32>wsB;
+        data[wo + 4] = <f32>wsB;
+        data[wo + 5] = <f32>wsB;
         data[wo + 6] = <f32>(cover ? -0.78 : (-0.62 + Math.sin(this.time * 0.4) * 0.18));
         data[wo + 7] = <f32>wake;
 
@@ -1737,17 +1812,9 @@ export class Sky extends Layout {
         // the shader (0.424 up, 0.20 back); all four share bikeTy.
         let s = 2.0 * this.riderSpan * z / (1.28 * this.focalScale);
         let bikeTy = 2.0 * (0.40 - this.riderFoot) * z / (1.28 * this.focalScale) + 0.423 * s;
-        let riderTy = bikeTy;
-        // A miss drops the shoulders for 200 ms; finishing lifts the rider
-        // upright over the results card.
-        var drop = 0.0;
-        if (this.dropAge < 0.2) {
-            drop = Math.sin(Math.PI * this.dropAge / 0.2) * 0.05 * s;
-        }
-        var lift = 0.0;
-        if (this.finished) {
-            lift = 0.10 * s;
-        }
+        // The whole family shares bikeTy — the stroke/miss/finish response
+        // is a weighted upper-body offset inside the shader, never a
+        // whole-rider translation, so the boots stay on the pedals.
         let data = this.cloudInstanceFloats;
         if (data == null) {
             return;
@@ -1756,21 +1823,20 @@ export class Sky extends Layout {
         let meshes = [this.bike, this.crank, this.rider, this.cloak];
         for (let i = 0; i < 4; i++) {
             let o = (base + i) * 8;
-            let ty = i < 2 ? bikeTy : riderTy;
-            if (i == 2) {
-                ty = riderTy - drop + lift;
-            }
-            if (i == 3) {
-                ty = riderTy - drop * 0.6 + lift;
-            }
             data![o] = <f32>(2.0 * this.riderX * z / (1.28 * this.focalScale));
-            data![o + 1] = <f32>ty;
+            data![o + 1] = <f32>bikeTy;
             data![o + 2] = <f32>z;
             data![o + 3] = <f32>s;
             data![o + 4] = <f32>s;
             data![o + 5] = <f32>s;
-            if (i == 3) {
-                // Cloak: lift in z, route in w. The wave phase rides g.x.
+            if (i == 2) {
+                // Keeper rider: unused instance lanes carry the shoulder
+                // offset the vertex shader applies to the upper body only.
+                data![o + 6] = <f32>this.shoulderX;
+                data![o + 7] = <f32>this.shoulderY;
+            } else if (i == 3) {
+                // Cloak: lift in z (plus the stroke's scarf kick), route in
+                // w. The wave phase rides g.x.
                 let bpm01 = (this.route - 1.0) * 0.5;
                 var awake = 0.0;
                 for (let a = 0; a < 6; a++) {
@@ -1778,7 +1844,7 @@ export class Sky extends Layout {
                         awake += 1.0;
                     }
                 }
-                data![o + 6] = <f32>(this.riding ? clamp01(0.30 + bpm01 * 0.25 + awake * 0.09) : 0.12);
+                data![o + 6] = <f32>((this.riding ? clamp01(0.30 + bpm01 * 0.25 + awake * 0.09) : 0.12) + this.scarfKick);
                 data![o + 7] = <f32>this.route;
             } else {
                 data![o + 6] = 0;
@@ -1798,7 +1864,7 @@ export class Sky extends Layout {
         mesh.frameMix = <f32>(pos - Math.floor(pos));
         mesh.yaw = <f32>this.riderYaw;
         mesh.gw = -lean;
-        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightActive, <f32>this.camZoom);
+        mesh.writeUniforms(this.width, this.height, this.time, mesh.ambient, mesh.rim, mesh.fog, <f32>this.dawn, mesh.mode, <f32>this.travel, <f32>this.waveAge, <f32>this.wavePower, <f32>this.worldWoken, <f32>this.firstLightVisual, <f32>this.camZoom);
         pass.setBindGroup(0, mesh.bindGroup!);
         pass.setVertexBuffer(0, mesh.frameBuffers[f0]);
         pass.setVertexBuffer(1, mesh.frameBuffers[f1]);
@@ -1836,6 +1902,10 @@ export class Sky extends Layout {
         this.drawRiderMesh(pass, this.bike, base, 0, <f32>lean);
         this.drawRiderMesh(pass, this.crank, base + 32, framePos, <f32>lean);
         this.drawRiderMesh(pass, this.rider, base + 64, framePos, <f32>lean);
+        // The cloak's fragment uses only e.a, so e.xy carry the shoulder
+        // offset — the collar rides the same stroke response as the torso.
+        this.cloak.colorR = <f32>this.shoulderX;
+        this.cloak.colorG = <f32>this.shoulderY;
         this.drawRiderMesh(pass, this.cloak, base + 96, 0, <f32>lean);
     }
 

@@ -1,9 +1,9 @@
 # Rive Realm Challenge — Dawn Chorus
 
-Single living doc. Consolidated 2026-12-13 from the former `RIVE-REALM-PLAN.md`,
-`RIVE-REALM-AGENTS.md`, `RIVE-REALM-DECISIONS.md` and
-`RIVE-REALM-T5-FUN-REDIRECT.md`; those files are gone, this one replaces them.
-Point-in-time handoffs stay in `docs/handoffs/`.
+**Start here: [Dawn Chorus — playable orchestra](dawn-chorus/README.md).**
+That page owns current direction and priorities. This file records release
+history, challenge rules and earlier decisions. The January showcase notes
+below are dated snapshots, not the current work queue.
 
 > **2027-01-01 strategic update (owner decision — ~25 h to deadline):** The
 > owner judged the live Sunweaver build below the target bar and is **holding
@@ -14,8 +14,8 @@ Point-in-time handoffs stay in `docs/handoffs/`.
 > artboards as 3D textures). The showcase is **multi-environment** — matching
 > SpinChain's existing worlds in [`WORLD-SYSTEM.md`](WORLD-SYSTEM.md) (**Cloud
 > Kingdom**, **Tron / Neon City**, **Greenwood**), with **Garden** as a
-> candidate fourth biome rather than the sole target. See the active plan and
-> go/no-go gate in
+> candidate fourth biome rather than the sole target. See the [current
+> plan](dawn-chorus/README.md) and the historical go/no-go gate in
 > [`RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md#rive-showcase-plan-current--2027-01-01-25-h-remaining).
 >
 > **2027-01-01 post-publish status:** the showcase rebuild is committed locally
@@ -386,11 +386,10 @@ for a duck; the current contract says a woken musician never sleeps — see §5)
 
 ## 4. Plan to January 1
 
-**Historical — the Dec 25 plan below is superseded by the [art production
-sprint](RIVE-REALM-TOP-TIER-PLAN.md#art-production-sprint-current); kept for
-the record.**
+**Historical — the Dec 25 plan below is superseded by the
+[playable orchestra plan](dawn-chorus/README.md); kept for the record.**
 
-**Current plan (Dec 25): the top-tier push —**
+**Historical plan (Dec 25): the top-tier push —**
 [`docs/RIVE-REALM-TOP-TIER-PLAN.md`](RIVE-REALM-TOP-TIER-PLAN.md). Written after
 the competition review (`docs/handoffs/lead-to-owner-competition-review.md`):
 rubric **~21–24 → ~31–34 / 40** via hand-drawn sky musicians + title reveal

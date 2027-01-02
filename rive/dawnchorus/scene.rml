@@ -2463,6 +2463,7 @@
         <ViewModelPropertyNumber name="wakeSeq" id="0:4226"/>
         <ViewModelPropertyNumber name="wakeAt" id="0:4227"/>
         <ViewModelPropertyNumber name="wakeWho" id="0:4228"/>
+        <ViewModelPropertyNumber name="firstLightRelease" id="0:4236"/>
         <ViewModelPropertyBoolean name="started" id="0:150"/>
         <ViewModelPropertyBoolean name="finished" id="0:151"/>
         <ViewModelPropertyBoolean name="paused" id="0:152"/>
@@ -2617,6 +2618,7 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4226" id="0:4233"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4227" id="0:4234"/>
             <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:4228" id="0:4235"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:4236" id="0:4237"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:150" id="0:190"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:151" id="0:191"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:152" id="0:192"/>

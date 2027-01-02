@@ -52,7 +52,9 @@ by hand in the Rive Editor.
 | First Light / Dawnwave rescue pass: `core/game.as`, `scene.rml`, `ui/ui.as`, `world/sky3d.as`, `world/cloudway.wgsl`, `world/mesh.wgsl` | Authored AnimaScript/RML/WGSL implementing the song-clock event contract, charged/manual First Light cast, clean-phrase Dawnwaves, persistent world-wake density, dusk relapse/recovery, musician ability state, wake toasts, results Dawn Portrait, depth-ordered mesh ignition and the sleeping-to-answering 3D whale transition. Scripted/agent-authored; not hand-drawn or hand-keyed in the Rive Editor |
 | Dev D world choreography pass: flock formation, companion bird, finale composition and camera push in `world/sky3d.as` / `world/cloudway.wgsl` | Scripted shader/Choreographer work: the flock fades from absence into a shallow V and tightens right of the sun in the finale; one small bird separates and perches below the strike line near the rider, reacting to big casts; a maximum 3.5% world-only camera push is driven by world-woken/First Light/finale state. Not hand-keyed in the Rive Editor |
 | Dev C vector art pass: `DawnSigil` and `ArtCards2` (`Card4` Highwater, `Card5` First Sun) shape groups in `scene.rml`; bindings and motion in `core/game.as` / `ui/ui.as` | Agent-authored vector art built as SVG drawings and converted into editable Rive shapes with the `rive svg` CLI, then assembled into `scene.rml`. The Dawn Sigil is a music-box dawn dial: bell-sun rune with base/core/READY/ACTIVE/relapse layers, eight charge-pin petals driven by `sprintCharge`, one fixed dawn pointer, and three nearly identical outer ink-ring variants stepped on twos at ~12 fps via `boilPattern` from `runClock` in `core/game.as`; READY/ACTIVE/relapse use underdamped springs there. Route 4-5 card art uses the existing plum/gold card grammar with new water/reeds/heron (Highwater) and citadel/bell-sun (First Sun) motifs; the selected card lifts and settles. Title reveal settle overshoot is in the RML `TitleIntro` keyframes, results medallions use a sampled spring 0.78 → 1.08 → 0.97 → 1.00 plus a tiny damped rotation correction (`medalTilt`) in `core/game.as`, and the bird companion beat is the scripted shader bird from the Dev D pass. **Not hand-drawn, hand-keyed or recorded in the Rive Editor** — the owner's Dec 25 hand-drawn wordmark, first three route cards and medals remain the only owner-editor art. |
-| `tools/proof-capture.mjs`, `tools/green-build.sh` | Authored deterministic headless evidence harness and green-build gate for the rescue candidate. Captures are scripted autopilot/keyboard/tap streams, not human performance or device recordings |
+| `tools/proof-capture.mjs`, `tools/green-build.sh`, `tools/dev-d-verify.mjs` | Authored deterministic headless evidence harness, green-build gate and groove/playable-orchestra Dev D verification script for the rescue candidate. Captures are scripted autopilot/keyboard/tap streams, not human performance or device recordings |
+| Playable-orchestra pass 2: `core/game.as`, `music/engine.as`, `world/sky3d.as`, `world/cloudway.wgsl`, `world/mesh.wgsl`, `scene.rml` | Agent-authored AnimaScript/RML/WGSL extending the performance score: route 1 16th-grid arrangement with a syncopated flock shaker and a whale breath/tail-stroke pattern; First Light cast duck, next-8th fill, active shaker/bass layer, perfect-stroke octave shimmer and on-grid release resolution; player/band pentatonic rest answers on a separate answer voice; release-tail visual fade, phrase-boundary flock formation, alternating offbeat wing phases, companion chirp, higher earned sun, rider chest-open pose, 3D whale breath/tail stroke and pitch-ordered citadel windows. Scripted/agent-authored, not hand-drawn or hand-keyed in the Rive Editor; no new audio files or owner art |
+| Groove/rider feel pass: `core/game.as`, `music/engine.as`, `world/sky3d.as`, `world/mesh.wgsl` | Agent-authored AnimaScript/WGSL. Processor-synthesised drum hits on judged strokes and cast blooms on Dawnwaves for the live-engine routes (r1–r3); an earned First Light opening rhythm (flock shaker + whale bass) on route 1 only, bridged on the consumed-frame clock; the stem-less r4/r5 fallback mix is untouched. On all routes the rider's whole-body miss/finish translation became a weighted upper-body shoulder/scarf response (Keeper `instB.zw`, cloak `meshEnv.e.xy`, feet/grips stay locked). Not hand-drawn or hand-keyed in the Rive Editor |
 
 ## Third-party assets
 
@@ -90,11 +92,14 @@ a historical Dec 25 signed build (`dawnchorus.riv`, 25,129,772 bytes — the
 earlier pre-Ember publish, not the build the live title now serves) as the
 reference for a first-party host; it is not deployed.
 
-**Rescue-candidate status (2027-01-01):** the First Light / Dawnwave rescue
-commits after the Dec 26 publish are local candidate work until a new signed
-build is explicitly published. Do not describe the live Realm link as serving
-First Light, dusk relapse, musician abilities or the results Dawn Portrait
-until that publish has completed and the live link has been checked.
+**Local-candidate status (2027-01-02):** the commits after the Dec 26 publish
+on `rive-realm-dawn-chorus` add the First Light / Dawnwave rescue, the
+groove/rider pass and the playable-orchestra pass 2 (route 1 arrangement,
+player/band rest answers, world cues). All of it is local candidate work until
+a new signed build is explicitly published and the live link is checked. Do
+not describe the live Realm link as serving First Light, dusk relapse,
+musician abilities, the results Dawn Portrait or the groove/playable-orchestra
+arrangement until that publish has completed.
 
 ## Owner passes
 

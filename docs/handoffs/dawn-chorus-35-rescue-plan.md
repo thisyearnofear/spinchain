@@ -1,5 +1,9 @@
 # Dawn Chorus 35+ rescue plan
 
+> **Historical plan.** For current scope, evidence and next actions see the
+> [playable orchestra plan](../dawn-chorus/README.md). The schedule below is
+> not active.
+
 **Deadline:** 1 Jan 2027, 11:59 pm PT  
 **Target:** credible 35+/40 Rive Realm entry  
 **Core direction:** do not add breadth. Make the existing music visibly, mechanically, and emotionally transform the world.

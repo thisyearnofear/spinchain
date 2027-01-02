@@ -1,5 +1,9 @@
 # Dawn Chorus → top tier: implementation plan (Dec 25 – Jan 1)
 
+> **Historical plan.** For current scope, evidence and next actions see the
+> [playable orchestra plan](dawn-chorus/README.md). The schedule below is not
+> active.
+
 Owner-facing plan for the last week of the Rive Realm Challenge. Written
 2026-12-25 against live data: Rive Realm feed (287 titles), Contra
 `#RiveRealmChallenge` topic + guidelines, rive.app/pricing. Companion docs:

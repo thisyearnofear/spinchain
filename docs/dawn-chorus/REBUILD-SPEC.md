@@ -1,6 +1,6 @@
 # Dawn Chorus — Rive Multi-Week Rebuild Spec (Blender + Instanced GPU + Hybrid 2D/3D)
 
-> **Status:** Active technical spec (started 2027-01-01).
+> **Status:** Historical rebuild specification. See the [current plan](README.md).
 > **Parent plan:** [`../RIVE-REALM-TOP-TIER-PLAN.md`](../RIVE-REALM-TOP-TIER-PLAN.md)
 > **Worlds registry:** [`../WORLD-SYSTEM.md`](../WORLD-SYSTEM.md)
 > **Remote compute:** Heavy work (Blender headless baking, Rive CLI verification/captures, headless browser/video encodes) runs in the Daytona sandbox **`dawn-chorus-lead`** (`sbx_E7hZtGdMscELSZWHakA185-us-east-iad-2`).
