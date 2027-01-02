@@ -1,0 +1,10 @@
+name: garden-prototype
+main: main
+scripting: wasm
+artboard:
+  width: 390
+  height: 844
+  background: "#101426"
+logs:
+  file: build/rive.log
+  problems: build/problems.log
