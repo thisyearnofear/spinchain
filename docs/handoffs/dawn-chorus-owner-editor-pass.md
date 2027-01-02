@@ -20,6 +20,40 @@ art with your own hand-drawn shapes** so the human-touch note can truthfully
 claim them. The binding/animation code already exists and does not need to
 change if you keep the names below.
 
+## Fast path informed by open-source references (2 Jan)
+
+The [human-touch reference pack](dawn-chorus-human-touch-reference-pack.md#open-source-inspiration-verified-2-jan-2027)
+now has verified permissive craft references (geomotion, vex, anidoodle,
+line-art-animation, sketch-mechanisms, manim-handdraw and others). They are
+**inspiration only** — do not paste third-party art or code into `scene.rml`.
+The scoring point is your own strokes and keys in the Rive Editor. A generated
+tracing board for the sigil and card motifs is at
+[hand-touch-board.png](../dawn-chorus/visual-development/hand-touch-board.png)
+([SVG](../dawn-chorus/visual-development/hand-touch-board.svg) ·
+[source script](../dawn-chorus/visual-development/hand-touch.mjs)); it is
+agent-made reference art, not handwork — keep it beside the artboard, never in
+the export.
+
+If time is short, do this in order and stop after 90 minutes:
+
+1. **Dawn Sigil, 45–60 min.** Read the music-box dial recipe above. Draw the
+   eight pins (`Ray1`–`Ray8`) and bell-sun core (`SigilCore`) by hand, then
+   three outer-ring variants (`SigilBase` solo/keyed on twos at ~12 fps). Use
+   one top-left light and a 1–1.5 px warm-fill offset; keep charge marks and
+   the centre stable. Check at 42–48 px before adding any detail.
+2. **One secondary target, 20–30 min, only if the sigil integrates cleanly.**
+   Either hand-draw the results flourish underline (draw-on trim, not a fade)
+   or ink one motif on `Card4`/`Card5` in the owner-card grammar.
+3. **Proof, 5 min.** Keep the recording from minute zero, 3–5 hierarchy/key
+   stills, and write the exact one-sentence claim. If the sigil does not land
+   cleanly, keep the truthful base handwork note (wordmark, first three
+   cards, medals) and cut the bracketed submission slot instead.
+
+Guardrails: do not import open-source `.riv`/SVG art, do not rename bindings,
+and do not let an agent-drawn vector or scripted boil be described as
+hand-drawn. If a source's code were ever reused (none is planned), its licence
+and attribution would go in `PROVENANCE.md`.
+
 ## Recommended scope (2-3 hours)
 
 ### 1. Dawn Sigil — draw it by hand (60-90 min, highest value)

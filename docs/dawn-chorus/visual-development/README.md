@@ -26,6 +26,29 @@ clean art — a concept overlay, not a game screen), `directions.jpg`
 (1548x824 triptych, 500x800 plates, 12px deep-ink gutters).
 
 
+## Hand-touch tracing board (2 Jan 2027)
+
+`hand-touch-board.png` / `.svg` is an agent-made tracing/reference board for
+the owner's Rive Editor pass. It shows the Dawn Sigil as a music-box dial
+(layer legend, three separate ring variants, 12-step boil pattern, 44 px
+READY/ACTIVE/RELAPSE previews, READY timing, palette) plus Highwater and First
+Sun card-motif sketches and the evidence/claim checklist. It is **reference
+only — not hand-drawn, not game art, and earns no human-touch credit**. Do not
+import it into `scene.rml` or ship it.
+
+Regenerate with deterministic Node (no dependencies):
+
+```
+node hand-touch.mjs
+```
+
+This writes `hand-touch-board.svg` (1600×1260 logical). Rasterize with Chrome
+headless at 1.5× (window 1600×1260) or any SVG renderer to update the PNG.
+Technique grammar is borrowed from the open-source references in the
+[human-touch reference pack](../../handoffs/dawn-chorus-human-touch-reference-pack.md#open-source-inspiration-verified-2-jan-2027);
+no third-party assets are used.
+
+
 ## Direction to test
 
 Recommendation: pilot the Garden direction on only the first eight bars.

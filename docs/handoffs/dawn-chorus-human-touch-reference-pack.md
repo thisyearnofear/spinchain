@@ -275,6 +275,56 @@ Use these while implementing rather than guessing:
 - Constraints: <https://rive.app/docs/editor/constraints/constraints-overview>
 - Components / nested artboards: <https://rive.app/docs/editor/fundamentals/components>
 
+## Open-source inspiration (verified 2 Jan 2027)
+
+Verified with a Parallel Search sweep and GitHub repository metadata. These are
+**inspiration and technique references only** — no code or art from them is
+imported into `scene.rml`. If any code or asset were ever reused, its licence
+would need to be honoured and `PROVENANCE.md` updated. Third-party art — even
+permissively licensed, even hand-drawn by someone else — is **not** the owner's
+Rive Editor handwork and must never be described as such. Use these to choose
+the mark, the timing and the evidence, then draw it yourself in the Rive Editor.
+A generated tracing board applying this grammar to the Dawn Sigil and route
+4–5 cards is at [hand-touch-board.png](../dawn-chorus/visual-development/hand-touch-board.png)
+([SVG](../dawn-chorus/visual-development/hand-touch-board.svg)); it is agent-made
+reference art, not handwork, and must not be imported into the game.
+
+| Source | Licence | What is worth borrowing | For Dawn Chorus |
+| --- | --- | --- | --- |
+| [geomotion](https://github.com/hacimertgokhan/geomotion) | MIT | A hand-drawn ink stroke is a centreline turned into a filled outline with layered low/mid-frequency wobble, varying width, tapered open ends and a fresh seed about 12 times a second; fills sit slightly off the ink like a two-colour print. Output is deterministic. | Draw **three real outer-ring variants** (not procedural distortion of one ring) and step them on twos at ~12 fps. Keep the boil to the outer ink ring only; keep charge/READY marks steady. Offset the warm fill by about 1–1.5 px, never the pins or text. |
+| [vex](https://github.com/uilianks/vex) | MIT | `ink` lines whose weight follows one light source and tapers at the ends; `shade` highlights/rim from the same light; `hatch` texture; line boil. Hand-drawn geometry stays deterministic. | Give the bell-sun core and pins a top-left light: heavier ink on the lower-right side, thin bright edge upper-left. Match the first three owner cards' ink weight rather than inventing a new line style. |
+| [anidoodle](https://github.com/alexgreensh/anidoodle) | Apache-2.0 | 32 hand-drawn media styles (ink & line-wash, single-line engraving, woodcut, risograph); a [music-box mechanism](https://github.com/alexgreensh/anidoodle/blob/main/plugins/anidoodle/skills/anidoodle/engine/src/canvas-core/mechanism.ts) drawn as an exploded pinned-cylinder technical figure; the rule that every stroke grows in artist order rather than fading in. | Keep the **music-box cylinder / pinned dawn dial** metaphor explicit: pins as comb teeth, ring as cylinder, pointer as crank mark. Make results flourishes draw on by trim/draw-on, not opacity fade. Use one medium across sigil, cards and results. |
+| [line-art-animation](https://github.com/wsrinin/line-art-animation) | MIT | Mechanics first, then draw around them: limbs are pairs of open pen strokes; idle life uses small breathing and randomised intervals; springs and pendulums for trailing parts; keyed gestures rather than endless free-running sines. | For the companion bird, borrow the layered idle + interrupting gesture: 2–4 s breathing loop, blink every 1–4 s on varied intervals, one 250–350 ms hop/ruffle on First Light, sleep when idle. Do not replace the working scripted bird unless the authored asset clearly beats it. |
+| [sketch-mechanisms](https://github.com/MasoudMiM/sketch-mechanisms) | MIT | Live hand-drawn mechanism diagrams (four-bar, cam, gear, pendulum, spring) with sketchy line quality. | Treat the sigil as a small instrument, not a progress bar: a detent/cam feel on READY (brief tightening then overshoot), a pendulum-like settle on the pointer, and a visibly pinned ring. |
+| [manim-handdraw](https://github.com/FTZ-OPUS/manim-handdraw) | MIT | Progressive hand-drawn animation: strokes appear one at a time, then colour washes in strip by strip, with a moving pen cue. | Great model for the **process evidence clip** and a 3–5 s trailer insert: show the owner's actual strokes being drawn in order. Also a model for the results underline drawing in with the grade. |
+| [free-rive-mascots](https://github.com/charmotion/free-rive-mascots) | CC BY 4.0 (code MIT) | 23 Rive characters with state machines, data binding, ten blended moods and one-shot triggers (success/error/yes/no/enter/exit). Note: Charmotion is **AI-assisted**, so these are not hand-authored proof. | Borrow only the state grammar if a bird pass happens: one idle mood plus one-shot cast reaction, blended not hard-cut. Do not import a mascot `.riv`; it would need a Charmotion credit and still would not be owner handwork. |
+| [rive-app/animations](https://github.com/rive-app/animations) | MIT | Official permissive Rive example collection (currently one loader file). | Licence/format reference only; not a hand-drawn art source. |
+| [instruments](https://github.com/wustep/instruments) | MIT | Line-drawn instrument stage where cool lines are the instrument and amber marks are the sounding part. | Reinforces the Dawn Chorus material rule: plum/ink for the crafted object, warm gold/amber for the live First Light energy. Applies to sigil and results flourish. |
+
+### What this changes in the editor pass
+
+- **One hand, one medium.** Draw the sigil, card motifs and results flourish
+  with the same brush/pencil weight and the same plum-ink + gold-dawn palette,
+  so the pass reads as a single owner's hand rather than four unrelated fixes.
+- **Boil is hand-drawn variants, not noise.** Make three ring variants in the
+  editor and put them in a solo/keyed visibility sequence at ~12 fps. The
+  current script already steps `boilPattern` on twos; the human-touch win is
+  that the variants are your actual strokes.
+- **Mechanical READY.** A short contract/tighten followed by a 1.00 → 1.08 →
+  1.00 overshoot over 140–180 ms; ACTIVE holds a warm centre/pointer glow for
+  the cast; RELAPSE cools the outer ring without reading as damage.
+- **Draw on, then settle.** Results flourish grows via trim/draw-on in artist
+  order, followed by a tiny spring settle; medallions stagger ~0/6–8/12–16
+  frames, not a long cascade.
+- **Readability beats ornament.** Check the sigil at 42–48 px on a 390×844
+  capture after every addition. If pins/ring wobble make charge or READY
+  unclear, remove detail — do not add noise.
+- **Record the proof.** Capture the drawing from the first stroke; keep 3–5
+  stills (layers, keys, Graph Editor) and a 30–90 s trim. The submission
+  sentence should name exact groups and timings, e.g. “hand-drew three
+  `SigilBase` ink-ring variants and eight music-box pins; keyed READY as a
+  160 ms overshoot”, and nothing that was not actually done in the editor.
+
 ## Concrete recipes for the remaining editor pass
 
 ### Recipe A — Dawn Sigil, 45–60 minutes
